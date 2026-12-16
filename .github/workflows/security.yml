@@ -23,7 +23,7 @@ jobs:
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
-          queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
       # Code scanning alerts need GitHub Advanced Security on private repos,
       # so results are kept as a SARIF artifact and any finding fails the job.
       - uses: github/codeql-action/analyze@v3

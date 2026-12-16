@@ -98,7 +98,13 @@ authRouter.get('/me', authenticate, (req, res) => {
 });
 
 authRouter.patch('/me', authenticate, validate({ body: updateProfileSchema }), async (req, res) => {
-  const patch = req.valid.body as z.infer<typeof updateProfileSchema>;
+  const body = req.valid.body as z.infer<typeof updateProfileSchema>;
+  // Explicit allowlist of editable fields, each a validated string.
+  const patch: Record<string, string> = {};
+  for (const key of ['firstName', 'lastName', 'language', 'phone'] as const) {
+    const v = body[key];
+    if (typeof v === 'string') patch[key] = v;
+  }
   const user = await UserModel.findByIdAndUpdate(
     req.user!.id,
     { $set: patch },

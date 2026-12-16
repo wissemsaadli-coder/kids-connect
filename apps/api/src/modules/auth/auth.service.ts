@@ -68,7 +68,7 @@ export async function login(req: Request, input: LoginInput): Promise<Session> {
   const settings = await getSettings();
   const isEmail = input.identifier.includes('@');
   const user = await UserModel.findOne(
-    isEmail ? { email: input.identifier } : { username: input.identifier },
+    isEmail ? { email: { $eq: input.identifier } } : { username: { $eq: input.identifier } },
   )
     .select('+passwordHash +failedLoginCount +lockedUntil')
     .lean<User & { passwordHash: string; failedLoginCount?: number; lockedUntil?: Date }>();
@@ -184,7 +184,8 @@ export async function logoutAll(req: Request, userId: string) {
 }
 
 async function assertEmailFree(email: string) {
-  if (await UserModel.exists({ email })) throw new AppError('EMAIL_TAKEN', 'Email already in use');
+  if (await UserModel.exists({ email: { $eq: email } }))
+    throw new AppError('EMAIL_TAKEN', 'Email already in use');
 }
 
 export async function registerParent(req: Request, input: ParentRegisterInput) {
@@ -214,7 +215,7 @@ export async function registerParent(req: Request, input: ParentRegisterInput) {
 export async function registerTeacher(req: Request, input: TeacherRegisterInput) {
   const settings = await getSettings();
   if (!settings.teacherSignupOpen) throw new AppError('FORBIDDEN', 'Teacher sign-up is closed');
-  const school = await SchoolModel.exists({ _id: input.schoolId, active: true });
+  const school = await SchoolModel.exists({ _id: { $eq: input.schoolId }, active: true });
   if (!school)
     throw new AppError('VALIDATION_FAILED', 'Unknown school', [
       { path: 'schoolId', message: 'Unknown school' },

@@ -14,7 +14,7 @@ ARG VITE_API_URL=/api/v1
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build --workspace @kc/web
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 # Apply OS security patches, then drop back to the unprivileged nginx user.
 USER root
 RUN apk upgrade --no-cache

@@ -27,6 +27,16 @@ Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on
   account. Sign-up is rate limited; phase 2 e-mail verification will let sign-up answer the same
   way in both cases.
 
+## Reviewed static analysis rules
+
+CodeQL runs the `security-extended` suite on every pull request and fails on any finding. Two
+rules are excluded after review, in `.github/codeql/codeql-config.yml`:
+
+- `js/clear-text-storage-of-sensitive-data`: the refresh token must live in a cookie. It is
+  httpOnly, Secure, SameSite=Strict, scoped to `/api/v1/auth`, and only its hash is stored.
+- `js/missing-token-validation` (CSRF): API calls authenticate with a Bearer header, the cookie is
+  SameSite=Strict, and every state-changing request with a foreign `Origin` is refused.
+
 ## Audit log
 
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, teacher approvals and
