@@ -41,13 +41,15 @@ cp apps/api/.env.example apps/api/.env
 
 Then edit `apps/api/.env`:
 
-| Variable              | What to put                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                  |
-| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                    |
-| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                      |
-| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                               |
+| Variable              | What to put                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                     |
+| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                                      |
+| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                                        |
+| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                          |
+| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                   |
+| `SMTP_URL`            | Leave empty in development: e-mails (sign-up confirmation, password reset) are printed in the API log with their link. Required in production |
+| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                             |
 
 ```bash
 # 4. Create reference data and the first admin (safe to run again)
@@ -71,6 +73,9 @@ root (not `apps/api/.env`):
 # .env in the repository root
 JWT_ACCESS_SECRET=<at least 32 random characters>
 ```
+
+E-mails sent by the containers are caught by a local test mail server: open
+http://localhost:8025 to read them and click the confirmation links.
 
 ```bash
 docker compose --profile app up --build -d

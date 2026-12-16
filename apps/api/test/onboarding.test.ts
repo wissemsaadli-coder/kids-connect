@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TeacherDocumentModel } from '../src/models/teacherDocument.model.js';
 import { UserModel } from '../src/models/user.model.js';
+import { runMigrations } from '../src/services/migrations.js';
 import { purgeExpiredDocuments } from '../src/services/teacherDocuments.service.js';
 import {
   api,
@@ -384,5 +385,22 @@ describe('document retention', () => {
     expect(after?.deletedAt).toBeInstanceOf(Date);
     expect((await TeacherDocumentModel.findById(kept.id).lean())?.deletedAt).toBeUndefined();
     expect(await purgeExpiredDocuments()).toBe(0);
+  });
+});
+
+describe('migrations', () => {
+  it('treats accounts from before e-mail verification as verified, but not new sign-ups', async () => {
+    const legacy = await createUser('parent');
+    await UserModel.collection.updateOne({ _id: legacy._id }, { $unset: { emailVerifiedAt: '' } });
+    const fresh = await createUser('parent', { emailVerifiedAt: null });
+    const student = await createUser('student');
+
+    await runMigrations();
+    await runMigrations(); // idempotent
+
+    expect((await UserModel.findById(legacy._id).lean())?.emailVerifiedAt).toBeInstanceOf(Date);
+    expect((await UserModel.findById(fresh._id).lean())?.emailVerifiedAt).toBeNull();
+    expect((await UserModel.findById(student._id).lean())?.emailVerifiedAt).toBeUndefined();
+    await loginAs(legacy.email!);
   });
 });

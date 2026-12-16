@@ -16,6 +16,10 @@ const Schools = lazy(() => import('./pages/admin/Schools'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 const TeacherReview = lazy(() => import('./pages/director/TeacherReview'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
+const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const Application = lazy(() => import('./pages/teacher/Application'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -24,12 +28,15 @@ export const routes = [
     element: <PublicLayout />,
     children: [
       { path: '/', element: s(<Landing />) },
+      { path: '/verify-email', element: s(<VerifyEmail />) },
+      { path: '/reset-password', element: s(<ResetPassword />) },
       {
         element: <GuestOnly />,
         children: [
           { path: '/login', element: s(<Login />) },
           { path: '/register/parent', element: s(<RegisterParent />) },
           { path: '/register/teacher', element: s(<RegisterTeacher />) },
+          { path: '/forgot-password', element: s(<ForgotPassword />) },
         ],
       },
     ],
@@ -43,6 +50,10 @@ export const routes = [
         children: [
           { index: true, element: s(<Dashboard />) },
           { path: 'profile', element: s(<Profile />) },
+          {
+            element: <RequireAuth roles={['teacher']} />,
+            children: [{ path: 'application', element: s(<Application />) }],
+          },
           {
             element: <RequireAuth roles={['admin']} />,
             children: [

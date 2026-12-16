@@ -44,6 +44,10 @@ const envSchema = z
       });
     }
     if (env.NODE_ENV === 'production') {
+      // Without SMTP, links would be written to the log, which must never happen in production.
+      if (!env.SMTP_URL) {
+        ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'Required in production' });
+      }
       if (/change-me/i.test(env.JWT_ACCESS_SECRET)) {
         ctx.addIssue({
           code: 'custom',

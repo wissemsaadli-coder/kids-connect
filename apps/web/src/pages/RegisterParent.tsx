@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { parentRegisterSchema, type Language } from '@kc/shared';
 import type { z } from 'zod';
 import { api } from '../api/client';
-import type { User } from '../api/types';
-import { useAuth } from '../auth/AuthContext';
+import { CheckEmail } from '../components/CheckEmail';
 import { Alert, Button, Card, Field, Input, PasswordInput } from '../components/ui';
 import { errorMessage } from '../lib/errors';
 
@@ -15,8 +14,7 @@ type FormValues = z.input<typeof parentRegisterSchema>;
 
 export default function RegisterParent() {
   const { t, i18n } = useTranslation();
-  const { setSession } = useAuth();
-  const navigate = useNavigate();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<FormValues>({
     resolver: zodResolver(parentRegisterSchema),
@@ -27,16 +25,14 @@ export default function RegisterParent() {
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     try {
-      const s = await api<{ accessToken: string; user: User }>('/auth/register/parent', {
-        method: 'POST',
-        body: values,
-      });
-      setSession(s);
-      navigate('/app', { replace: true });
+      await api('/auth/register/parent', { method: 'POST', body: values });
+      setSentTo(values.email);
     } catch (err) {
       setError(errorMessage(t, err));
     }
   });
+
+  if (sentTo) return <CheckEmail email={sentTo} />;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10">

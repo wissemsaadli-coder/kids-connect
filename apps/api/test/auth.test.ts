@@ -103,7 +103,7 @@ describe('parent registration', () => {
     expect(res.status).toBe(202);
     const user = await UserModel.findOne({ email: 'sneaky@example.tn' });
     expect(user?.role).toBe('parent');
-    expect(user?.emailVerifiedAt).toBeUndefined();
+    expect(user?.emailVerifiedAt).toBeNull();
   });
 
   it('is refused when parent sign-up is closed', async () => {

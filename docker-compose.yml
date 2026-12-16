@@ -24,6 +24,7 @@ services:
     depends_on:
       mongo: { condition: service_healthy }
       redis: { condition: service_started }
+      mailpit: { condition: service_started }
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -34,9 +35,23 @@ services:
       # Read from your shell or from a .env file next to this compose file.
       # The API refuses to start if it is missing or shorter than 32 characters.
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+      APP_URL: http://localhost:8080
+      # Local test mail server: read the e-mails at http://localhost:8025
+      SMTP_URL: smtp://mailpit:1025
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_DIR: /data/storage
+    volumes:
+      # The only writable place: private teacher documents.
+      - api-storage:/data/storage
     read_only: true
     security_opt: ['no-new-privileges:true']
     cap_drop: [ALL]
+
+  mailpit:
+    profiles: [app]
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports: ['127.0.0.1:8025:8025']
 
   web:
     profiles: [app]
@@ -47,4 +62,5 @@ services:
     security_opt: ['no-new-privileges:true']
 
 volumes:
+  api-storage:
   mongo-data:

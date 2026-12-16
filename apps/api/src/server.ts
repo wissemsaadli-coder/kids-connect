@@ -3,12 +3,14 @@ import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './db/connect.js';
 import { logger } from './lib/logger.js';
 import { closeRedis } from './lib/redis.js';
+import { runMigrations } from './services/migrations.js';
 import { ensureReferenceData } from './services/reference.service.js';
 import { purgeExpiredDocuments } from './services/teacherDocuments.service.js';
 
 async function main() {
   await connectDb();
   await ensureReferenceData();
+  await runMigrations();
   const app = createApp();
   const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, 'API listening'));
   server.keepAliveTimeout = 65_000; // Longer than typical load balancer idle timeouts.

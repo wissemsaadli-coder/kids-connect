@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Kids Connect", "tagline": "Apprendre ensemble, de la 1ère à la 6ème année" },
+  "app": {
+    "name": "Kids Connect",
+    "tagline": "Apprendre ensemble, de la 1ère à la 6ème année"
+  },
   "nav": {
     "home": "Accueil",
     "login": "Se connecter",
@@ -10,7 +13,8 @@
     "teachers": "Enseignants",
     "settings": "Paramètres",
     "menu": "Menu",
-    "language": "Langue"
+    "language": "Langue",
+    "application": "Ma demande"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -38,7 +42,7 @@
     "no_account": "Pas encore de compte ?",
     "parent_title": "Créer un compte parent",
     "teacher_title": "Demande de compte enseignant",
-    "teacher_intro": "Votre demande est vérifiée par le directeur de votre école ou un administrateur avant votre première connexion.",
+    "teacher_intro": "Après avoir confirmé votre e-mail, vous déposerez vos justificatifs (CIN, attestation de travail…). Le directeur de votre école les vérifie avant l’ouverture de votre compte.",
     "first_name": "Prénom",
     "last_name": "Nom",
     "email": "E-mail",
@@ -53,8 +57,6 @@
     "no_school": "Aucune école trouvée",
     "grades": "Niveaux enseignés",
     "subjects": "Matières enseignées",
-    "request_sent_title": "Demande envoyée",
-    "request_sent": "Vous recevrez un e-mail quand votre compte sera approuvé.",
     "have_account": "Déjà un compte ?"
   },
   "dash": {
@@ -121,7 +123,15 @@
     "reject": "Refuser",
     "reason": "Motif du refus",
     "confirm_reject": "Confirmer le refus",
-    "empty": "Rien à examiner. Bravo !"
+    "empty": "Rien à examiner. Bravo !",
+    "documents": "Documents",
+    "hide_documents": "Masquer les documents",
+    "request_changes": "Demander des modifications",
+    "changes_reason": "Que doit corriger l’enseignant ?",
+    "confirm_changes": "Envoyer à l’enseignant",
+    "submitted_on": "Envoyée le {{date}}",
+    "no_documents": "Aucun document.",
+    "document_purged": "Supprimé après la durée de conservation"
   },
   "profile": {
     "title": "Mon profil",
@@ -165,6 +175,86 @@
     "required": "Obligatoire",
     "invalid": "Valeur invalide",
     "too_short": "Trop court",
-    "password_weak": "Choisissez un mot de passe plus long et moins courant."
+    "password_weak": "Choisissez un mot de passe plus long et moins courant.",
+    "EMAIL_NOT_VERIFIED": "Veuillez d’abord confirmer votre e-mail.",
+    "TOKEN_INVALID": "Ce lien est invalide, déjà utilisé ou expiré.",
+    "FILE_INVALID": "Seuls les fichiers PDF, JPEG, PNG ou WebP sont acceptés.",
+    "APPLICATION_INCOMPLETE": "Des documents obligatoires manquent.",
+    "APPLICATION_LOCKED": "Cette demande ne peut plus être modifiée."
+  },
+  "verify": {
+    "check_title": "Vérifiez votre boîte e-mail",
+    "check_text": "Nous avons envoyé un lien de confirmation à",
+    "check_spam": "Rien après quelques minutes ? Regardez dans les spams, ou renvoyez le lien.",
+    "resend": "Renvoyer le lien",
+    "resent": "Si cette adresse doit être confirmée, un nouveau lien arrive.",
+    "working": "Confirmation de votre e-mail…",
+    "done_title": "E-mail confirmé",
+    "done_text": "Votre compte est prêt. Vous pouvez vous connecter.",
+    "failed_title": "Ce lien ne fonctionne pas",
+    "failed_text": "Un lien ne sert qu’une fois et expire après 24 heures. Connectez-vous pour en recevoir un nouveau.",
+    "login_blocked": "Confirmez votre e-mail avant de vous connecter.",
+    "teacher_next": "Après confirmation, connectez-vous pour déposer vos justificatifs."
+  },
+  "reset": {
+    "forgot_link": "Mot de passe oublié ?",
+    "forgot_title": "Mot de passe oublié ?",
+    "forgot_text": "Saisissez l’e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "send_link": "Envoyer le lien",
+    "sent": "Si un compte utilise cet e-mail, un lien arrive. Il est valable 1 heure.",
+    "back_to_login": "Retour à la connexion",
+    "reset_title": "Choisir un nouveau mot de passe",
+    "ask_again": "Demander un nouveau lien",
+    "done": "Votre mot de passe a été modifié. Connectez-vous avec le nouveau.",
+    "confirm": "Répétez le nouveau mot de passe",
+    "mismatch": "Les mots de passe ne correspondent pas.",
+    "signs_out": "Par sécurité, vous serez déconnecté de tous vos appareils.",
+    "save": "Enregistrer mon nouveau mot de passe"
+  },
+  "application": {
+    "title": "Ma demande d’enseignant",
+    "approved": "Approuvée",
+    "approved_text": "Votre compte est approuvé. Bienvenue sur Kids Connect !",
+    "s_draft": "Brouillon",
+    "s_submitted": "En cours d’examen",
+    "s_changes_requested": "Modifications demandées",
+    "s_decided": "Décidée",
+    "submitted_text": "Envoyée le {{date}}. Le directeur de votre école vérifie vos documents. Nous vous enverrons la réponse par e-mail.",
+    "changes_title": "Votre directeur demande des modifications :",
+    "intro": "Déposez des photos ou scans lisibles de vos documents, puis envoyez votre demande au directeur de votre école.",
+    "school_public": "École publique",
+    "school_private": "École privée",
+    "required": "Documents obligatoires",
+    "optional": "Documents facultatifs",
+    "formats": "PDF, JPEG, PNG ou WebP, 10 Mo maximum chacun. Les documents sont privés : seuls vous et vos examinateurs pouvez les ouvrir.",
+    "one_of": "L’un de ces documents :",
+    "missing_one": "Il manque encore {{count}} document obligatoire.",
+    "missing_other": "Il manque encore {{count}} documents obligatoires.",
+    "ready": "Tout est prêt. Envoyez votre demande pour examen.",
+    "submit": "Envoyer ma demande",
+    "view": "Voir",
+    "replace": "Remplacer",
+    "upload": "Déposer",
+    "remove": "Supprimer"
+  },
+  "docs": {
+    "cin_front": "Carte d’identité (recto)",
+    "cin_front_hint": "Le côté avec votre photo.",
+    "cin_back": "Carte d’identité (verso)",
+    "cin_back_hint": "Le côté avec votre adresse.",
+    "work_certificate": "Attestation de travail",
+    "work_certificate_hint": "Délivrée par votre école ou le commissariat régional, de moins de 3 mois.",
+    "appointment_or_contract": "Arrêté de nomination ou contrat",
+    "appointment_or_contract_hint": "Ou votre contrat de travail pour les écoles privées.",
+    "payslip": "Fiche de paie récente",
+    "payslip_hint": "L’une des 3 dernières. Vous pouvez masquer les montants.",
+    "professional_card": "Carte professionnelle",
+    "professional_card_hint": "Si vous en avez une.",
+    "diploma": "Diplôme",
+    "diploma_hint": "Votre diplôme d’enseignement.",
+    "selfie_with_cin": "Photo de vous tenant votre CIN",
+    "selfie_with_cin_hint": "Aide à confirmer que les documents sont les vôtres.",
+    "private_school_certificate": "Attestation de l’école privée",
+    "private_school_certificate_hint": "Signée et tamponnée par le directeur de l’école."
   }
 }

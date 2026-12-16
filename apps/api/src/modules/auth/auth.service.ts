@@ -228,6 +228,8 @@ export async function registerParent(req: Request, input: ParentRegisterInput) {
   if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
   const user = await UserModel.create({
     role: 'parent',
+    // null (not missing) marks an account that must confirm its e-mail; see migrations.ts.
+    emailVerifiedAt: null,
     status: 'active',
     firstName: input.firstName,
     lastName: input.lastName,
@@ -262,6 +264,8 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
   if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
   const user = await UserModel.create({
     role: 'teacher',
+    // null (not missing) marks an account that must confirm its e-mail; see migrations.ts.
+    emailVerifiedAt: null,
     status: 'pending',
     firstName: input.firstName,
     lastName: input.lastName,
@@ -289,7 +293,7 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
 export async function verifyEmail(req: Request, token: string) {
   const userId = await consumeEmailToken(token, 'verify_email');
   await UserModel.updateOne(
-    { _id: userId, emailVerifiedAt: { $exists: false } },
+    { _id: userId, emailVerifiedAt: null },
     { $set: { emailVerifiedAt: new Date() } },
   );
   await audit(req, { action: 'auth.email_verified', actorId: userId });

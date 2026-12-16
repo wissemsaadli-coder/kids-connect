@@ -9,3 +9,6 @@ coverage/
 playwright-report/
 test-results/
 .vite/
+
+# Local private uploads (teacher documents)
+storage/
