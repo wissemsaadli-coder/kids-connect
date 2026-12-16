@@ -24,7 +24,21 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-extended
+      # Code scanning alerts need GitHub Advanced Security on private repos,
+      # so results are kept as a SARIF artifact and any finding fails the job.
       - uses: github/codeql-action/analyze@v3
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: codeql-sarif, path: codeql-results, retention-days: 30 }
+      - name: Fail on findings
+        run: |
+          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          echo "CodeQL findings: $count"
+          jq -r '.runs[].results[] | "\(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' codeql-results/*.sarif
+          test "$count" -eq 0
 
   secrets:
     name: Secret scanning
