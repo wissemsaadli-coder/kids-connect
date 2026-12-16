@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Build from the repository root: docker build -f apps/api/Dockerfile .
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -13,7 +13,7 @@ COPY apps/api apps/api
 RUN npm run build --workspace @kc/api \
  && npm prune --omit=dev --workspace @kc/api
 
-FROM node:22-alpine AS runtime
+FROM node:25-alpine AS runtime
 ENV NODE_ENV=production
 # The runtime never installs packages: remove npm, npx and corepack (and their
 # bundled dependencies) to shrink the attack surface, and apply OS patches.
