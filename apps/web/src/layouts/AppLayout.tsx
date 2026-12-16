@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { Role } from '@kc/shared';
+import { useAuth } from '../auth/AuthContext';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { Logo } from '../components/Logo';
+import { api } from '../api/client';
+import { cn } from '../lib/cn';
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  roles?: Role[];
+}
+
+const NAV: NavItem[] = [
+  { to: '/app', label: 'nav.dashboard', icon: '🏠' },
+  { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
+  { to: '/app/teachers', label: 'nav.teachers', icon: '🧑‍🏫', roles: ['admin', 'director'] },
+  { to: '/app/settings', label: 'nav.settings', icon: '⚙️', roles: ['admin'] },
+  { to: '/app/profile', label: 'nav.profile', icon: '🙂' },
+];
+
+export function AppLayout() {
+  const { t } = useTranslation();
+  const { user, logout, setUser } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const items = NAV.filter((n) => !n.roles || (user && n.roles.includes(user.role)));
+
+  const links = (onClick?: () => void) =>
+    items.map((item) => (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.to === '/app'}
+        onClick={onClick}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-bold transition',
+            isActive ? 'bg-brand-700 text-white' : 'text-slate-700 hover:bg-brand-50',
+          )
+        }
+      >
+        <span aria-hidden="true" className="text-xl">
+          {item.icon}
+        </span>
+        {t(item.label)}
+      </NavLink>
+    ));
+
+  const onLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  // Save the language choice on the account so it follows the user across devices.
+  const onLanguage = (language: 'ar' | 'fr' | 'en') => {
+    if (!user || user.language === language) return;
+    void api<{ user: typeof user }>('/auth/me', { method: 'PATCH', body: { language } })
+      .then((r) => setUser(r.user))
+      .catch(() => undefined);
+  };
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[280px_1fr]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:p-3"
+      >
+        Skip to content
+      </a>
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-e border-slate-100 bg-white p-5 lg:flex">
+        <Logo />
+        <nav aria-label={t('nav.menu')} className="flex flex-col gap-1">
+          {links()}
+        </nav>
+        <div className="mt-auto flex flex-col gap-3">
+          <LanguageSwitcher onChange={onLanguage} />
+          <button
+            onClick={onLogout}
+            className="min-h-11 rounded-2xl px-4 text-start font-bold text-rose-700 hover:bg-rose-50"
+          >
+            {t('nav.logout')}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <Logo />
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          className="min-h-11 min-w-11 rounded-2xl bg-slate-100 px-3 text-xl"
+          aria-label={t('nav.menu')}
+        >
+          {open ? '✕' : '☰'}
+        </button>
+      </header>
+      {open && (
+        <div
+          id="mobile-menu"
+          className="fixed inset-x-0 top-[65px] z-20 border-b border-slate-100 bg-white p-4 shadow-lg lg:hidden"
+        >
+          <nav aria-label={t('nav.menu')} className="flex flex-col gap-1">
+            {links(() => setOpen(false))}
+          </nav>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <LanguageSwitcher onChange={onLanguage} />
+            <button
+              onClick={onLogout}
+              className="min-h-11 rounded-2xl px-4 font-bold text-rose-700 hover:bg-rose-50"
+            >
+              {t('nav.logout')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

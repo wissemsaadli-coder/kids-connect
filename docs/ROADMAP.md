@@ -1,0 +1,26 @@
+# Roadmap
+
+Each phase is a separate pull request that ends with something you can click through, with tests,
+CI, and a security review of its own changes.
+
+| #   | Phase                      | Contents                                                                                                                                                                        |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Foundation** (this PR)   | Monorepo, API and web architecture, auth for 5 roles, schools and directors, teacher approval, settings, audit log, i18n + RTL, responsive shell, Docker, CI/CD, security scans |
+| 2   | Teacher onboarding & media | Document upload (private Cloudinary), admin/director document review, e-mail notifications, password reset, e-mail verification                                                 |
+| 3   | Classes & students         | Classes (public/private), student accounts by teachers and parents, bulk import, parent keys, welcome cards, join requests                                                      |
+| 4   | Courses                    | Course builder (chapters, lessons, media), scheduled publishing, lesson progress                                                                                                |
+| 5   | Assignments engine         | All question types, targeting, student player, auto and manual grading, results, gradebook and exports                                                                          |
+| 6   | Parents & notifications    | Child linking, child dashboards, in-app (Socket.io) and e-mail notifications, announcements, attendance, messaging                                                              |
+| 7   | Homes                      | Walls, post approval, reactions, comments, moderation, reports, badges and points                                                                                               |
+| 8   | Hardening & launch         | End-to-end tests (Playwright), load tests, accessibility audit, OWASP ASVS pentest pass, production deploy                                                                      |
+
+## Decisions recorded (December 2026)
+
+- Parents and teachers can both create child accounts. Students can belong to several teachers.
+- Languages: Arabic (default, RTL), French, English. Web only, mobile-friendly (no native app).
+- Parents can read Homes but not post, react or comment.
+- At most 2 parents per child (admin setting). Student comments go live; teachers can require approval.
+- Schools are real entities with a director who manages that school's teachers.
+- A teacher can teach several subjects and grades.
+- Free at launch; a paid plan may come later (the design leaves room for per-school plans).
+- Data does not need to be hosted in Tunisia. Expected year-one scale: about 10 schools.

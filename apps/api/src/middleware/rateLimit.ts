@@ -1,0 +1,58 @@
+import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
+import { RedisStore, type RedisReply } from 'rate-limit-redis';
+import { AppError } from '../lib/errors.js';
+import { getRedis } from '../lib/redis.js';
+import { isTest } from '../config/env.js';
+
+function store(prefix: string): Options['store'] | undefined {
+  const redis = getRedis();
+  if (!redis) return undefined; // In-memory store: fine for a single instance.
+  return new RedisStore({
+    prefix: `rl:${prefix}:`,
+    sendCommand: (command: string, ...args: string[]) =>
+      redis.call(command, ...args) as Promise<RedisReply>,
+  });
+}
+
+function limiter(
+  prefix: string,
+  windowMs: number,
+  limit: number,
+  keyGenerator?: Options['keyGenerator'],
+) {
+  return rateLimit({
+    windowMs,
+    limit,
+    ...(keyGenerator ? { keyGenerator } : {}),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    store: store(prefix),
+    // If Redis is unreachable, keep serving (and log) instead of failing every
+    // request; account lockout still protects sign-in in that case.
+    passOnStoreError: true,
+    // Tests exercise the limiter explicitly via a header switch.
+    skip: (req) => isTest && req.headers['x-test-rate-limit'] !== 'on',
+    handler: (_req, _res, next) => next(new AppError('RATE_LIMITED', 'Too many requests')),
+  });
+}
+
+/*
+ * A whole school often shares one public IP (NAT), so per-IP limits must
+ * allow a full class signing in at once. Brute force on one account is
+ * stopped by the per-identifier limit and by account lockout.
+ */
+
+/** Whole API, per IP: generous, stops floods. */
+export const globalLimiter = limiter('global', 60_000, 1000);
+/** Sign-in and sign-up, per IP: high enough for a school behind one IP. */
+export const authLimiter = limiter('auth', 15 * 60_000, 300);
+/** Sign-in, per IP and identifier: stops password guessing on one account. */
+export const loginIdentifierLimiter = limiter('login-id', 15 * 60_000, 10, (req) => {
+  const identifier =
+    typeof req.body?.identifier === 'string'
+      ? req.body.identifier.trim().toLowerCase().slice(0, 254)
+      : '';
+  return `${ipKeyGenerator(req.ip ?? 'unknown')}:${identifier}`;
+});
+/** Session refresh, per IP: every page load refreshes, so this is loose. */
+export const refreshLimiter = limiter('refresh', 60_000, 600);

@@ -1,0 +1,106 @@
+import { z } from 'zod';
+import { LANGUAGES } from '../i18n.js';
+import { GRADES } from '../reference/grades.js';
+import { SUBJECT_CODES } from '../reference/subjects.js';
+import { objectIdSchema } from './common.js';
+
+/** Adult password policy (NIST SP 800-63B style: length over complexity). */
+export const PASSWORD_MIN = 10;
+export const PASSWORD_MAX = 128;
+/** Children's passwords are set by a teacher or parent; shorter but still checked. */
+export const STUDENT_PASSWORD_MIN = 6;
+
+const COMMON_PASSWORDS = new Set([
+  '1234567890',
+  '0123456789',
+  'azertyuiop',
+  'qwertyuiop',
+  'password123',
+  'motdepasse',
+  'tunisie123',
+  'tunisia123',
+  '1111111111',
+  'aaaaaaaaaa',
+]);
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN)
+  .max(PASSWORD_MAX)
+  .refine((v) => !COMMON_PASSWORDS.has(v.toLowerCase()), { message: 'Password is too common' })
+  .refine((v) => new Set(v).size >= 4, { message: 'Password is too simple' });
+
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  // Letters in any script, spaces, apostrophes, hyphens and dots.
+  .regex(/^[\p{L}\p{M}' .-]+$/u, 'Invalid characters in name');
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^(\+216)?[2-9]\d{7}$/, 'Invalid Tunisian phone number');
+
+export const languageSchema = z.enum(LANGUAGES);
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(32)
+  .regex(/^[a-z0-9._-]+$/, 'Only letters, numbers, dots, dashes and underscores');
+
+export const loginSchema = z.object({
+  /** Email for adults, username for students. */
+  identifier: z.string().trim().toLowerCase().min(3).max(254),
+  password: z.string().min(1).max(PASSWORD_MAX),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const parentRegisterSchema = z.object({
+  firstName: nameSchema,
+  lastName: nameSchema,
+  email: emailSchema,
+  phone: phoneSchema.optional(),
+  password: passwordSchema,
+  language: languageSchema.default('ar'),
+  acceptTerms: z.literal(true),
+});
+export type ParentRegisterInput = z.infer<typeof parentRegisterSchema>;
+
+export const teacherRegisterSchema = z.object({
+  firstName: nameSchema,
+  lastName: nameSchema,
+  email: emailSchema,
+  phone: phoneSchema,
+  password: passwordSchema,
+  language: languageSchema.default('ar'),
+  schoolId: objectIdSchema,
+  grades: z
+    .array(z.union(GRADES.map((g) => z.literal(g))))
+    .min(1)
+    .max(6),
+  subjects: z
+    .array(z.string().refine((s) => SUBJECT_CODES.includes(s), 'Unknown subject'))
+    .min(1)
+    .max(SUBJECT_CODES.length),
+  acceptTerms: z.literal(true),
+});
+export type TeacherRegisterInput = z.infer<typeof teacherRegisterSchema>;
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(PASSWORD_MAX),
+  newPassword: passwordSchema,
+});
+
+export const updateProfileSchema = z.object({
+  firstName: nameSchema.optional(),
+  lastName: nameSchema.optional(),
+  language: languageSchema.optional(),
+  phone: phoneSchema.optional(),
+});

@@ -1,0 +1,17 @@
+name: Kids Connect CodeQL config
+queries:
+  - uses: security-extended
+paths-ignore:
+  - '**/test/**'
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+query-filters:
+  # Reviewed and accepted by design (see docs/SECURITY.md, "Reviewed static analysis rules"):
+  # the only cookie is the refresh token, which must be stored in a cookie
+  # (httpOnly, Secure, SameSite=Strict, path-scoped to /api/v1/auth).
+  - exclude:
+      id: js/clear-text-storage-of-sensitive-data
+  # CSRF is handled by SameSite=Strict cookies plus an Origin allowlist on
+  # every state-changing request; API calls use Bearer tokens, not cookies.
+  - exclude:
+      id: js/missing-token-validation

@@ -1,0 +1,99 @@
+import { connectDb, disconnectDb } from '../db/connect.js';
+import { isProd } from '../config/env.js';
+import { hashPassword } from '../lib/password.js';
+import { logger } from '../lib/logger.js';
+import { SchoolModel } from '../models/school.model.js';
+import { UserModel } from '../models/user.model.js';
+import { ensureReferenceData } from '../services/reference.service.js';
+import { passwordSchema, type Role } from '@kc/shared';
+
+/**
+ * Idempotent seed: reference data, the first admin, and (outside
+ * production, when SEED_DEMO=true) one demo account per role.
+ */
+async function seed() {
+  await connectDb();
+  await ensureReferenceData();
+
+  const email = process.env.SEED_ADMIN_EMAIL?.toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!email || !password) {
+    logger.warn('SEED_ADMIN_EMAIL or SEED_ADMIN_PASSWORD not set: no admin account created');
+  } else {
+    const check = passwordSchema.safeParse(password);
+    if (!check.success) {
+      throw new Error(
+        'SEED_ADMIN_PASSWORD is too weak: use at least 10 characters, not a common password ' +
+          '(a short sentence works well, for example "Sfax-School-Admin-2026").',
+      );
+    }
+    const exists = await UserModel.exists({ email });
+    if (!exists) {
+      await UserModel.create({
+        role: 'admin',
+        status: 'active',
+        firstName: 'Platform',
+        lastName: 'Admin',
+        email,
+        passwordHash: await hashPassword(password),
+        passwordChangedAt: new Date(),
+      });
+      logger.info({ email }, 'admin created');
+    }
+  }
+
+  if (process.env.SEED_DEMO === 'true') {
+    if (isProd) throw new Error('Refusing to seed demo accounts in production');
+    const school =
+      (await SchoolModel.findOne({ code: 'DEMO-001' })) ??
+      (await SchoolModel.create({
+        name: 'École primaire Demo',
+        nameAr: 'المدرسة الابتدائية التجريبية',
+        type: 'public',
+        governorate: 'TUN',
+        delegation: 'Bab Bhar',
+        code: 'DEMO-001',
+      }));
+    const demoHash = await hashPassword('KidsConnect#2026');
+    const demo: Array<Record<string, unknown> & { role: Role; email?: string; username?: string }> =
+      [
+        { role: 'director', email: 'director@demo.tn', directorProfile: { school: school._id } },
+        {
+          role: 'teacher',
+          email: 'teacher@demo.tn',
+          teacherProfile: {
+            school: school._id,
+            grades: [3, 4],
+            subjects: ['arabic', 'mathematics'],
+          },
+        },
+        {
+          role: 'teacher',
+          email: 'pending.teacher@demo.tn',
+          status: 'pending',
+          teacherProfile: { school: school._id, grades: [5], subjects: ['french', 'english'] },
+        },
+        { role: 'parent', email: 'parent@demo.tn' },
+        { role: 'student', username: 'student.demo', studentProfile: { grade: 3 } },
+      ];
+    for (const d of demo) {
+      const filter = d.email ? { email: d.email } : { username: d.username };
+      if (await UserModel.exists(filter)) continue;
+      await UserModel.create({
+        status: 'active',
+        firstName: 'Demo',
+        lastName: d.role,
+        passwordHash: demoHash,
+        ...d,
+      });
+    }
+    logger.info('demo accounts ready (password: KidsConnect#2026)');
+  }
+  await disconnectDb();
+}
+
+seed().catch(async (err) => {
+  logger.fatal({ err }, 'seed failed');
+  await disconnectDb().catch(() => undefined);
+  process.exit(1);
+});

@@ -1,0 +1,45 @@
+import type { Request } from 'express';
+import { AuditLogModel } from '../models/auditLog.model.js';
+import { logger } from '../lib/logger.js';
+import { clientIp } from '../lib/http.js';
+
+export type AuditAction =
+  | 'auth.login'
+  | 'auth.login_failed'
+  | 'auth.locked'
+  | 'auth.refresh_reuse'
+  | 'auth.logout_all'
+  | 'auth.password_changed'
+  | 'user.registered'
+  | 'teacher.approved'
+  | 'teacher.rejected'
+  | 'school.created'
+  | 'school.updated'
+  | 'director.created'
+  | 'user.status_changed'
+  | 'settings.updated';
+
+interface AuditInput {
+  action: AuditAction;
+  actorId?: string | undefined;
+  targetType?: string;
+  targetId?: string;
+  meta?: Record<string, unknown>;
+}
+
+/** Writes an audit entry. Failures are logged but never break the request. */
+export async function audit(req: Request | undefined, input: AuditInput) {
+  try {
+    await AuditLogModel.create({
+      actor: input.actorId,
+      action: input.action,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      meta: input.meta,
+      ip: req ? clientIp(req) : undefined,
+      requestId: req?.id ? String(req.id) : undefined,
+    });
+  } catch (err) {
+    logger.error({ err, action: input.action }, 'audit write failed');
+  }
+}

@@ -1,0 +1,11 @@
+# Secret scanning rules: gitleaks defaults, plus an allowlist for test
+# fixtures, which hold fake credentials on purpose and never real ones.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures with fake credentials"
+paths = [
+  '''^apps/api/test/''',
+  '''^apps/web/src/test/''',
+]

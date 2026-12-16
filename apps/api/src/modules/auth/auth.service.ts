@@ -1,0 +1,264 @@
+import { randomUUID } from 'node:crypto';
+import type { Request } from 'express';
+import type { LoginInput, ParentRegisterInput, TeacherRegisterInput } from '@kc/shared';
+import { env } from '../../config/env.js';
+import { AppError } from '../../lib/errors.js';
+import { clientIp } from '../../lib/http.js';
+import {
+  burnPasswordCheck,
+  hashPassword,
+  needsRehash,
+  verifyPassword,
+} from '../../lib/password.js';
+import { generateOpaqueToken, sha256, signAccessToken } from '../../lib/tokens.js';
+import { RefreshTokenModel } from '../../models/refreshToken.model.js';
+import { SchoolModel } from '../../models/school.model.js';
+import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
+import { audit } from '../../services/audit.service.js';
+import { getSettings } from '../../services/settings.service.js';
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+  user: ReturnType<typeof toPublicUser>;
+}
+
+async function issueSession(
+  req: Request,
+  user: User,
+  family: string = randomUUID(),
+): Promise<Session> {
+  const refreshToken = generateOpaqueToken();
+  const refreshExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * 86_400_000);
+  await RefreshTokenModel.create({
+    user: user._id,
+    tokenHash: sha256(refreshToken),
+    family,
+    expiresAt: refreshExpiresAt,
+    ip: clientIp(req),
+    userAgent: req.headers['user-agent']?.slice(0, 300),
+  });
+  return {
+    accessToken: signAccessToken({
+      sub: String(user._id),
+      role: user.role,
+      tv: user.tokenVersion ?? 0,
+    }),
+    refreshToken,
+    refreshExpiresAt,
+    user: toPublicUser(user),
+  };
+}
+
+function statusError(status: User['status']): AppError | undefined {
+  switch (status) {
+    case 'active':
+      return undefined;
+    case 'pending':
+      return new AppError('ACCOUNT_PENDING', 'Your account is waiting for approval');
+    case 'rejected':
+      return new AppError('ACCOUNT_REJECTED', 'Your account request was rejected');
+    case 'suspended':
+      return new AppError('ACCOUNT_SUSPENDED', 'Your account is suspended');
+  }
+}
+
+export async function login(req: Request, input: LoginInput): Promise<Session> {
+  const settings = await getSettings();
+  const isEmail = input.identifier.includes('@');
+  const user = await UserModel.findOne(
+    isEmail ? { email: { $eq: input.identifier } } : { username: { $eq: input.identifier } },
+  )
+    .select('+passwordHash +failedLoginCount +lockedUntil')
+    .lean<User & { passwordHash: string; failedLoginCount?: number; lockedUntil?: Date }>();
+
+  if (!user) {
+    await burnPasswordCheck(input.password);
+    await audit(req, { action: 'auth.login_failed', meta: { reason: 'unknown_identifier' } });
+    throw new AppError('INVALID_CREDENTIALS', 'Wrong login or password');
+  }
+
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    throw new AppError('ACCOUNT_LOCKED', 'Too many failed attempts, try again later', {
+      retryAt: user.lockedUntil.toISOString(),
+    });
+  }
+
+  const ok = await verifyPassword(user.passwordHash, input.password);
+  if (!ok) {
+    const failed = (user.failedLoginCount ?? 0) + 1;
+    const lock = failed >= settings.loginMaxAttempts;
+    await UserModel.updateOne(
+      { _id: user._id },
+      lock
+        ? {
+            $set: {
+              failedLoginCount: 0,
+              lockedUntil: new Date(Date.now() + settings.loginLockMinutes * 60_000),
+            },
+          }
+        : { $set: { failedLoginCount: failed } },
+    );
+    await audit(req, {
+      action: lock ? 'auth.locked' : 'auth.login_failed',
+      actorId: String(user._id),
+      meta: { failed },
+    });
+    throw new AppError('INVALID_CREDENTIALS', 'Wrong login or password');
+  }
+
+  // Status is only revealed after a correct password, so it cannot be probed.
+  const blocked = statusError(user.status);
+  if (blocked) throw blocked;
+
+  const update: Record<string, unknown> = { failedLoginCount: 0, lastLoginAt: new Date() };
+  if (needsRehash(user.passwordHash)) update.passwordHash = await hashPassword(input.password);
+  await UserModel.updateOne({ _id: user._id }, { $set: update, $unset: { lockedUntil: 1 } });
+  await audit(req, { action: 'auth.login', actorId: String(user._id) });
+  return issueSession(req, user);
+}
+
+/**
+ * Rotates a refresh token. Reusing a rotated token means it was copied:
+ * the whole family is revoked and the user must sign in again.
+ */
+export async function refresh(req: Request, token: string | undefined): Promise<Session> {
+  if (!token) throw new AppError('REFRESH_INVALID', 'No session');
+  const row = await RefreshTokenModel.findOne({ tokenHash: sha256(token) });
+  if (!row || row.expiresAt < new Date()) throw new AppError('REFRESH_INVALID', 'Session expired');
+
+  if (row.revokedAt) {
+    await RefreshTokenModel.updateMany(
+      { family: row.family, revokedAt: { $exists: false } },
+      { $set: { revokedAt: new Date() } },
+    );
+    await audit(req, {
+      action: 'auth.refresh_reuse',
+      actorId: String(row.user),
+      meta: { family: row.family },
+    });
+    throw new AppError('REFRESH_INVALID', 'Session revoked');
+  }
+
+  const user = await UserModel.findById(row.user).lean<User>();
+  if (!user) throw new AppError('REFRESH_INVALID', 'Session expired');
+  const blocked = statusError(user.status);
+  if (blocked) {
+    row.revokedAt = new Date();
+    await row.save();
+    throw blocked;
+  }
+
+  // Atomic claim so two parallel refreshes cannot both succeed.
+  const claimed = await RefreshTokenModel.findOneAndUpdate(
+    { _id: row._id, revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
+  if (!claimed) throw new AppError('REFRESH_INVALID', 'Session already used');
+
+  const session = await issueSession(req, user, row.family);
+  await RefreshTokenModel.updateOne(
+    { _id: row._id },
+    { $set: { replacedBy: sha256(session.refreshToken) } },
+  );
+  return session;
+}
+
+export async function logout(token: string | undefined) {
+  if (!token) return;
+  await RefreshTokenModel.updateOne(
+    { tokenHash: sha256(token), revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
+}
+
+/** Ends every session: bumps tokenVersion (access tokens) and revokes refresh tokens. */
+export async function logoutAll(req: Request, userId: string) {
+  await UserModel.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+  await RefreshTokenModel.updateMany(
+    { user: userId, revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
+  await audit(req, { action: 'auth.logout_all', actorId: userId });
+}
+
+async function assertEmailFree(email: string) {
+  if (await UserModel.exists({ email: { $eq: email } }))
+    throw new AppError('EMAIL_TAKEN', 'Email already in use');
+}
+
+export async function registerParent(req: Request, input: ParentRegisterInput) {
+  const settings = await getSettings();
+  if (!settings.parentSignupOpen) throw new AppError('FORBIDDEN', 'Parent sign-up is closed');
+  await assertEmailFree(input.email);
+  const user = await UserModel.create({
+    role: 'parent',
+    status: 'active',
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    phone: input.phone,
+    language: input.language,
+    passwordHash: await hashPassword(input.password),
+    passwordChangedAt: new Date(),
+  });
+  await audit(req, {
+    action: 'user.registered',
+    actorId: String(user._id),
+    meta: { role: 'parent' },
+  });
+  return issueSession(req, user.toObject() as User);
+}
+
+/** Teacher accounts start as pending until the school's director or an admin approves them. */
+export async function registerTeacher(req: Request, input: TeacherRegisterInput) {
+  const settings = await getSettings();
+  if (!settings.teacherSignupOpen) throw new AppError('FORBIDDEN', 'Teacher sign-up is closed');
+  const school = await SchoolModel.exists({ _id: { $eq: input.schoolId }, active: true });
+  if (!school)
+    throw new AppError('VALIDATION_FAILED', 'Unknown school', [
+      { path: 'schoolId', message: 'Unknown school' },
+    ]);
+  await assertEmailFree(input.email);
+  const user = await UserModel.create({
+    role: 'teacher',
+    status: 'pending',
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    phone: input.phone,
+    language: input.language,
+    passwordHash: await hashPassword(input.password),
+    passwordChangedAt: new Date(),
+    teacherProfile: { school: input.schoolId, grades: input.grades, subjects: input.subjects },
+  });
+  await audit(req, {
+    action: 'user.registered',
+    actorId: String(user._id),
+    meta: { role: 'teacher' },
+  });
+  return toPublicUser(user.toObject() as User);
+}
+
+export async function changePassword(
+  req: Request,
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+) {
+  const user = await UserModel.findById(userId).select('+passwordHash');
+  if (!user || !(await verifyPassword(user.passwordHash, currentPassword))) {
+    throw new AppError('INVALID_CREDENTIALS', 'Current password is wrong');
+  }
+  user.passwordHash = await hashPassword(newPassword);
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  await user.save();
+  await RefreshTokenModel.updateMany(
+    { user: userId, revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
+  await audit(req, { action: 'auth.password_changed', actorId: userId });
+  return issueSession(req, user.toObject() as User);
+}

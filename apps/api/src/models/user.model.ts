@@ -1,0 +1,99 @@
+import type { Types } from 'mongoose';
+import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
+import { ACCOUNT_STATUSES, GRADES, LANGUAGES, ROLES, SUBJECT_CODES } from '@kc/shared';
+
+const teacherProfileSchema = new Schema(
+  {
+    school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true },
+    grades: { type: [Number], enum: GRADES, default: [] },
+    // A teacher can teach several subjects (decision Dec 2026).
+    subjects: { type: [String], enum: SUBJECT_CODES, default: [] },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    reviewedAt: Date,
+    rejectionReason: { type: String, maxlength: 500 },
+  },
+  { _id: false },
+);
+
+const directorProfileSchema = new Schema(
+  { school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true } },
+  { _id: false },
+);
+
+const studentProfileSchema = new Schema(
+  {
+    grade: { type: Number, enum: GRADES },
+    birthDate: Date,
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { _id: false },
+);
+
+const userSchema = new Schema(
+  {
+    role: { type: String, enum: ROLES, required: true, index: true },
+    status: {
+      type: String,
+      enum: ACCOUNT_STATUSES,
+      required: true,
+      default: 'active',
+      index: true,
+    },
+    firstName: { type: String, required: true, trim: true, maxlength: 80 },
+    lastName: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, lowercase: true, trim: true, maxlength: 254 },
+    username: { type: String, lowercase: true, trim: true, maxlength: 32 },
+    phone: { type: String, trim: true, maxlength: 20 },
+    passwordHash: { type: String, required: true, select: false },
+    language: { type: String, enum: LANGUAGES, default: 'ar' },
+    avatarUrl: String,
+    tokenVersion: { type: Number, default: 0 },
+    failedLoginCount: { type: Number, default: 0, select: false },
+    lockedUntil: { type: Date, select: false },
+    lastLoginAt: Date,
+    passwordChangedAt: Date,
+    teacherProfile: teacherProfileSchema,
+    directorProfile: directorProfileSchema,
+    studentProfile: studentProfileSchema,
+  },
+  { timestamps: true },
+);
+
+// Email for adults, username for students; each unique when present.
+userSchema.index(
+  { email: 1 },
+  { unique: true, partialFilterExpression: { email: { $type: 'string' } } },
+);
+userSchema.index(
+  { username: 1 },
+  { unique: true, partialFilterExpression: { username: { $type: 'string' } } },
+);
+userSchema.index({ 'teacherProfile.school': 1, status: 1 });
+
+export type User = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
+export type UserDoc = HydratedDocument<InferSchemaType<typeof userSchema>>;
+export const UserModel = model('User', userSchema);
+
+/** The only shape of a user ever sent to a client. */
+export function toPublicUser(
+  u: Pick<User, '_id' | 'role' | 'status' | 'firstName' | 'lastName' | 'language'> & Partial<User>,
+) {
+  return {
+    id: String(u._id),
+    role: u.role,
+    status: u.status,
+    firstName: u.firstName,
+    lastName: u.lastName,
+    email: u.email ?? undefined,
+    username: u.username ?? undefined,
+    phone: u.phone ?? undefined,
+    language: u.language,
+    avatarUrl: u.avatarUrl ?? undefined,
+    schoolId:
+      u.teacherProfile?.school?.toString() ?? u.directorProfile?.school?.toString() ?? undefined,
+    grades: u.teacherProfile?.grades ?? undefined,
+    subjects: u.teacherProfile?.subjects ?? undefined,
+    createdAt: u.createdAt,
+  };
+}
+export type PublicUser = ReturnType<typeof toPublicUser>;
