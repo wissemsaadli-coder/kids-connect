@@ -285,9 +285,10 @@ describe('sessions', () => {
     const res = await api()
       .patch('/api/v1/auth/me')
       .set('Authorization', `Bearer ${token}`)
-      .send({ language: 'en', role: 'admin' });
+      .send({ language: 'en', phone: '+21622333444', role: 'admin' });
     expect(res.status).toBe(200);
     expect(res.body.user.language).toBe('en');
+    expect(res.body.user.phone).toBe('+21622333444');
     expect((await UserModel.findById(parent._id))!.role).toBe('parent');
   });
 

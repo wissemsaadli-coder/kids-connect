@@ -100,6 +100,44 @@ describe('admin routes', () => {
     );
   });
 
+  it('lets an admin update a school and ignores unknown fields', async () => {
+    const auth = { Authorization: `Bearer ${await tokenFor('admin')}` };
+    const school = await createSchool({ name: 'Old Name' });
+    const res = await api()
+      .patch(`/api/v1/admin/schools/${school._id}`)
+      .set(auth)
+      .send({ name: 'École Ennour', active: false, createdBy: '507f1f77bcf86cd799439011' });
+    expect(res.status).toBe(200);
+    expect(res.body.school).toMatchObject({ name: 'École Ennour', active: false });
+    const missing = await api()
+      .patch('/api/v1/admin/schools/507f1f77bcf86cd799439011')
+      .set(auth)
+      .send({ name: 'Nope school' });
+    expect(missing.status).toBe(404);
+    const badId = await api()
+      .patch('/api/v1/admin/schools/not-an-id')
+      .set(auth)
+      .send({ name: 'Nope school' });
+    expect(badId.status).toBe(400);
+    // Inactive schools disappear from the public list used by teacher sign-up.
+    const pub = await api().get('/api/v1/schools?q=Ennour');
+    expect(pub.body.items).toHaveLength(0);
+  });
+
+  it('lists and filters users for admins', async () => {
+    const auth = { Authorization: `Bearer ${await tokenFor('admin')}` };
+    await createUser('parent', { firstName: 'Zeineb' });
+    const res = await api().get('/api/v1/admin/users?role=parent&status=active&q=zeineb').set(auth);
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+    const self = await api().get('/api/v1/auth/me').set(auth);
+    const own = await api()
+      .patch(`/api/v1/admin/users/${self.body.user.id}/status`)
+      .set(auth)
+      .send({ status: 'suspended' });
+    expect(own.status).toBe(403);
+  });
+
   it('suspension takes effect immediately', async () => {
     const auth = { Authorization: `Bearer ${await tokenFor('admin')}` };
     const parent = await createUser('parent');
