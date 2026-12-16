@@ -71,8 +71,10 @@ describe('password reset', () => {
     );
     const router = renderAt('/login');
     await userEvent.click(await screen.findByRole('link', { name: /forgot your password/i }));
+    // The page is lazy-loaded: wait for it before typing.
+    await screen.findByRole('heading', { name: /forgot your password/i });
     expect(router.state.location.pathname).toBe('/forgot-password');
-    await userEvent.type(screen.getByLabelText(/email/i), 'amel@example.tn');
+    await userEvent.type(screen.getByLabelText(/^email$/i), 'amel@example.tn');
     await userEvent.click(screen.getByRole('button', { name: /send the link/i }));
     expect(await screen.findByRole('status')).toHaveTextContent(/link is on its way/i);
   });
