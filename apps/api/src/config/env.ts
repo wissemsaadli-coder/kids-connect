@@ -21,12 +21,33 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().regex(durationRegex).default('15m'),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    /** Public URL of the web app, used in links sent by e-mail. */
+    APP_URL: z.url().default('http://localhost:5173'),
+    /** smtp(s)://user:pass@host:port. Without it, e-mails are written to the log (dev only). */
+    SMTP_URL: z.string().optional(),
+    MAIL_FROM: z.string().default('Kids Connect <no-reply@kids-connect.tn>'),
+    /** Where private files (teacher documents) are kept. */
+    STORAGE_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
+    LOCAL_STORAGE_DIR: z.string().default('./storage'),
+    /** cloudinary://api_key:api_secret@cloud_name */
+    CLOUDINARY_URL: z.string().optional(),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
   })
   .superRefine((env, ctx) => {
+    if (env.STORAGE_DRIVER === 'cloudinary' && !env.CLOUDINARY_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CLOUDINARY_URL'],
+        message: 'Required when STORAGE_DRIVER=cloudinary',
+      });
+    }
     if (env.NODE_ENV === 'production') {
+      // Without SMTP, links would be written to the log, which must never happen in production.
+      if (!env.SMTP_URL) {
+        ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'Required in production' });
+      }
       if (/change-me/i.test(env.JWT_ACCESS_SECRET)) {
         ctx.addIssue({
           code: 'custom',

@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { loginSchema, type LoginInput } from '@kc/shared';
+import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { CheckEmail } from '../components/CheckEmail';
 import { Alert, Button, Card, Field, Input, PasswordInput } from '../components/ui';
 import { errorMessage } from '../lib/errors';
 
@@ -14,6 +16,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
   });
@@ -25,9 +28,15 @@ export default function Login() {
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from?.startsWith('/app') ? from : '/app', { replace: true });
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverified(values.identifier);
+        return;
+      }
       setError(errorMessage(t, err));
     }
   });
+
+  if (unverified) return <CheckEmail email={unverified} extra={t('verify.login_blocked')} />;
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
@@ -67,6 +76,12 @@ export default function Login() {
           <Button type="submit" size="lg" loading={formState.isSubmitting}>
             {t('auth.submit_login')}
           </Button>
+          <Link
+            to="/forgot-password"
+            className="self-center font-bold text-brand-700 underline-offset-4 hover:underline"
+          >
+            {t('reset.forgot_link')}
+          </Link>
         </form>
         <p className="mt-6 text-center text-slate-600">
           {t('auth.no_account')}{' '}

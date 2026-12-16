@@ -33,12 +33,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: codeql-sarif, path: codeql-results, retention-days: 30 }
+      # Findings reviewed as safe are listed by rule AND file, with the reason, in
+      # .github/codeql/reviewed-findings.json. The rule still runs everywhere else,
+      # and any finding not listed there fails the job.
       - name: Fail on findings
         run: |
-          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
-          echo "CodeQL findings: $count"
-          jq -r '.runs[].results[] | "\(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' codeql-results/*.sarif
-          test "$count" -eq 0
+          jq -s --slurpfile ok .github/codeql/reviewed-findings.json '
+            [.[].runs[].results[]
+              | {rule: .ruleId, file: .locations[0].physicalLocation.artifactLocation.uri,
+                 line: .locations[0].physicalLocation.region.startLine, msg: .message.text}
+              | . as $r
+              | select(($ok[0] | map(select(.rule == $r.rule and .file == $r.file)) | length) == 0)]
+          ' codeql-results/*.sarif > findings.json
+          echo "CodeQL results before the reviewed list: $(jq -s '[.[].runs[].results[]] | length' codeql-results/*.sarif)"
+          echo "CodeQL findings: $(jq length findings.json)"
+          jq -r '.[] | "\(.rule): \(.file):\(.line) \(.msg)"' findings.json
+          test "$(jq length findings.json)" -eq 0
 
   secrets:
     name: Secret scanning

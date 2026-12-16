@@ -6,6 +6,7 @@ import { clearSettingsCache } from '../src/services/settings.service.js';
 import {
   PASSWORD,
   api,
+  lastEmail,
   createSchool,
   createUser,
   loginAs,
@@ -27,30 +28,55 @@ const parentBody = (email: string) => ({
 });
 
 describe('parent registration', () => {
-  it('creates an active parent and opens a session', async () => {
+  it('creates a parent, e-mails a verification link, and opens a session once verified', async () => {
     const res = await api()
       .post('/api/v1/auth/register/parent')
       .send(parentBody('Amel@Example.tn'));
-    expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ status: 'verification_sent' });
+    expect(res.headers['set-cookie']).toBeUndefined();
+
+    // Signing in before confirming the e-mail is refused.
+    const early = await api()
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'amel@example.tn', password: 'Una-Famiglia-77' });
+    expect(early.status).toBe(403);
+    expect(early.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+    const mail = lastEmail('amel@example.tn', 'verify_email');
+    expect(mail.link).toMatch(/\/verify-email#token=/);
+    expect(mail.html).not.toContain('<script');
+    const verify = await api().post('/api/v1/auth/verify-email').send({ token: mail.token });
+    expect(verify.status).toBe(200);
+    // Links are single-use.
+    expect((await api().post('/api/v1/auth/verify-email').send({ token: mail.token })).status).toBe(
+      400,
+    );
+
+    const login = await api()
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'amel@example.tn', password: 'Una-Famiglia-77' });
+    expect(login.status).toBe(200);
+    expect(login.body.user).toMatchObject({
       role: 'parent',
       status: 'active',
-      email: 'amel@example.tn',
+      emailVerified: true,
     });
-    expect(res.body.accessToken).toBeTypeOf('string');
-    expect(res.body.user.passwordHash).toBeUndefined();
-    const cookie = (res.headers['set-cookie'] as unknown as string[]).join(';');
+    expect(login.body.user.passwordHash).toBeUndefined();
+    const cookie = (login.headers['set-cookie'] as unknown as string[]).join(';');
     expect(cookie).toMatch(/kc_rt=.+HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Strict/i);
     expect(cookie).toMatch(/Path=\/api\/v1\/auth/);
   });
 
-  it('refuses a duplicate email', async () => {
+  it('answers the same for an existing e-mail and warns its owner instead', async () => {
     const res = await api()
       .post('/api/v1/auth/register/parent')
       .send(parentBody('amel@example.tn'));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('EMAIL_TAKEN');
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ status: 'verification_sent' });
+    expect(lastEmail('amel@example.tn').kind).toBe('account_exists');
+    expect(await UserModel.countDocuments({ email: 'amel@example.tn' })).toBe(1);
   });
 
   it('rejects weak passwords and missing consent', async () => {
@@ -68,9 +94,16 @@ describe('parent registration', () => {
   it('cannot be used to create other roles (mass assignment)', async () => {
     const res = await api()
       .post('/api/v1/auth/register/parent')
-      .send({ ...parentBody('sneaky@example.tn'), role: 'admin', status: 'active' });
-    expect(res.status).toBe(201);
-    expect(res.body.user.role).toBe('parent');
+      .send({
+        ...parentBody('sneaky@example.tn'),
+        role: 'admin',
+        status: 'active',
+        emailVerifiedAt: new Date(),
+      });
+    expect(res.status).toBe(202);
+    const user = await UserModel.findOne({ email: 'sneaky@example.tn' });
+    expect(user?.role).toBe('parent');
+    expect(user?.emailVerifiedAt).toBeNull();
   });
 
   it('is refused when parent sign-up is closed', async () => {
@@ -86,7 +119,7 @@ describe('parent registration', () => {
 });
 
 describe('teacher registration', () => {
-  it('creates a pending teacher who cannot sign in yet', async () => {
+  it('creates a pending teacher who can only reach their application', async () => {
     const school = await createSchool();
     const res = await api()
       .post('/api/v1/auth/register/teacher')
@@ -101,19 +134,27 @@ describe('teacher registration', () => {
         subjects: ['arabic', 'mathematics'],
         acceptTerms: true,
       });
-    expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({
-      role: 'teacher',
-      status: 'pending',
-      subjects: ['arabic', 'mathematics'],
-    });
-    expect(res.body.accessToken).toBeUndefined();
+    expect(res.status).toBe(202);
+    const { token } = lastEmail('sami@example.tn', 'verify_email');
+    await api().post('/api/v1/auth/verify-email').send({ token });
 
     const login = await api()
       .post('/api/v1/auth/login')
       .send({ identifier: 'sami@example.tn', password: 'Teach-Tunisia-9' });
-    expect(login.status).toBe(403);
-    expect(login.body.error.code).toBe('ACCOUNT_PENDING');
+    expect(login.status).toBe(200);
+    expect(login.body.user).toMatchObject({
+      role: 'teacher',
+      status: 'pending',
+      applicationStatus: 'draft',
+      subjects: ['arabic', 'mathematics'],
+    });
+    const auth = { Authorization: `Bearer ${login.body.accessToken}` };
+    expect((await api().get('/api/v1/auth/me').set(auth)).status).toBe(200);
+    expect((await api().get('/api/v1/teacher-application').set(auth)).status).toBe(200);
+    // Everything else stays closed until approval.
+    const other = await api().get('/api/v1/reference').set(auth);
+    expect(other.status).toBe(200); // public route
+    expect((await api().get('/api/v1/teachers').set(auth)).body.error.code).toBe('ACCOUNT_PENDING');
   });
 
   it('refuses an unknown school and unknown subjects', async () => {

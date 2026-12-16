@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Kids Connect", "tagline": "Learning together, from grade 1 to 6" },
+  "app": {
+    "name": "Kids Connect",
+    "tagline": "Learning together, from grade 1 to 6"
+  },
   "nav": {
     "home": "Home",
     "login": "Sign in",
@@ -10,7 +13,8 @@
     "teachers": "Teachers",
     "settings": "Settings",
     "menu": "Menu",
-    "language": "Language"
+    "language": "Language",
+    "application": "My application"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -38,7 +42,7 @@
     "no_account": "No account yet?",
     "parent_title": "Create a parent account",
     "teacher_title": "Teacher account request",
-    "teacher_intro": "Your request is reviewed by your school's director or an administrator before you can sign in.",
+    "teacher_intro": "After you confirm your email, you will upload proof documents (CIN, work certificate…). Your school director checks them before your account opens.",
     "first_name": "First name",
     "last_name": "Last name",
     "email": "Email",
@@ -53,8 +57,6 @@
     "no_school": "No school found",
     "grades": "Grades I teach",
     "subjects": "Subjects I teach",
-    "request_sent_title": "Request sent",
-    "request_sent": "We will tell you by email when your account is approved.",
     "have_account": "Already have an account?"
   },
   "dash": {
@@ -121,7 +123,15 @@
     "reject": "Reject",
     "reason": "Reason for rejection",
     "confirm_reject": "Confirm rejection",
-    "empty": "Nothing to review. Well done!"
+    "empty": "Nothing to review. Well done!",
+    "documents": "Documents",
+    "hide_documents": "Hide documents",
+    "request_changes": "Ask for changes",
+    "changes_reason": "What should the teacher fix?",
+    "confirm_changes": "Send to the teacher",
+    "submitted_on": "Sent on {{date}}",
+    "no_documents": "No documents.",
+    "document_purged": "Deleted after the retention period"
   },
   "profile": {
     "title": "My profile",
@@ -165,6 +175,86 @@
     "required": "Required",
     "invalid": "Invalid value",
     "too_short": "Too short",
-    "password_weak": "Choose a longer, less common password."
+    "password_weak": "Choose a longer, less common password.",
+    "EMAIL_NOT_VERIFIED": "Please confirm your email first.",
+    "TOKEN_INVALID": "This link is invalid, already used or expired.",
+    "FILE_INVALID": "Only PDF, JPEG, PNG or WebP files are accepted.",
+    "APPLICATION_INCOMPLETE": "Some required documents are missing.",
+    "APPLICATION_LOCKED": "This application can no longer be changed."
+  },
+  "verify": {
+    "check_title": "Check your email",
+    "check_text": "We sent a confirmation link to",
+    "check_spam": "Not there after a few minutes? Look in your spam folder, or send it again.",
+    "resend": "Send the link again",
+    "resent": "If this address needs confirming, a new link is on its way.",
+    "working": "Confirming your email…",
+    "done_title": "Email confirmed",
+    "done_text": "Your account is ready. You can now sign in.",
+    "failed_title": "This link does not work",
+    "failed_text": "Links work once and expire after 24 hours. Sign in to get a new one.",
+    "login_blocked": "Confirm your email before signing in.",
+    "teacher_next": "After confirming, sign in to upload your proof documents."
+  },
+  "reset": {
+    "forgot_link": "Forgot your password?",
+    "forgot_title": "Forgot your password?",
+    "forgot_text": "Enter your account email. We will send you a link to choose a new password.",
+    "send_link": "Send the link",
+    "sent": "If an account uses this email, a link is on its way. It works for 1 hour.",
+    "back_to_login": "Back to sign in",
+    "reset_title": "Choose a new password",
+    "ask_again": "Ask for a new link",
+    "done": "Your password was changed. Sign in with your new password.",
+    "confirm": "Repeat the new password",
+    "mismatch": "The passwords do not match.",
+    "signs_out": "For your safety, you will be signed out on every device.",
+    "save": "Save my new password"
+  },
+  "application": {
+    "title": "My teacher application",
+    "approved": "Approved",
+    "approved_text": "Your account is approved. Welcome to Kids Connect!",
+    "s_draft": "Draft",
+    "s_submitted": "Under review",
+    "s_changes_requested": "Changes needed",
+    "s_decided": "Decided",
+    "submitted_text": "Sent on {{date}}. Your school director is checking your documents. We will email you the answer.",
+    "changes_title": "Your director asked for changes:",
+    "intro": "Upload clear photos or scans of your documents, then send your application to your school director.",
+    "school_public": "Public school",
+    "school_private": "Private school",
+    "required": "Required documents",
+    "optional": "Optional documents",
+    "formats": "PDF, JPEG, PNG or WebP, up to 10 MB each. Documents are private: only you and your reviewers can open them.",
+    "one_of": "One of these:",
+    "missing_one": "{{count}} required document is still missing.",
+    "missing_other": "{{count}} required documents are still missing.",
+    "ready": "Everything is ready. Send your application for review.",
+    "submit": "Send my application",
+    "view": "View",
+    "replace": "Replace",
+    "upload": "Upload",
+    "remove": "Remove"
+  },
+  "docs": {
+    "cin_front": "National ID card (front)",
+    "cin_front_hint": "The side with your photo.",
+    "cin_back": "National ID card (back)",
+    "cin_back_hint": "The side with your address.",
+    "work_certificate": "Work certificate",
+    "work_certificate_hint": "Attestation de travail from your school or regional office, less than 3 months old.",
+    "appointment_or_contract": "Appointment decision or contract",
+    "appointment_or_contract_hint": "Arrêté de nomination, or your contract for private schools.",
+    "payslip": "Recent payslip",
+    "payslip_hint": "One of the last 3 months. You may hide the amounts.",
+    "professional_card": "Professional card",
+    "professional_card_hint": "If you have one.",
+    "diploma": "Diploma",
+    "diploma_hint": "Your teaching degree.",
+    "selfie_with_cin": "Photo of you holding your ID",
+    "selfie_with_cin_hint": "Helps confirm the documents are yours.",
+    "private_school_certificate": "Private school certificate",
+    "private_school_certificate_hint": "Signed and stamped by the school director."
   }
 }

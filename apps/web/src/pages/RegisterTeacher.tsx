@@ -1,12 +1,12 @@
 import { useDeferredValue, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { teacherRegisterSchema, type Language } from '@kc/shared';
 import type { z } from 'zod';
 import { api } from '../api/client';
 import { usePublicSchools, useReference } from '../api/hooks';
+import { CheckEmail } from '../components/CheckEmail';
 import { Alert, Button, Card, Field, Input, PasswordInput } from '../components/ui';
 import { cn } from '../lib/cn';
 import { errorMessage } from '../lib/errors';
@@ -42,7 +42,7 @@ function Chip({
 export default function RegisterTeacher() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
-  const [done, setDone] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const deferred = useDeferredValue(search);
@@ -59,33 +59,13 @@ export default function RegisterTeacher() {
     setError(null);
     try {
       await api('/auth/register/teacher', { method: 'POST', body: values });
-      setDone(true);
+      setSentTo(values.email);
     } catch (err) {
       setError(errorMessage(t, err));
     }
   });
 
-  if (done) {
-    return (
-      <div className="mx-auto max-w-xl px-4 py-16">
-        <Card className="text-center">
-          <p className="text-6xl" aria-hidden="true">
-            📨
-          </p>
-          <h1 className="mt-4 text-3xl font-black text-brand-900">
-            {t('auth.request_sent_title')}
-          </h1>
-          <p className="mt-3 text-lg text-slate-600">{t('auth.request_sent')}</p>
-          <Link
-            to="/"
-            className="mt-6 inline-flex min-h-12 items-center rounded-2xl bg-brand-700 px-6 font-bold text-white"
-          >
-            {t('common.go_home')}
-          </Link>
-        </Card>
-      </div>
-    );
-  }
+  if (sentTo) return <CheckEmail email={sentTo} extra={t('verify.teacher_next')} />;
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">

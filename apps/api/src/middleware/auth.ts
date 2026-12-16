@@ -29,31 +29,50 @@ function readBearer(header: string | undefined): string | undefined {
  * every request so a suspension, rejection or "log out everywhere" takes
  * effect immediately instead of when the token expires.
  */
-export const authenticate: RequestHandler = async (req, _res, next) => {
-  const token = readBearer(req.headers.authorization);
-  if (!token) return next(new AppError('UNAUTHENTICATED', 'Missing access token'));
-  let claims;
-  try {
-    claims = verifyAccessToken(token);
-  } catch (err) {
-    if (err instanceof jwt.TokenExpiredError) return next(new AppError('TOKEN_EXPIRED'));
-    return next(new AppError('UNAUTHENTICATED', 'Invalid access token'));
-  }
-  const user = await UserModel.findById(claims.sub).lean<User>();
-  if (!user || user.tokenVersion !== claims.tv || user.role !== claims.role) {
-    return next(new AppError('UNAUTHENTICATED', 'Session is no longer valid'));
-  }
-  if (user.status !== 'active') {
-    return next(new AppError(user.status === 'suspended' ? 'ACCOUNT_SUSPENDED' : 'FORBIDDEN'));
-  }
-  req.user = {
-    id: String(user._id),
-    role: user.role,
-    schoolId: user.directorProfile?.school?.toString() ?? user.teacherProfile?.school?.toString(),
-    doc: user,
+function makeAuthenticate(allowPendingTeacher: boolean): RequestHandler {
+  return async (req, _res, next) => {
+    const token = readBearer(req.headers.authorization);
+    if (!token) return next(new AppError('UNAUTHENTICATED', 'Missing access token'));
+    let claims;
+    try {
+      claims = verifyAccessToken(token);
+    } catch (err) {
+      if (err instanceof jwt.TokenExpiredError) return next(new AppError('TOKEN_EXPIRED'));
+      return next(new AppError('UNAUTHENTICATED', 'Invalid access token'));
+    }
+    const user = await UserModel.findById(claims.sub).lean<User>();
+    if (!user || user.tokenVersion !== claims.tv || user.role !== claims.role) {
+      return next(new AppError('UNAUTHENTICATED', 'Session is no longer valid'));
+    }
+    const pendingTeacher = user.status === 'pending' && user.role === 'teacher';
+    if (user.status !== 'active' && !(allowPendingTeacher && pendingTeacher)) {
+      return next(
+        new AppError(
+          user.status === 'suspended'
+            ? 'ACCOUNT_SUSPENDED'
+            : pendingTeacher
+              ? 'ACCOUNT_PENDING'
+              : 'FORBIDDEN',
+        ),
+      );
+    }
+    req.user = {
+      id: String(user._id),
+      role: user.role,
+      schoolId: user.directorProfile?.school?.toString() ?? user.teacherProfile?.school?.toString(),
+      doc: user,
+    };
+    next();
   };
-  next();
-};
+}
+
+/** Active accounts only. Used by every route unless stated otherwise. */
+export const authenticate = makeAuthenticate(false);
+/**
+ * Also lets in teachers whose account is pending, for the few routes they
+ * need to complete their application (profile, documents, submit).
+ */
+export const authenticateApplicant = makeAuthenticate(true);
 
 export function requireRole(...roles: Role[]): RequestHandler {
   return (req, _res, next) => {

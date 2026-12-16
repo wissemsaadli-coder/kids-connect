@@ -7,3 +7,5 @@
 .github
 docs
 *.md
+storage
+**/storage

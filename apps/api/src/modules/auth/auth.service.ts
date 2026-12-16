@@ -16,6 +16,8 @@ import { SchoolModel } from '../../models/school.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
 import { getSettings } from '../../services/settings.service.js';
+import { appLink, sendEmail } from '../../mail/mailer.js';
+import { consumeEmailToken, createEmailToken } from '../../services/emailToken.service.js';
 
 export interface Session {
   accessToken: string;
@@ -51,12 +53,18 @@ async function issueSession(
   };
 }
 
-function statusError(status: User['status']): AppError | undefined {
-  switch (status) {
+/**
+ * Which accounts may hold a session. Pending teachers may sign in, but only
+ * to complete their application (see authenticate({ allowPending })).
+ */
+function statusError(user: Pick<User, 'status' | 'role'>): AppError | undefined {
+  switch (user.status) {
     case 'active':
       return undefined;
     case 'pending':
-      return new AppError('ACCOUNT_PENDING', 'Your account is waiting for approval');
+      return user.role === 'teacher'
+        ? undefined
+        : new AppError('ACCOUNT_PENDING', 'Your account is waiting for approval');
     case 'rejected':
       return new AppError('ACCOUNT_REJECTED', 'Your account request was rejected');
     case 'suspended':
@@ -109,8 +117,11 @@ export async function login(req: Request, input: LoginInput): Promise<Session> {
   }
 
   // Status is only revealed after a correct password, so it cannot be probed.
-  const blocked = statusError(user.status);
+  const blocked = statusError(user);
   if (blocked) throw blocked;
+  if (user.email && !user.emailVerifiedAt) {
+    throw new AppError('EMAIL_NOT_VERIFIED', 'Please confirm your e-mail address first');
+  }
 
   const update: Record<string, unknown> = { failedLoginCount: 0, lastLoginAt: new Date() };
   if (needsRehash(user.passwordHash)) update.passwordHash = await hashPassword(input.password);
@@ -143,7 +154,7 @@ export async function refresh(req: Request, token: string | undefined): Promise<
 
   const user = await UserModel.findById(row.user).lean<User>();
   if (!user) throw new AppError('REFRESH_INVALID', 'Session expired');
-  const blocked = statusError(user.status);
+  const blocked = statusError(user);
   if (blocked) {
     row.revokedAt = new Date();
     await row.save();
@@ -183,17 +194,42 @@ export async function logoutAll(req: Request, userId: string) {
   await audit(req, { action: 'auth.logout_all', actorId: userId });
 }
 
-async function assertEmailFree(email: string) {
-  if (await UserModel.exists({ email: { $eq: email } }))
-    throw new AppError('EMAIL_TAKEN', 'Email already in use');
+export const VERIFICATION_SENT = { status: 'verification_sent' } as const;
+
+/**
+ * If the e-mail already has an account, tell its owner by e-mail and answer
+ * the caller exactly as for a new account, so sign-up cannot be used to
+ * find out which addresses are registered.
+ */
+async function handleExistingEmail(email: string): Promise<boolean> {
+  const existing = await UserModel.findOne({ email: { $eq: email } }).lean<User>();
+  if (!existing) return false;
+  await sendEmail(email, 'account_exists', existing.language, {
+    name: existing.firstName,
+    link: appLink('/forgot-password'),
+  });
+  return true;
+}
+
+export async function sendVerificationEmail(
+  user: Pick<User, '_id' | 'email' | 'firstName' | 'language'>,
+) {
+  if (!user.email) return;
+  const token = await createEmailToken(String(user._id), 'verify_email');
+  await sendEmail(user.email, 'verify_email', user.language, {
+    name: user.firstName,
+    link: appLink('/verify-email', token),
+  });
 }
 
 export async function registerParent(req: Request, input: ParentRegisterInput) {
   const settings = await getSettings();
   if (!settings.parentSignupOpen) throw new AppError('FORBIDDEN', 'Parent sign-up is closed');
-  await assertEmailFree(input.email);
+  if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
   const user = await UserModel.create({
     role: 'parent',
+    // null (not missing) marks an account that must confirm its e-mail; see migrations.ts.
+    emailVerifiedAt: null,
     status: 'active',
     firstName: input.firstName,
     lastName: input.lastName,
@@ -208,10 +244,15 @@ export async function registerParent(req: Request, input: ParentRegisterInput) {
     actorId: String(user._id),
     meta: { role: 'parent' },
   });
-  return issueSession(req, user.toObject() as User);
+  await sendVerificationEmail(user.toObject() as User);
+  return VERIFICATION_SENT;
 }
 
-/** Teacher accounts start as pending until the school's director or an admin approves them. */
+/**
+ * Teacher accounts start as pending. After confirming their e-mail they sign
+ * in, upload their documents and submit; the school's director or an admin
+ * then approves or rejects.
+ */
 export async function registerTeacher(req: Request, input: TeacherRegisterInput) {
   const settings = await getSettings();
   if (!settings.teacherSignupOpen) throw new AppError('FORBIDDEN', 'Teacher sign-up is closed');
@@ -220,9 +261,11 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
     throw new AppError('VALIDATION_FAILED', 'Unknown school', [
       { path: 'schoolId', message: 'Unknown school' },
     ]);
-  await assertEmailFree(input.email);
+  if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
   const user = await UserModel.create({
     role: 'teacher',
+    // null (not missing) marks an account that must confirm its e-mail; see migrations.ts.
+    emailVerifiedAt: null,
     status: 'pending',
     firstName: input.firstName,
     lastName: input.lastName,
@@ -231,14 +274,71 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
     language: input.language,
     passwordHash: await hashPassword(input.password),
     passwordChangedAt: new Date(),
-    teacherProfile: { school: input.schoolId, grades: input.grades, subjects: input.subjects },
+    teacherProfile: {
+      school: input.schoolId,
+      grades: input.grades,
+      subjects: input.subjects,
+      applicationStatus: 'draft',
+    },
   });
   await audit(req, {
     action: 'user.registered',
     actorId: String(user._id),
     meta: { role: 'teacher' },
   });
-  return toPublicUser(user.toObject() as User);
+  await sendVerificationEmail(user.toObject() as User);
+  return VERIFICATION_SENT;
+}
+
+export async function verifyEmail(req: Request, token: string) {
+  const userId = await consumeEmailToken(token, 'verify_email');
+  await UserModel.updateOne(
+    { _id: userId, emailVerifiedAt: null },
+    { $set: { emailVerifiedAt: new Date() } },
+  );
+  await audit(req, { action: 'auth.email_verified', actorId: userId });
+}
+
+/** Always answers the same way; sends only to unverified accounts. */
+export async function resendVerification(email: string) {
+  const user = await UserModel.findOne({ email: { $eq: email } }).lean<User>();
+  if (user && !user.emailVerifiedAt && user.status !== 'suspended')
+    await sendVerificationEmail(user);
+}
+
+/** Always answers the same way, whether or not the e-mail has an account. */
+export async function forgotPassword(req: Request, email: string) {
+  const user = await UserModel.findOne({ email: { $eq: email } }).lean<User>();
+  if (!user || user.status === 'suspended') return;
+  const token = await createEmailToken(String(user._id), 'reset_password');
+  await sendEmail(email, 'reset_password', user.language, {
+    name: user.firstName,
+    link: appLink('/reset-password', token),
+  });
+  await audit(req, { action: 'auth.password_reset_requested', actorId: String(user._id) });
+}
+
+/**
+ * Sets a new password from a reset link. The link proves the user owns the
+ * mailbox, so it also verifies the e-mail and lifts any lockout. Every
+ * existing session is ended.
+ */
+export async function resetPassword(req: Request, token: string, password: string) {
+  const userId = await consumeEmailToken(token, 'reset_password');
+  const user = await UserModel.findById(userId);
+  if (!user) throw new AppError('TOKEN_INVALID', 'This link is invalid or has expired');
+  user.passwordHash = await hashPassword(password);
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+  user.emailVerifiedAt ??= new Date();
+  user.failedLoginCount = 0;
+  user.lockedUntil = undefined;
+  await user.save();
+  await RefreshTokenModel.updateMany(
+    { user: userId, revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
+  await audit(req, { action: 'auth.password_reset', actorId: userId });
 }
 
 export async function changePassword(

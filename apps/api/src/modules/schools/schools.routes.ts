@@ -114,7 +114,7 @@ adminSchoolsRouter.patch(
     const school = await SchoolModel.findByIdAndUpdate(
       id,
       { $set: pickStrings(req.valid.body as Record<string, unknown>, SCHOOL_FIELDS) },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     ).lean<School>();
     if (!school) throw notFound('School');
     await audit(req, {
@@ -155,6 +155,8 @@ adminSchoolsRouter.post(
       passwordHash: await hashPassword(input.password),
       passwordChangedAt: new Date(),
       directorProfile: { school: id },
+      // An admin creates and vouches for director accounts.
+      emailVerifiedAt: new Date(),
     });
     await audit(req, {
       action: 'director.created',

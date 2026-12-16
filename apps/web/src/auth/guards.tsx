@@ -1,7 +1,14 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import type { Role } from '@kc/shared';
 import { PageLoader } from '../components/ui';
+import type { User } from '../api/types';
 import { useAuth } from './AuthContext';
+
+const PENDING_TEACHER_PATHS = ['/app/application', '/app/profile'];
+
+export function isPendingTeacher(user: Pick<User, 'role' | 'status'>) {
+  return user.role === 'teacher' && user.status === 'pending';
+}
 
 /** UI guard only: the API enforces every permission on its side. */
 export function RequireAuth({ roles }: { roles?: Role[] }) {
@@ -9,6 +16,13 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
   const location = useLocation();
   if (!ready) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // A teacher waiting for approval only has their application and profile.
+  if (
+    isPendingTeacher(user) &&
+    !PENDING_TEACHER_PATHS.includes(location.pathname.replace(/\/$/, ''))
+  ) {
+    return <Navigate to="/app/application" replace />;
+  }
   if (roles && !roles.includes(user.role)) return <Navigate to="/app" replace />;
   return <Outlet />;
 }

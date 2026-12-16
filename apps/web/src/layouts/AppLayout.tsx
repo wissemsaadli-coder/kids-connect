@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Role } from '@kc/shared';
 import { useAuth } from '../auth/AuthContext';
+import { isPendingTeacher } from '../auth/guards';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Logo } from '../components/Logo';
 import { api } from '../api/client';
@@ -20,6 +21,7 @@ const NAV: NavItem[] = [
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
   { to: '/app/teachers', label: 'nav.teachers', icon: '🧑‍🏫', roles: ['admin', 'director'] },
   { to: '/app/settings', label: 'nav.settings', icon: '⚙️', roles: ['admin'] },
+  { to: '/app/application', label: 'nav.application', icon: '📄', roles: ['teacher'] },
   { to: '/app/profile', label: 'nav.profile', icon: '🙂' },
 ];
 
@@ -28,7 +30,14 @@ export function AppLayout() {
   const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const items = NAV.filter((n) => !n.roles || (user && n.roles.includes(user.role)));
+  const pending = user ? isPendingTeacher(user) : false;
+  const items = NAV.filter((n) => {
+    if (!user) return false;
+    // Pending teachers see only their application and profile; others never see the application.
+    if (n.to === '/app/application') return pending;
+    if (pending) return n.to === '/app/profile';
+    return !n.roles || n.roles.includes(user.role);
+  });
 
   const links = (onClick?: () => void) =>
     items.map((item) => (

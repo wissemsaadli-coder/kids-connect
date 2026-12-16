@@ -1,0 +1,7 @@
+[
+  {
+    "rule": "js/http-to-file-access",
+    "file": "apps/api/src/lib/storage.ts",
+    "reason": "Storing uploaded teacher documents is the purpose of this file. Bytes are type-checked (PDF/JPEG/PNG/WebP magic bytes, 10 MB), the path is a server-generated folder/UUID key validated against a strict pattern, files are written 0600 with the exclusive flag, and they are only served through authorised, audited routes with nosniff and a sandbox CSP. Accepted by the project owner on 2026-12-16."
+  }
+]

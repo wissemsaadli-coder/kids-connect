@@ -5,6 +5,7 @@ import { logger } from '../lib/logger.js';
 import { SchoolModel } from '../models/school.model.js';
 import { UserModel } from '../models/user.model.js';
 import { ensureReferenceData } from '../services/reference.service.js';
+import { runMigrations } from '../services/migrations.js';
 import { passwordSchema, type Role } from '@kc/shared';
 
 /**
@@ -14,6 +15,7 @@ import { passwordSchema, type Role } from '@kc/shared';
 async function seed() {
   await connectDb();
   await ensureReferenceData();
+  await runMigrations();
 
   const email = process.env.SEED_ADMIN_EMAIL?.toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
@@ -37,6 +39,7 @@ async function seed() {
         email,
         passwordHash: await hashPassword(password),
         passwordChangedAt: new Date(),
+        emailVerifiedAt: new Date(),
       });
       logger.info({ email }, 'admin created');
     }
@@ -65,13 +68,20 @@ async function seed() {
             school: school._id,
             grades: [3, 4],
             subjects: ['arabic', 'mathematics'],
+            applicationStatus: 'decided',
           },
         },
         {
           role: 'teacher',
           email: 'pending.teacher@demo.tn',
           status: 'pending',
-          teacherProfile: { school: school._id, grades: [5], subjects: ['french', 'english'] },
+          teacherProfile: {
+            school: school._id,
+            grades: [5],
+            subjects: ['french', 'english'],
+            applicationStatus: 'submitted',
+            submittedAt: new Date(),
+          },
         },
         { role: 'parent', email: 'parent@demo.tn' },
         { role: 'student', username: 'student.demo', studentProfile: { grade: 3 } },
@@ -84,6 +94,7 @@ async function seed() {
         firstName: 'Demo',
         lastName: d.role,
         passwordHash: demoHash,
+        emailVerifiedAt: d.email ? new Date() : undefined,
         ...d,
       });
     }

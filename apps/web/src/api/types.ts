@@ -1,4 +1,10 @@
-import type { Grade, LocalizedText, Role } from '@kc/shared';
+import type {
+  ApplicationStatus,
+  Grade,
+  LocalizedText,
+  Role,
+  TeacherDocumentType,
+} from '@kc/shared';
 import type { Settings } from './settingsType';
 
 export interface User {
@@ -15,6 +21,29 @@ export interface User {
   grades?: Grade[];
   subjects?: string[];
   createdAt?: string;
+  emailVerified?: boolean;
+  applicationStatus?: ApplicationStatus;
+  submittedAt?: string;
+  changesReason?: string;
+  rejectionReason?: string;
+}
+
+export interface TeacherDocument {
+  id: string;
+  type: TeacherDocumentType;
+  mimeType: string;
+  size: number;
+  originalName?: string;
+  uploadedAt: string;
+  deleted?: boolean;
+}
+
+export interface ApplicationSummary {
+  user: User;
+  school: { id: string; name: string; nameAr?: string; type: 'public' | 'private' } | null;
+  documents: TeacherDocument[];
+  missing: TeacherDocumentType[][];
+  editable: boolean;
 }
 
 export interface School {

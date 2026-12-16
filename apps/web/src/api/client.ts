@@ -75,14 +75,20 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   for (const [k, v] of Object.entries(opts.query ?? {})) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   }
+  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  // The browser sets the multipart boundary itself for FormData.
+  if (opts.body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const res = await fetch(url, {
     method: opts.method ?? 'GET',
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: isForm
+      ? (opts.body as FormData)
+      : opts.body !== undefined
+        ? JSON.stringify(opts.body)
+        : undefined,
     credentials: 'include',
     signal: opts.signal,
   });
@@ -93,4 +99,20 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
     onSessionLost?.();
   }
   return parse<T>(res);
+}
+
+/**
+ * Downloads a private file with the access token. Files are never linked
+ * directly, so they cannot be opened without a valid session.
+ */
+export async function apiBlob(path: string, retried = false): Promise<Blob> {
+  const res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    credentials: 'include',
+  });
+  if (res.status === 401 && !retried && accessToken) {
+    if (await refreshSession()) return apiBlob(path, true);
+  }
+  if (!res.ok) return parse<never>(res);
+  return res.blob();
 }

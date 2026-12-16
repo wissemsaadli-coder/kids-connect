@@ -3,16 +3,16 @@
 Each phase is a separate pull request that ends with something you can click through, with tests,
 CI, and a security review of its own changes.
 
-| #   | Phase                      | Contents                                                                                                                                                                        |
-| --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **Foundation** (this PR)   | Monorepo, API and web architecture, auth for 5 roles, schools and directors, teacher approval, settings, audit log, i18n + RTL, responsive shell, Docker, CI/CD, security scans |
-| 2   | Teacher onboarding & media | Document upload (private Cloudinary), admin/director document review, e-mail notifications, password reset, e-mail verification                                                 |
-| 3   | Classes & students         | Classes (public/private), student accounts by teachers and parents, bulk import, parent keys, welcome cards, join requests                                                      |
-| 4   | Courses                    | Course builder (chapters, lessons, media), scheduled publishing, lesson progress                                                                                                |
-| 5   | Assignments engine         | All question types, targeting, student player, auto and manual grading, results, gradebook and exports                                                                          |
-| 6   | Parents & notifications    | Child linking, child dashboards, in-app (Socket.io) and e-mail notifications, announcements, attendance, messaging                                                              |
-| 7   | Homes                      | Walls, post approval, reactions, comments, moderation, reports, badges and points                                                                                               |
-| 8   | Hardening & launch         | End-to-end tests (Playwright), load tests, accessibility audit, OWASP ASVS pentest pass, production deploy                                                                      |
+| #   | Phase                            | Contents                                                                                                                                                                                    |
+| --- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Foundation (done)                | Monorepo, API and web architecture, auth for 5 roles, schools and directors, teacher approval, settings, audit log, i18n + RTL, responsive shell, Docker, CI/CD, security scans             |
+| 2   | **Teacher onboarding** (this PR) | E-mail verification, password reset, private document upload (local disk or Cloudinary), application submit, director review with change requests, e-mail notifications, document retention |
+| 3   | Classes & students               | Classes (public/private), student accounts by teachers and parents, bulk import, parent keys, welcome cards, join requests                                                                  |
+| 4   | Courses                          | Course builder (chapters, lessons, media), scheduled publishing, lesson progress                                                                                                            |
+| 5   | Assignments engine               | All question types, targeting, student player, auto and manual grading, results, gradebook and exports                                                                                      |
+| 6   | Parents & notifications          | Child linking, child dashboards, in-app (Socket.io) and e-mail notifications, announcements, attendance, messaging                                                                          |
+| 7   | Homes                            | Walls, post approval, reactions, comments, moderation, reports, badges and points                                                                                                           |
+| 8   | Hardening & launch               | End-to-end tests (Playwright), load tests, accessibility audit, OWASP ASVS pentest pass, production deploy                                                                                  |
 
 ## Decisions recorded (December 2026)
 

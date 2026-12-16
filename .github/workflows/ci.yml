@@ -32,7 +32,8 @@ jobs:
     timeout-minutes: 15
     services:
       mongo:
-        image: mongo:7
+        # Docker Hub rate-limits shared CI runners; Google's mirror serves the same official image.
+        image: mirror.gcr.io/library/mongo:7
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
@@ -79,6 +80,16 @@ jobs:
     needs: [quality]
     steps:
       - uses: actions/checkout@v4
+      # Docker Hub rate-limits shared CI runners: pull base images through
+      # Google's Docker Hub mirror (same official images), falling back to Docker Hub.
+      - name: Use a Docker Hub mirror
+        run: |
+          f=/etc/docker/daemon.json
+          [ -s "$f" ] || echo '{}' | sudo tee "$f" > /dev/null
+          sudo jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' "$f" | sudo tee "$f.new" > /dev/null
+          sudo mv "$f.new" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
       - run: docker build -f apps/api/Dockerfile -t kids-connect-api:ci .
       - run: docker build -f apps/web/Dockerfile -t kids-connect-web:ci .
       - name: Scan API image for known vulnerabilities

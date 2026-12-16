@@ -56,3 +56,10 @@ export const loginIdentifierLimiter = limiter('login-id', 15 * 60_000, 10, (req)
 });
 /** Session refresh, per IP: every page load refreshes, so this is loose. */
 export const refreshLimiter = limiter('refresh', 60_000, 600);
+
+/** E-mail sending endpoints, per IP and address: stops mail bombing one inbox. */
+export const emailLimiter = limiter('email', 60 * 60_000, 5, (req) => {
+  const email =
+    typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
+  return `${ipKeyGenerator(req.ip ?? 'unknown')}:${email}`;
+});

@@ -16,6 +16,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { referenceRouter } from './modules/reference/reference.routes.js';
 import { adminSchoolsRouter, publicSchoolsRouter } from './modules/schools/schools.routes.js';
 import { teachersRouter } from './modules/teachers/teachers.routes.js';
+import { teacherApplicationRouter } from './modules/teacherApplication/teacherApplication.routes.js';
 
 /**
  * Cookie-carrying requests that change state must come from an allowed
@@ -92,6 +93,7 @@ export function createApp() {
   api.use('/admin/schools', adminSchoolsRouter);
   api.use('/admin', adminRouter);
   api.use('/teachers', teachersRouter);
+  api.use('/teacher-application', teacherApplicationRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

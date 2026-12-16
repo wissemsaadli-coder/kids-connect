@@ -41,5 +41,7 @@ export type CreateDirectorInput = z.infer<typeof createDirectorSchema>;
 export const reviewTeacherSchema = z.discriminatedUnion('decision', [
   z.object({ decision: z.literal('approve') }),
   z.object({ decision: z.literal('reject'), reason: z.string().trim().min(5).max(500) }),
+  /** Sends the application back to the teacher with what to fix. */
+  z.object({ decision: z.literal('request_changes'), reason: z.string().trim().min(5).max(500) }),
 ]);
 export type ReviewTeacherInput = z.infer<typeof reviewTeacherSchema>;
