@@ -1,0 +1,37 @@
+{
+  "name": "kids-connect",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kids Connect: e-learning platform for Tunisian primary schools (grades 1 to 6)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @kc/api & npm run dev --workspace @kc/web",
+    "dev:api": "npm run dev --workspace @kc/api",
+    "dev:web": "npm run dev --workspace @kc/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces --if-present",
+    "seed": "npm run seed --workspace @kc/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
