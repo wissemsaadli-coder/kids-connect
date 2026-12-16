@@ -1,0 +1,67 @@
+import type { Role } from './roles.js';
+
+/**
+ * Coarse permissions checked by the API on every request. Ownership
+ * (a teacher only touches their own classes, a director only their own
+ * school) is checked in the services on top of these.
+ */
+export const PERMISSIONS = [
+  'platform:settings:manage',
+  'platform:audit:read',
+  'schools:manage',
+  'schools:read',
+  'directors:manage',
+  'users:manage',
+  'teachers:review:any',
+  'teachers:review:own-school',
+  'teachers:read:own-school',
+  'classes:manage:own',
+  'classes:manage:any',
+  'students:create',
+  'children:link',
+  'children:read',
+  'courses:manage:own',
+  'assignments:manage:own',
+  'assignments:submit',
+  'homes:manage:own',
+  'homes:post',
+  'homes:read',
+  'profile:read',
+  'profile:update',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const COMMON: Permission[] = ['profile:read', 'profile:update'];
+
+export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
+  admin: [
+    ...COMMON,
+    'platform:settings:manage',
+    'platform:audit:read',
+    'schools:manage',
+    'schools:read',
+    'directors:manage',
+    'users:manage',
+    'teachers:review:any',
+    'classes:manage:any',
+    'students:create',
+  ],
+  director: [...COMMON, 'schools:read', 'teachers:review:own-school', 'teachers:read:own-school'],
+  teacher: [
+    ...COMMON,
+    'schools:read',
+    'classes:manage:own',
+    'students:create',
+    'courses:manage:own',
+    'assignments:manage:own',
+    'homes:manage:own',
+    'homes:read',
+  ],
+  // Decision (Dec 2026): parents can create child accounts and only view Homes.
+  parent: [...COMMON, 'students:create', 'children:link', 'children:read', 'homes:read'],
+  student: [...COMMON, 'assignments:submit', 'homes:post', 'homes:read'],
+};
+
+export function hasPermission(role: Role, permission: Permission): boolean {
+  return ROLE_PERMISSIONS[role].includes(permission);
+}

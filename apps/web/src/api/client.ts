@@ -1,0 +1,96 @@
+import type { ApiErrorBody, ErrorCode } from '@kc/shared';
+
+const BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: ErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * The access token lives only in memory (never localStorage) so injected
+ * scripts cannot read it from storage. The refresh token is an httpOnly
+ * cookie the browser sends to /auth/refresh only.
+ */
+let accessToken: string | null = null;
+let onSessionLost: (() => void) | null = null;
+let refreshing: Promise<boolean> | null = null;
+
+export const tokenStore = {
+  set(token: string | null) {
+    accessToken = token;
+  },
+  get: () => accessToken,
+  onSessionLost(cb: () => void) {
+    onSessionLost = cb;
+  },
+};
+
+async function parse<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as T;
+  const body = (await res.json().catch(() => null)) as unknown;
+  if (!res.ok) {
+    const err = (body as ApiErrorBody | null)?.error;
+    throw new ApiError(
+      res.status,
+      err?.code ?? 'INTERNAL',
+      err?.message ?? res.statusText,
+      err?.details,
+    );
+  }
+  return body as T;
+}
+
+/** Single-flight refresh: parallel 401s share one refresh call. */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
+    .then(async (res) => {
+      if (!res.ok) return false;
+      const data = (await res.json()) as { accessToken: string };
+      accessToken = data.accessToken;
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+export interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+  signal?: AbortSignal;
+}
+
+export async function api<T>(path: string, opts: RequestOptions = {}, retried = false): Promise<T> {
+  const url = new URL(`${BASE}${path}`, window.location.origin);
+  for (const [k, v] of Object.entries(opts.query ?? {})) {
+    if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
+  }
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const res = await fetch(url, {
+    method: opts.method ?? 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    credentials: 'include',
+    signal: opts.signal,
+  });
+
+  if (res.status === 401 && !retried && accessToken && !path.startsWith('/auth/')) {
+    if (await refreshSession()) return api<T>(path, opts, true);
+    accessToken = null;
+    onSessionLost?.();
+  }
+  return parse<T>(res);
+}
