@@ -42,6 +42,13 @@ rules are excluded after review, in `.github/codeql/codeql-config.yml`:
 - `js/missing-token-validation` (CSRF): API calls authenticate with a Bearer header, the cookie is
   SameSite=Strict, and every state-changing request with a foreign `Origin` is refused.
 
+Single findings reviewed as safe are accepted per rule and file, never for the whole codebase, in
+`.github/codeql/reviewed-findings.json`:
+
+- `js/http-to-file-access` in `apps/api/src/lib/storage.ts`: saving uploaded teacher documents is
+  that file's job. File types are checked from the bytes, storage keys are random and validated, and
+  files are only served back through authorised, audited routes.
+
 ## Audit log
 
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, e-mail verification,
