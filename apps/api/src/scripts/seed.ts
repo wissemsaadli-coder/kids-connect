@@ -17,8 +17,16 @@ async function seed() {
 
   const email = process.env.SEED_ADMIN_EMAIL?.toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
-  if (email && password) {
-    passwordSchema.parse(password);
+  if (!email || !password) {
+    logger.warn('SEED_ADMIN_EMAIL or SEED_ADMIN_PASSWORD not set: no admin account created');
+  } else {
+    const check = passwordSchema.safeParse(password);
+    if (!check.success) {
+      throw new Error(
+        'SEED_ADMIN_PASSWORD is too weak: use at least 10 characters, not a common password ' +
+          '(a short sentence works well, for example "Sfax-School-Admin-2026").',
+      );
+    }
     const exists = await UserModel.exists({ email });
     if (!exists) {
       await UserModel.create({

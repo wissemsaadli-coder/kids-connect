@@ -47,6 +47,15 @@ export function createApp() {
         return id;
       },
       autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
+      // Log only what is needed to trace a request: no headers, IPs or bodies.
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
     }),
   );
 

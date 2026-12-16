@@ -7,14 +7,14 @@
   "type": "module",
   "packageManager": "npm@10.9.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || ^24.15.0"
   },
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @kc/api & npm run dev --workspace @kc/web",
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,magenta \"npm run dev --workspace @kc/api\" \"npm run dev --workspace @kc/web\"",
     "dev:api": "npm run dev --workspace @kc/api",
     "dev:web": "npm run dev --workspace @kc/web",
     "build": "npm run build --workspaces --if-present",
@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",

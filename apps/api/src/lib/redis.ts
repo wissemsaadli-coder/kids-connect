@@ -8,7 +8,14 @@ let client: Redis | undefined;
 export function getRedis(): Redis | undefined {
   if (!env.REDIS_URL) return undefined;
   if (!client) {
-    client = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 2, enableOfflineQueue: false });
+    // The offline queue holds commands sent before the connection is up
+    // (rate-limit stores load their scripts at startup). maxRetriesPerRequest
+    // makes commands fail fast instead of hanging if Redis stays down.
+    client = new Redis(env.REDIS_URL, {
+      maxRetriesPerRequest: 2,
+      enableOfflineQueue: true,
+      connectTimeout: 5_000,
+    });
     client.on('error', (err) => logger.warn({ err }, 'redis error'));
   }
   return client;

@@ -18,26 +18,63 @@ their school's teachers; administrators run the platform. Arabic (right-to-left)
 
 ## Quick start (development)
 
-Requirements: Node 22+, Docker (for MongoDB and Redis).
+Requirements:
+
+- **Node.js 22 LTS (22.22.2 or newer) or Node 24.15 or newer.** Older 24.x releases print
+  `EBADENGINE` warnings because the test tools need newer versions. `nvm use` picks the right
+  version from `.nvmrc`.
+- **Docker Desktop**, only to run MongoDB and Redis.
+
+These steps work in PowerShell, cmd, macOS and Linux:
 
 ```bash
+# 1. Install dependencies
 npm ci
+
+# 2. Start the databases (only Mongo and Redis; no secret needed for this)
 docker compose up -d mongo redis
-cp apps/api/.env.example apps/api/.env   # then set JWT_ACCESS_SECRET and SEED_ADMIN_PASSWORD
-npm run seed                             # reference data + first admin (+ demo accounts if SEED_DEMO=true)
-npm run dev                              # API on :4000, web on http://localhost:5173
+
+# 3. Create the API settings file. The API and the seed read apps/api/.env
+#    (macOS/Linux: cp, Windows cmd: copy, PowerShell: Copy-Item)
+cp apps/api/.env.example apps/api/.env
 ```
 
-Demo accounts (only with `SEED_DEMO=true`, never in production), password `KidsConnect#2026`:
-`director@demo.tn`, `teacher@demo.tn`, `pending.teacher@demo.tn`, `parent@demo.tn`, student `student.demo`.
+Then edit `apps/api/.env`:
+
+| Variable              | What to put                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                  |
+| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                    |
+| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                      |
+| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                               |
+
+```bash
+# 4. Create reference data and the first admin (safe to run again)
+npm run seed
+
+# 5. Start the API (http://localhost:4000) and the web app (http://localhost:5173) together
+npm run dev
+```
+
+Open http://localhost:5173. Demo accounts (only with `SEED_DEMO=true`), password
+`KidsConnect#2026`: `director@demo.tn`, `teacher@demo.tn`, `pending.teacher@demo.tn`,
+`parent@demo.tn`, and the student username `student.demo`.
 
 ## Full stack in containers
 
+This builds the production images and serves everything on http://localhost:8080.
+Docker Compose reads `JWT_ACCESS_SECRET` from your shell or from a `.env` file in the repository
+root (not `apps/api/.env`):
+
 ```bash
-export JWT_ACCESS_SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))")
-docker compose up --build
-docker compose run --rm -e SEED_ADMIN_EMAIL=you@example.tn -e SEED_ADMIN_PASSWORD='a-long-passphrase' api node dist/seed.js
-# open http://localhost:8080
+# .env in the repository root
+JWT_ACCESS_SECRET=<at least 32 random characters>
+```
+
+```bash
+docker compose --profile app up --build -d
+docker compose --profile app run --rm -e SEED_ADMIN_EMAIL=you@example.tn -e SEED_ADMIN_PASSWORD=Sfax-School-Admin-2026 api node dist/seed.js
 ```
 
 ## Quality gates

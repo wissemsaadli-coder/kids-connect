@@ -27,6 +27,9 @@ function limiter(
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     store: store(prefix),
+    // If Redis is unreachable, keep serving (and log) instead of failing every
+    // request; account lockout still protects sign-in in that case.
+    passOnStoreError: true,
     // Tests exercise the limiter explicitly via a header switch.
     skip: (req) => isTest && req.headers['x-test-rate-limit'] !== 'on',
     handler: (_req, _res, next) => next(new AppError('RATE_LIMITED', 'Too many requests')),

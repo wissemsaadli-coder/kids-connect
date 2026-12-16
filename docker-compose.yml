@@ -1,5 +1,6 @@
-# Local full stack: docker compose up --build
-# Then open http://localhost:8080 (run the seed once, see README).
+# Development databases only:   docker compose up -d mongo redis
+# Full stack from the images:   docker compose --profile app up --build
+#   (needs JWT_ACCESS_SECRET, see README). Then open http://localhost:8080.
 services:
   mongo:
     image: mongo:7
@@ -17,6 +18,7 @@ services:
     ports: ['127.0.0.1:6379:6379']
 
   api:
+    profiles: [app]
     build: { context: ., dockerfile: apps/api/Dockerfile }
     restart: unless-stopped
     depends_on:
@@ -29,12 +31,15 @@ services:
       REDIS_URL: redis://redis:6379
       CORS_ORIGINS: http://localhost:8080
       TRUST_PROXY: 1
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in your shell or a .env file}
+      # Read from your shell or from a .env file next to this compose file.
+      # The API refuses to start if it is missing or shorter than 32 characters.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
     read_only: true
     security_opt: ['no-new-privileges:true']
     cap_drop: [ALL]
 
   web:
+    profiles: [app]
     build: { context: ., dockerfile: apps/web/Dockerfile }
     restart: unless-stopped
     depends_on: [api]
