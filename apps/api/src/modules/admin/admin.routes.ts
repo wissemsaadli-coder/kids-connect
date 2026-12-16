@@ -81,7 +81,7 @@ adminRouter.patch(
     const user = await UserModel.findByIdAndUpdate(
       id,
       { $set: { status }, ...(status === 'suspended' ? { $inc: { tokenVersion: 1 } } : {}) },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean<User>();
     if (!user) throw notFound('User');
     if (status === 'suspended') {

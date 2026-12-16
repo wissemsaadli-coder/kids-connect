@@ -8,6 +8,35 @@ import { SchoolModel } from '../src/models/school.model.js';
 import { UserModel } from '../src/models/user.model.js';
 import { ensureReferenceData } from '../src/services/reference.service.js';
 import { clearSettingsCache } from '../src/services/settings.service.js';
+import { setStorage, type PrivateStorage } from '../src/lib/storage.js';
+import { testOutbox } from '../src/mail/mailer.js';
+
+/** In-memory private storage for tests. */
+export const memoryFiles = new Map<string, Buffer>();
+const memoryStorage: PrivateStorage = {
+  async put(buffer, _mime, folder) {
+    const key = `${folder}/${randomUUID()}`;
+    memoryFiles.set(key, buffer);
+    return key;
+  },
+  async get(key) {
+    const b = memoryFiles.get(key);
+    if (!b) throw new Error('missing');
+    return b;
+  },
+  async remove(key) {
+    memoryFiles.delete(key);
+  },
+};
+setStorage(memoryStorage);
+
+/** Last e-mail sent to an address, and the token in its link. */
+export function lastEmail(to: string, kind?: string) {
+  const mail = [...testOutbox].reverse().find((m) => m.to === to && (!kind || m.kind === kind));
+  if (!mail) throw new Error(`no e-mail to ${to}`);
+  const token = mail.link?.split('#token=')[1];
+  return { ...mail, token };
+}
 
 export const PASSWORD = 'Correct-Horse-42';
 
@@ -52,6 +81,7 @@ export async function createUser(role: Role, overrides: Record<string, unknown> 
     lastName: role,
     ...(isStudent ? { username: `student${counter}` } : { email: `${role}${counter}@example.tn` }),
     passwordHash: await hashPassword(PASSWORD),
+    ...(isStudent ? {} : { emailVerifiedAt: new Date() }),
     ...overrides,
   });
 }

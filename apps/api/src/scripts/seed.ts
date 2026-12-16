@@ -37,6 +37,7 @@ async function seed() {
         email,
         passwordHash: await hashPassword(password),
         passwordChangedAt: new Date(),
+        emailVerifiedAt: new Date(),
       });
       logger.info({ email }, 'admin created');
     }
@@ -65,13 +66,20 @@ async function seed() {
             school: school._id,
             grades: [3, 4],
             subjects: ['arabic', 'mathematics'],
+            applicationStatus: 'decided',
           },
         },
         {
           role: 'teacher',
           email: 'pending.teacher@demo.tn',
           status: 'pending',
-          teacherProfile: { school: school._id, grades: [5], subjects: ['french', 'english'] },
+          teacherProfile: {
+            school: school._id,
+            grades: [5],
+            subjects: ['french', 'english'],
+            applicationStatus: 'submitted',
+            submittedAt: new Date(),
+          },
         },
         { role: 'parent', email: 'parent@demo.tn' },
         { role: 'student', username: 'student.demo', studentProfile: { grade: 3 } },
@@ -84,6 +92,7 @@ async function seed() {
         firstName: 'Demo',
         lastName: d.role,
         passwordHash: demoHash,
+        emailVerifiedAt: d.email ? new Date() : undefined,
         ...d,
       });
     }

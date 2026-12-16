@@ -104,3 +104,16 @@ export const updateProfileSchema = z.object({
   language: languageSchema.optional(),
   phone: phoneSchema.optional(),
 });
+
+/** Single-use tokens sent by e-mail (verification, password reset). */
+export const emailTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/, 'Invalid token');
+
+export const verifyEmailSchema = z.object({ token: emailTokenSchema });
+
+export const emailOnlySchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z.object({
+  token: emailTokenSchema,
+  password: passwordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

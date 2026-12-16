@@ -1,6 +1,13 @@
 import type { Types } from 'mongoose';
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
-import { ACCOUNT_STATUSES, GRADES, LANGUAGES, ROLES, SUBJECT_CODES } from '@kc/shared';
+import {
+  ACCOUNT_STATUSES,
+  APPLICATION_STATUSES,
+  GRADES,
+  LANGUAGES,
+  ROLES,
+  SUBJECT_CODES,
+} from '@kc/shared';
 
 const teacherProfileSchema = new Schema(
   {
@@ -8,6 +15,10 @@ const teacherProfileSchema = new Schema(
     grades: { type: [Number], enum: GRADES, default: [] },
     // A teacher can teach several subjects (decision Dec 2026).
     subjects: { type: [String], enum: SUBJECT_CODES, default: [] },
+    // draft -> submitted -> (changes_requested -> submitted)* -> decided
+    applicationStatus: { type: String, enum: APPLICATION_STATUSES, default: 'draft' },
+    submittedAt: Date,
+    changesReason: { type: String, maxlength: 500 },
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     reviewedAt: Date,
     rejectionReason: { type: String, maxlength: 500 },
@@ -45,6 +56,8 @@ const userSchema = new Schema(
     username: { type: String, lowercase: true, trim: true, maxlength: 32 },
     phone: { type: String, trim: true, maxlength: 20 },
     passwordHash: { type: String, required: true, select: false },
+    /** Set when the user proves they own the e-mail address. */
+    emailVerifiedAt: Date,
     language: { type: String, enum: LANGUAGES, default: 'ar' },
     avatarUrl: String,
     tokenVersion: { type: Number, default: 0 },
@@ -93,6 +106,11 @@ export function toPublicUser(
       u.teacherProfile?.school?.toString() ?? u.directorProfile?.school?.toString() ?? undefined,
     grades: u.teacherProfile?.grades ?? undefined,
     subjects: u.teacherProfile?.subjects ?? undefined,
+    emailVerified: u.email ? Boolean(u.emailVerifiedAt) : undefined,
+    applicationStatus: u.teacherProfile?.applicationStatus ?? undefined,
+    submittedAt: u.teacherProfile?.submittedAt ?? undefined,
+    changesReason: u.teacherProfile?.changesReason ?? undefined,
+    rejectionReason: u.teacherProfile?.rejectionReason ?? undefined,
     createdAt: u.createdAt,
   };
 }

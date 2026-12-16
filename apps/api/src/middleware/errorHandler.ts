@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import mongoose from 'mongoose';
+import multer from 'multer';
 import type { ApiErrorBody } from '@kc/shared';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
@@ -17,6 +18,11 @@ function normalise(err: unknown): AppError {
       'Invalid input',
       err.issues.map((i) => ({ path: i.path.join('.'), message: i.message, code: i.code })),
     );
+  }
+  if (err instanceof multer.MulterError) {
+    return err.code === 'LIMIT_FILE_SIZE'
+      ? new AppError('PAYLOAD_TOO_LARGE', 'File is too large')
+      : new AppError('VALIDATION_FAILED', 'Invalid upload');
   }
   if (err instanceof mongoose.Error.CastError)
     return new AppError('VALIDATION_FAILED', 'Invalid id');

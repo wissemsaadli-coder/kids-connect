@@ -172,11 +172,15 @@ describe('directors and teacher review', () => {
 
     const mine = await createUser('teacher', {
       status: 'pending',
-      teacherProfile: { school: mySchool._id, subjects: ['arabic'] },
+      teacherProfile: {
+        school: mySchool._id,
+        subjects: ['arabic'],
+        applicationStatus: 'submitted',
+      },
     });
     const theirs = await createUser('teacher', {
       status: 'pending',
-      teacherProfile: { school: otherSchool._id },
+      teacherProfile: { school: otherSchool._id, applicationStatus: 'submitted' },
     });
 
     // Even when asking for another school, the director only sees their own.
@@ -206,7 +210,7 @@ describe('directors and teacher review', () => {
     const auth = { Authorization: `Bearer ${await tokenFor('admin')}` };
     const t = await createUser('teacher', {
       status: 'pending',
-      teacherProfile: { school: school._id },
+      teacherProfile: { school: school._id, applicationStatus: 'submitted' },
     });
     const noReason = await api()
       .post(`/api/v1/teachers/${t._id}/review`)

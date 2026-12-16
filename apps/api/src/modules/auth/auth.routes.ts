@@ -1,6 +1,10 @@
 import { Router, type CookieOptions, type Response } from 'express';
 import {
   changePasswordSchema,
+  emailOnlySchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
+  type ResetPasswordInput,
   loginSchema,
   parentRegisterSchema,
   teacherRegisterSchema,
@@ -11,8 +15,13 @@ import {
 } from '@kc/shared';
 import type { z } from 'zod';
 import { isProd } from '../../config/env.js';
-import { authenticate } from '../../middleware/auth.js';
-import { authLimiter, loginIdentifierLimiter, refreshLimiter } from '../../middleware/rateLimit.js';
+import { authenticateApplicant } from '../../middleware/auth.js';
+import {
+  authLimiter,
+  emailLimiter,
+  loginIdentifierLimiter,
+  refreshLimiter,
+} from '../../middleware/rateLimit.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../lib/errors.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
@@ -58,7 +67,7 @@ authRouter.post(
   authLimiter,
   validate({ body: parentRegisterSchema }),
   async (req, res) => {
-    sendSession(res, await auth.registerParent(req, req.valid.body as ParentRegisterInput), 201);
+    res.status(202).json(await auth.registerParent(req, req.valid.body as ParentRegisterInput));
   },
 );
 
@@ -67,8 +76,7 @@ authRouter.post(
   authLimiter,
   validate({ body: teacherRegisterSchema }),
   async (req, res) => {
-    const user = await auth.registerTeacher(req, req.valid.body as TeacherRegisterInput);
-    res.status(201).json({ user });
+    res.status(202).json(await auth.registerTeacher(req, req.valid.body as TeacherRegisterInput));
   },
 );
 
@@ -87,40 +95,89 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.post('/logout-all', authenticate, async (req, res) => {
+authRouter.post('/logout-all', authenticateApplicant, async (req, res) => {
   await auth.logoutAll(req, req.user!.id);
   res.clearCookie(REFRESH_COOKIE, cookieOptions());
   res.status(204).end();
 });
 
-authRouter.get('/me', authenticate, (req, res) => {
+authRouter.get('/me', authenticateApplicant, (req, res) => {
   res.json({ user: toPublicUser(req.user!.doc) });
 });
 
-authRouter.patch('/me', authenticate, validate({ body: updateProfileSchema }), async (req, res) => {
-  const body = req.valid.body as z.infer<typeof updateProfileSchema>;
-  // Explicit allowlist of editable fields, each a validated string.
-  const patch: Record<string, string> = {};
-  for (const key of ['firstName', 'lastName', 'language', 'phone'] as const) {
-    const v = body[key];
-    if (typeof v === 'string') patch[key] = v;
-  }
-  const user = await UserModel.findByIdAndUpdate(
-    req.user!.id,
-    { $set: patch },
-    { new: true },
-  ).lean<User>();
-  if (!user) throw new AppError('NOT_FOUND');
-  res.json({ user: toPublicUser(user) });
-});
+authRouter.patch(
+  '/me',
+  authenticateApplicant,
+  validate({ body: updateProfileSchema }),
+  async (req, res) => {
+    const body = req.valid.body as z.infer<typeof updateProfileSchema>;
+    // Explicit allowlist of editable fields, each a validated string.
+    const patch: Record<string, string> = {};
+    for (const key of ['firstName', 'lastName', 'language', 'phone'] as const) {
+      const v = body[key];
+      if (typeof v === 'string') patch[key] = v;
+    }
+    const user = await UserModel.findByIdAndUpdate(
+      req.user!.id,
+      { $set: patch },
+      { returnDocument: 'after' },
+    ).lean<User>();
+    if (!user) throw new AppError('NOT_FOUND');
+    res.json({ user: toPublicUser(user) });
+  },
+);
 
 authRouter.post(
   '/change-password',
-  authenticate,
+  authenticateApplicant,
   authLimiter,
   validate({ body: changePasswordSchema }),
   async (req, res) => {
     const { currentPassword, newPassword } = req.valid.body as z.infer<typeof changePasswordSchema>;
     sendSession(res, await auth.changePassword(req, req.user!.id, currentPassword, newPassword));
+  },
+);
+
+authRouter.post(
+  '/verify-email',
+  authLimiter,
+  validate({ body: verifyEmailSchema }),
+  async (req, res) => {
+    await auth.verifyEmail(req, (req.valid.body as { token: string }).token);
+    res.json({ verified: true });
+  },
+);
+
+authRouter.post(
+  '/resend-verification',
+  authLimiter,
+  emailLimiter,
+  validate({ body: emailOnlySchema }),
+  async (req, res) => {
+    await auth.resendVerification((req.valid.body as { email: string }).email);
+    res.status(202).json({ status: 'sent_if_applicable' });
+  },
+);
+
+authRouter.post(
+  '/forgot-password',
+  authLimiter,
+  emailLimiter,
+  validate({ body: emailOnlySchema }),
+  async (req, res) => {
+    await auth.forgotPassword(req, (req.valid.body as { email: string }).email);
+    res.status(202).json({ status: 'sent_if_applicable' });
+  },
+);
+
+authRouter.post(
+  '/reset-password',
+  authLimiter,
+  validate({ body: resetPasswordSchema }),
+  async (req, res) => {
+    const { token, password } = req.valid.body as ResetPasswordInput;
+    await auth.resetPassword(req, token, password);
+    res.clearCookie(REFRESH_COOKIE, cookieOptions());
+    res.json({ reset: true });
   },
 );
