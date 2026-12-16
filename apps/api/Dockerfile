@@ -15,6 +15,10 @@ RUN npm run build --workspace @kc/api \
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
+# The runtime never installs packages: remove npm, npx and corepack (and their
+# bundled dependencies) to shrink the attack surface, and apply OS patches.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 # Run as the unprivileged "node" user; files are read-only for it.
 COPY --from=build --chown=root:root /repo/node_modules ./node_modules
