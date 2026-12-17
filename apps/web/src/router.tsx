@@ -20,6 +20,11 @@ const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 const Application = lazy(() => import('./pages/teacher/Application'));
+const Classes = lazy(() => import('./pages/classes/Classes'));
+const ClassDetail = lazy(() => import('./pages/classes/ClassDetail'));
+const Discover = lazy(() => import('./pages/classes/Discover'));
+const Children = lazy(() => import('./pages/children/Children'));
+const ChildDetail = lazy(() => import('./pages/children/ChildDetail'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -53,6 +58,25 @@ export const routes = [
           {
             element: <RequireAuth roles={['teacher']} />,
             children: [{ path: 'application', element: s(<Application />) }],
+          },
+          {
+            element: <RequireAuth roles={['teacher', 'director', 'admin', 'student']} />,
+            children: [{ path: 'classes', element: s(<Classes />) }],
+          },
+          {
+            element: <RequireAuth roles={['teacher', 'director', 'admin']} />,
+            children: [{ path: 'classes/:id', element: s(<ClassDetail />) }],
+          },
+          {
+            element: <RequireAuth roles={['student']} />,
+            children: [{ path: 'discover', element: s(<Discover />) }],
+          },
+          {
+            element: <RequireAuth roles={['parent']} />,
+            children: [
+              { path: 'children', element: s(<Children />) },
+              { path: 'children/:id', element: s(<ChildDetail />) },
+            ],
           },
           {
             element: <RequireAuth roles={['admin']} />,

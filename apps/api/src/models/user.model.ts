@@ -36,6 +36,11 @@ const studentProfileSchema = new Schema(
     grade: { type: Number, enum: GRADES },
     birthDate: Date,
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    createdByRole: { type: String, enum: ['teacher', 'parent', 'admin'] },
+    /** Parent linking key: encrypted (it must be shown again) plus a lookup HMAC. */
+    parentKeyEnc: { type: String, select: false },
+    parentKeyHash: { type: String, select: false },
+    parentKeyIssuedAt: Date,
   },
   { _id: false },
 );
@@ -82,6 +87,13 @@ userSchema.index(
   { unique: true, partialFilterExpression: { username: { $type: 'string' } } },
 );
 userSchema.index({ 'teacherProfile.school': 1, status: 1 });
+userSchema.index(
+  { 'studentProfile.parentKeyHash': 1 },
+  {
+    unique: true,
+    partialFilterExpression: { 'studentProfile.parentKeyHash': { $type: 'string' } },
+  },
+);
 
 export type User = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
 export type UserDoc = HydratedDocument<InferSchemaType<typeof userSchema>>;
@@ -106,6 +118,7 @@ export function toPublicUser(
       u.teacherProfile?.school?.toString() ?? u.directorProfile?.school?.toString() ?? undefined,
     grades: u.teacherProfile?.grades ?? undefined,
     subjects: u.teacherProfile?.subjects ?? undefined,
+    grade: u.studentProfile?.grade ?? undefined,
     emailVerified: u.email ? Boolean(u.emailVerifiedAt) : undefined,
     applicationStatus: u.teacherProfile?.applicationStatus ?? undefined,
     submittedAt: u.teacherProfile?.submittedAt ?? undefined,

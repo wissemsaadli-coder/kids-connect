@@ -21,6 +21,17 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().regex(durationRegex).default('15m'),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    /**
+     * 32 random bytes, base64. Encrypts data that must be shown again, such
+     * as parent linking keys. Required in production; derived from
+     * JWT_ACCESS_SECRET in development and tests.
+     */
+    DATA_ENCRYPTION_KEY: z
+      .string()
+      .optional()
+      .refine((v) => !v || Buffer.from(v, 'base64').length === 32, {
+        message: 'DATA_ENCRYPTION_KEY must be 32 bytes, base64-encoded',
+      }),
     /** Public URL of the web app, used in links sent by e-mail. */
     APP_URL: z.url().default('http://localhost:5173'),
     /** smtp(s)://user:pass@host:port. Without it, e-mails are written to the log (dev only). */
@@ -44,6 +55,14 @@ const envSchema = z
       });
     }
     if (env.NODE_ENV === 'production') {
+      // Parent keys must not be protected by a key derived from the JWT secret in production.
+      if (!env.DATA_ENCRYPTION_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DATA_ENCRYPTION_KEY'],
+          message: 'Required in production',
+        });
+      }
       // Without SMTP, links would be written to the log, which must never happen in production.
       if (!env.SMTP_URL) {
         ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'Required in production' });

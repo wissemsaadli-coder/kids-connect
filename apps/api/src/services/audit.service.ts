@@ -26,7 +26,23 @@ export type AuditAction =
   | 'school.updated'
   | 'director.created'
   | 'user.status_changed'
-  | 'settings.updated';
+  | 'settings.updated'
+  | 'class.created'
+  | 'class.updated'
+  | 'class.archived'
+  | 'class.student_added'
+  | 'class.student_removed'
+  | 'class.student_moved'
+  | 'class.joined_with_code'
+  | 'class.join_requested'
+  | 'class.join_decided'
+  | 'student.created'
+  | 'student.password_reset'
+  | 'student.parent_key_regenerated'
+  | 'parent.child_linked'
+  | 'parent.child_unlinked'
+  | 'parent.link_failed'
+  | 'attendance.saved';
 
 interface AuditInput {
   action: AuditAction;

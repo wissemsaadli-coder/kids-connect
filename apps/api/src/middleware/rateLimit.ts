@@ -19,8 +19,10 @@ function limiter(
   windowMs: number,
   limit: number,
   keyGenerator?: Options['keyGenerator'],
+  extra: Partial<Options> = {},
 ) {
   return rateLimit({
+    ...extra,
     windowMs,
     limit,
     ...(keyGenerator ? { keyGenerator } : {}),
@@ -63,3 +65,24 @@ export const emailLimiter = limiter('email', 60 * 60_000, 5, (req) => {
     typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 254) : '';
   return `${ipKeyGenerator(req.ip ?? 'unknown')}:${email}`;
 });
+
+/**
+ * Parent key attempts, per account: only failures count, so a family linking
+ * three children is never blocked, but guessing keys is (10 wrong per hour).
+ */
+export const parentKeyLimiter = limiter(
+  'parent-key',
+  60 * 60_000,
+  10,
+  (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  { skipSuccessfulRequests: true },
+);
+
+/** Wrong class codes: 20 failed attempts per hour per student, so codes can't be guessed. */
+export const joinCodeLimiter = limiter(
+  'join-code',
+  60 * 60_000,
+  20,
+  (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  { skipSuccessfulRequests: true },
+);

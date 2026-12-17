@@ -38,6 +38,34 @@ function Tile({
   );
 }
 
+function LinkTile({
+  icon,
+  title,
+  color,
+  text,
+  to,
+  cta,
+}: {
+  icon: string;
+  title: string;
+  color: string;
+  text: string;
+  to: string;
+  cta: string;
+}) {
+  return (
+    <Tile icon={icon} title={title} color={color}>
+      <p className="text-slate-600">{text}</p>
+      <Link
+        to={to}
+        className="mt-auto inline-flex min-h-11 w-fit items-center rounded-2xl bg-brand-700 px-4 font-bold text-white"
+      >
+        {cta}
+      </Link>
+    </Tile>
+  );
+}
+
 function AdminStats() {
   const { t } = useTranslation();
   const stats = useQuery({
@@ -107,23 +135,43 @@ export default function Dashboard() {
         {user.role === 'director' && <DirectorPending />}
         {user.role === 'teacher' && (
           <>
-            <Tile icon="🧑‍🏫" title={t('dash.teacher_classes')} color="bg-brand-100" />
+            <LinkTile
+              icon="🧑‍🏫"
+              title={t('dash.teacher_classes')}
+              color="bg-brand-100"
+              text={t('dash.teacher_classes_text')}
+              to="/app/classes"
+              cta={t('dash.open')}
+            />
             <Tile icon="📚" title={t('dash.teacher_courses')} color="bg-sun-300" />
             <Tile icon="📝" title={t('dash.teacher_assignments')} color="bg-rose-100" />
           </>
         )}
         {user.role === 'parent' && (
           <>
-            <Tile icon="👧" title={t('dash.parent_children')} color="bg-rose-100" />
-            <Tile icon="🔑" title={t('dash.parent_add_child')} color="bg-sun-300" />
+            <LinkTile
+              icon="👧"
+              title={t('dash.parent_children')}
+              color="bg-rose-100"
+              text={t('dash.parent_children_text')}
+              to="/app/children"
+              cta={t('dash.open')}
+            />
             <Tile icon="📊" title={t('dash.parent_grades')} color="bg-emerald-100" />
           </>
         )}
         {user.role === 'student' && (
           <>
+            <LinkTile
+              icon="🏫"
+              title={t('classes.my_classes')}
+              color="bg-emerald-100"
+              text={t('dash.student_classes_text')}
+              to="/app/classes"
+              cta={t('dash.open')}
+            />
             <Tile icon="📖" title={t('dash.student_courses')} color="bg-brand-100" />
             <Tile icon="✏️" title={t('dash.student_tasks')} color="bg-sun-300" />
-            <Tile icon="🏅" title={t('dash.student_badges')} color="bg-emerald-100" />
           </>
         )}
       </div>

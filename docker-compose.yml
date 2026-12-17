@@ -1,6 +1,6 @@
 # Development databases only:   docker compose up -d mongo redis
 # Full stack from the images:   docker compose --profile app up --build
-#   (needs JWT_ACCESS_SECRET, see README). Then open http://localhost:8080.
+#   (needs JWT_ACCESS_SECRET and DATA_ENCRYPTION_KEY, see README). Then open http://localhost:8080.
 services:
   mongo:
     image: mongo:7
@@ -35,6 +35,8 @@ services:
       # Read from your shell or from a .env file next to this compose file.
       # The API refuses to start if it is missing or shorter than 32 characters.
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+      # 32 random bytes, base64 (see README). Required: the API refuses to start without it.
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
       APP_URL: http://localhost:8080
       # Local test mail server: read the e-mails at http://localhost:8025
       SMTP_URL: smtp://mailpit:1025

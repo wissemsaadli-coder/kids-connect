@@ -34,3 +34,18 @@
     }
   }
 }
+
+/* Printing welcome cards: only the cards are printed. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+  }
+}

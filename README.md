@@ -41,15 +41,16 @@ cp apps/api/.env.example apps/api/.env
 
 Then edit `apps/api/.env`:
 
-| Variable              | What to put                                                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                     |
-| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                                      |
-| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                                        |
-| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                          |
-| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                   |
-| `SMTP_URL`            | Leave empty in development: e-mails (sign-up confirmation, password reset) are printed in the API log with their link. Required in production |
-| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                             |
+| Variable              | What to put                                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                                      |
+| `DATA_ENCRYPTION_KEY` | Optional in development. Required in production: encrypts parent keys. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                                                       |
+| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                                                         |
+| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                                           |
+| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                                    |
+| `SMTP_URL`            | Leave empty in development: e-mails (sign-up confirmation, password reset) are printed in the API log with their link. Required in production                  |
+| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                                              |
 
 ```bash
 # 4. Create reference data and the first admin (safe to run again)
@@ -66,12 +67,13 @@ Open http://localhost:5173. Demo accounts (only with `SEED_DEMO=true`), password
 ## Full stack in containers
 
 This builds the production images and serves everything on http://localhost:8080.
-Docker Compose reads `JWT_ACCESS_SECRET` from your shell or from a `.env` file in the repository
+Docker Compose reads `JWT_ACCESS_SECRET` and `DATA_ENCRYPTION_KEY` from your shell or from a `.env` file in the repository
 root (not `apps/api/.env`):
 
 ```bash
 # .env in the repository root
 JWT_ACCESS_SECRET=<at least 32 random characters>
+DATA_ENCRYPTION_KEY=<32 random bytes, base64>
 ```
 
 E-mails sent by the containers are caught by a local test mail server: open
