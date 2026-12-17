@@ -143,7 +143,14 @@ export default function Dashboard() {
               to="/app/classes"
               cta={t('dash.open')}
             />
-            <Tile icon="📚" title={t('dash.teacher_courses')} color="bg-sun-300" />
+            <LinkTile
+              icon="📚"
+              title={t('dash.teacher_courses')}
+              color="bg-sun-300"
+              text={t('dash.teacher_courses_text')}
+              to="/app/courses"
+              cta={t('dash.open')}
+            />
             <Tile icon="📝" title={t('dash.teacher_assignments')} color="bg-rose-100" />
           </>
         )}
@@ -170,7 +177,14 @@ export default function Dashboard() {
               to="/app/classes"
               cta={t('dash.open')}
             />
-            <Tile icon="📖" title={t('dash.student_courses')} color="bg-brand-100" />
+            <LinkTile
+              icon="📖"
+              title={t('dash.student_courses')}
+              color="bg-brand-100"
+              text={t('dash.student_courses_text')}
+              to="/app/courses"
+              cta={t('dash.open')}
+            />
             <Tile icon="✏️" title={t('dash.student_tasks')} color="bg-sun-300" />
           </>
         )}

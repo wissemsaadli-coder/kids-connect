@@ -134,4 +134,67 @@ export interface ChildDetail {
     teacher?: { firstName: string; lastName: string };
   }[];
   attendance: { date: string; status: 'absent' | 'late'; className?: string }[];
+  courses: CourseSummary[];
+}
+
+export interface CourseProgress {
+  done: number;
+  total: number;
+}
+
+export interface CourseSummary {
+  id: string;
+  title: string;
+  description?: string;
+  subject: string;
+  grade: Grade;
+  classIds: string[];
+  status: 'draft' | 'published';
+  publishAt?: string;
+  live: boolean;
+  lessonCount: number;
+  chapterCount: number;
+  updatedAt: string;
+  teacher?: { firstName: string; lastName: string };
+  progress?: CourseProgress;
+}
+
+export interface CourseDetail extends CourseSummary {
+  access: 'owner' | 'school' | 'student' | 'parent';
+  classes: { id: string; name: string; archived: boolean }[];
+  chapters: {
+    id: string;
+    title: string;
+    lessons: { id: string; title: string; blockCount: number; done?: boolean }[];
+  }[];
+}
+
+export interface MediaInfo {
+  id: string;
+  kind: 'image' | 'video' | 'file';
+  mimeType: string;
+  size: number;
+  name?: string;
+  url: string;
+}
+
+export type BlockView =
+  | { type: 'heading' | 'text'; text: string }
+  | { type: 'image'; media: MediaInfo; caption?: string }
+  | { type: 'video'; media: MediaInfo }
+  | { type: 'file'; media: MediaInfo; label?: string }
+  | { type: 'youtube'; videoId: string }
+  | { type: 'link'; url: string; label?: string };
+
+export interface LessonView {
+  id: string;
+  title: string;
+  chapter?: { id: string; title: string };
+  blocks: BlockView[];
+  updatedAt: string;
+  done?: boolean;
+  previous?: { id: string; title: string };
+  next?: { id: string; title: string };
+  position: number;
+  total: number;
 }
