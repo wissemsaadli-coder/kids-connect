@@ -175,10 +175,13 @@ export function Block({ b }: { b: BlockView }) {
           </span>
         </a>
       );
-    case 'link':
+    case 'link': {
+      // Only https links are ever rendered, even if bad data reached the page.
+      const href = /^https:\/\//i.test(b.url) ? b.url : undefined;
+      if (!href) return null;
       return (
         <a
-          href={b.url}
+          href={href}
           target="_blank"
           rel="noopener noreferrer nofollow"
           className="flex min-h-14 items-center gap-3 rounded-2xl bg-brand-100/60 p-4 font-bold text-brand-900 ring-2 ring-brand-100 hover:bg-brand-100"
@@ -190,9 +193,10 @@ export function Block({ b }: { b: BlockView }) {
             {b.label || b.url}
           </span>
           <span className="text-sm font-normal" dir="ltr">
-            {new URL(b.url).hostname}
+            {new URL(href).hostname}
           </span>
         </a>
       );
+    }
   }
 }
