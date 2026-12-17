@@ -89,6 +89,7 @@ function BlockFields({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }
           value={d.text}
           maxLength={200}
           onChange={(e) => onChange({ ...d, text: e.target.value })}
+          dir="auto"
           className="text-xl font-black"
         />
       );
@@ -100,6 +101,7 @@ function BlockFields({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }
           maxLength={10_000}
           rows={Math.min(14, Math.max(3, d.text.split('\n').length + 1))}
           onChange={(e) => onChange({ ...d, text: e.target.value })}
+          dir="auto"
           className={textArea}
         />
       );
@@ -273,6 +275,7 @@ export default function LessonEditor() {
             setTitle(e.target.value);
             setDirty(true);
           }}
+          dir="auto"
           className="text-xl font-bold"
         />
       </label>

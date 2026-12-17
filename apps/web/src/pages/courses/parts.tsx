@@ -69,14 +69,20 @@ export function CourseCard({
     <Link to={to} className="block rounded-3xl">
       <Card className="flex h-full flex-col gap-2 transition hover:ring-brand-500">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-xl font-black">{c.title}</p>
+          <p dir="auto" className="text-xl font-black">
+            {c.title}
+          </p>
           {showStatus && <StatusBadge c={c} />}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone="blue">{labels.subject(c.subject)}</Badge>
           <span className="text-sm font-bold text-brand-700">{labels.grade(c.grade)}</span>
         </div>
-        {c.description && <p className="line-clamp-2 text-slate-600">{c.description}</p>}
+        {c.description && (
+          <p dir="auto" className="line-clamp-2 text-slate-600">
+            {c.description}
+          </p>
+        )}
         <p className="mt-auto pt-2 text-sm text-slate-500">
           {c.teacher &&
             !showStatus &&
@@ -100,9 +106,17 @@ export function Block({ b }: { b: BlockView }) {
   const { t } = useTranslation();
   switch (b.type) {
     case 'heading':
-      return <h2 className="text-2xl font-black text-brand-900">{b.text}</h2>;
+      return (
+        <h2 dir="auto" className="text-2xl font-black text-brand-900">
+          {b.text}
+        </h2>
+      );
     case 'text':
-      return <p className="text-lg leading-relaxed whitespace-pre-wrap">{b.text}</p>;
+      return (
+        <p dir="auto" className="text-lg leading-relaxed whitespace-pre-wrap">
+          {b.text}
+        </p>
+      );
     case 'image':
       return (
         <figure className="flex flex-col gap-2">
@@ -112,7 +126,11 @@ export function Block({ b }: { b: BlockView }) {
             loading="lazy"
             className="max-h-[70vh] w-full rounded-3xl bg-slate-100 object-contain"
           />
-          {b.caption && <figcaption className="text-center text-slate-600">{b.caption}</figcaption>}
+          {b.caption && (
+            <figcaption dir="auto" className="text-center text-slate-600">
+              {b.caption}
+            </figcaption>
+          )}
         </figure>
       );
     case 'video':
@@ -149,7 +167,9 @@ export function Block({ b }: { b: BlockView }) {
           <span className="text-2xl" aria-hidden>
             📄
           </span>
-          <span className="flex-1">{b.label || b.media.name || t('courses.block_file')}</span>
+          <span dir="auto" className="flex-1">
+            {b.label || b.media.name || t('courses.block_file')}
+          </span>
           <span className="text-sm font-normal text-slate-600" dir="ltr">
             PDF · {fileSize(b.media.size)}
           </span>
@@ -166,7 +186,9 @@ export function Block({ b }: { b: BlockView }) {
           <span className="text-2xl" aria-hidden>
             🔗
           </span>
-          <span className="flex-1">{b.label || b.url}</span>
+          <span dir="auto" className="flex-1">
+            {b.label || b.url}
+          </span>
           <span className="text-sm font-normal" dir="ltr">
             {new URL(b.url).hostname}
           </span>

@@ -265,7 +265,9 @@ function OutlineEditor({ c, onChanged }: { c: Course; onChanged: (c: Course) => 
                     </Button>
                   </form>
                 ) : (
-                  <h3 className="flex-1 text-xl font-black">{ch.title}</h3>
+                  <h3 dir="auto" className="flex-1 text-xl font-black">
+                    {ch.title}
+                  </h3>
                 )}
                 <div className="flex gap-1.5">
                   <IconButton
@@ -301,7 +303,7 @@ function OutlineEditor({ c, onChanged }: { c: Course; onChanged: (c: Course) => 
                       to={`/app/courses/${c.id}/lessons/${l.id}/edit`}
                       className="flex-1 font-bold text-brand-700 hover:underline"
                     >
-                      📝 {l.title}
+                      📝 <bdi>{l.title}</bdi>
                     </Link>
                     <span className="text-sm text-slate-500">
                       {t('courses.block_count', { count: l.blockCount })}
@@ -441,7 +443,7 @@ function ReaderOutline({ c, child }: { c: Course; child?: string }) {
                 <span className="grid size-9 place-items-center rounded-full bg-brand-100 text-brand-900">
                   {ci + 1}
                 </span>
-                {ch.title}
+                <bdi>{ch.title}</bdi>
               </h2>
               <ul className="flex flex-col gap-2">
                 {ch.lessons.map((l) => (
@@ -458,7 +460,9 @@ function ReaderOutline({ c, child }: { c: Course; child?: string }) {
                       <span className="text-2xl" aria-hidden>
                         {l.done ? '✅' : '📖'}
                       </span>
-                      <span className="flex-1">{l.title}</span>
+                      <span dir="auto" className="flex-1">
+                        {l.title}
+                      </span>
                       {l.done && <span className="sr-only">{t('courses.done')}</span>}
                     </Link>
                   </li>
@@ -511,7 +515,9 @@ export default function CourseDetail() {
           ← {c.access === 'parent' ? t('nav.children') : t('courses.title')}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-black">{c.title}</h1>
+          <h1 dir="auto" className="text-3xl font-black">
+            {c.title}
+          </h1>
           {isOwner && <StatusBadge c={c} />}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-slate-600">
@@ -529,7 +535,11 @@ export default function CourseDetail() {
             <span>· {c.classes.map((k) => k.name).join(', ')}</span>
           )}
         </div>
-        {c.description && <p className="max-w-3xl text-slate-700">{c.description}</p>}
+        {c.description && (
+          <p dir="auto" className="max-w-3xl text-slate-700">
+            {c.description}
+          </p>
+        )}
       </div>
 
       {isOwner ? (

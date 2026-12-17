@@ -54,7 +54,11 @@ export default function LessonView() {
           ← {course.title}
         </Link>
         <div className="flex flex-wrap items-center gap-2 text-slate-600">
-          {l.chapter && <span className="font-semibold">{l.chapter.title}</span>}
+          {l.chapter && (
+            <span dir="auto" className="font-semibold">
+              {l.chapter.title}
+            </span>
+          )}
           <Badge tone="blue">{t('courses.lesson_of', { n: l.position, total: l.total })}</Badge>
           {course.access === 'owner' && (
             <Link
@@ -65,7 +69,9 @@ export default function LessonView() {
             </Link>
           )}
         </div>
-        <h1 className="text-3xl font-black sm:text-4xl">{l.title}</h1>
+        <h1 dir="auto" className="text-3xl font-black sm:text-4xl">
+          {l.title}
+        </h1>
       </div>
 
       {l.blocks.length === 0 ? (
@@ -113,7 +119,9 @@ export default function LessonView() {
             className="flex min-h-14 flex-col justify-center rounded-2xl bg-white p-3 ring-2 ring-slate-100 hover:ring-brand-500"
           >
             <span className="text-sm text-slate-500">{t('common.previous')}</span>
-            <span className="font-bold">{l.previous.title}</span>
+            <span dir="auto" className="font-bold">
+              {l.previous.title}
+            </span>
           </Link>
         ) : (
           <span />
@@ -124,7 +132,9 @@ export default function LessonView() {
             className="flex min-h-14 flex-col justify-center rounded-2xl bg-brand-700 p-3 text-end text-white hover:bg-brand-900"
           >
             <span className="text-sm opacity-80">{t('common.next')}</span>
-            <span className="font-bold">{l.next.title}</span>
+            <span dir="auto" className="font-bold">
+              {l.next.title}
+            </span>
           </Link>
         )}
       </nav>
