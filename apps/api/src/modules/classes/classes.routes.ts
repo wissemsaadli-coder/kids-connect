@@ -314,7 +314,16 @@ classesRouter.patch(
     const cls = await owner(req, id);
     const next = { ...cls, ...input };
     const needsCode = next.visibility === 'public' && next.joinMode === 'code';
-    const update: Record<string, unknown> = { $set: { ...input } };
+    // Copy only known, schema-checked fields (never spread request data into an update).
+    const set: Record<string, unknown> = {};
+    if (input.name !== undefined) set.name = String(input.name);
+    if (input.grade !== undefined) set.grade = Number(input.grade);
+    if (input.subjects !== undefined) set.subjects = input.subjects.map(String);
+    if (input.schoolYear !== undefined) set.schoolYear = String(input.schoolYear);
+    if (input.description !== undefined) set.description = String(input.description);
+    if (input.visibility !== undefined) set.visibility = String(input.visibility);
+    if (input.joinMode !== undefined) set.joinMode = String(input.joinMode);
+    const update: Record<string, unknown> = { $set: set };
     if (needsCode && !cls.joinCode)
       (update.$set as Record<string, unknown>).joinCode = await uniqueJoinCode();
     if (!needsCode && cls.joinCode) update.$unset = { joinCode: 1 };
@@ -710,9 +719,14 @@ classesRouter.put(
     );
     const valid = records.filter((r) => members.has(r.student));
     await AttendanceModel.updateOne(
-      { class: cls._id, date },
-      { $set: { records: valid, markedBy: req.user!.id } },
-      { upsert: true },
+      { class: cls._id, date: { $eq: String(date) } },
+      {
+        $set: {
+          records: valid.map((r) => ({ student: String(r.student), status: String(r.status) })),
+          markedBy: req.user!.id,
+        },
+      },
+      { upsert: true, setDefaultsOnInsert: true },
     );
     await audit(req, {
       action: 'attendance.saved',
