@@ -18,8 +18,16 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '/app', label: 'nav.dashboard', icon: '🏠' },
+  {
+    to: '/app/classes',
+    label: 'nav.classes',
+    icon: '🧑‍🏫',
+    roles: ['teacher', 'director', 'admin', 'student'],
+  },
+  { to: '/app/discover', label: 'nav.discover', icon: '🔎', roles: ['student'] },
+  { to: '/app/children', label: 'nav.children', icon: '👧', roles: ['parent'] },
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
-  { to: '/app/teachers', label: 'nav.teachers', icon: '🧑‍🏫', roles: ['admin', 'director'] },
+  { to: '/app/teachers', label: 'nav.teachers', icon: '📋', roles: ['admin', 'director'] },
   { to: '/app/settings', label: 'nav.settings', icon: '⚙️', roles: ['admin'] },
   { to: '/app/application', label: 'nav.application', icon: '📄', roles: ['teacher'] },
   { to: '/app/profile', label: 'nav.profile', icon: '🙂' },

@@ -696,7 +696,8 @@ classesRouter.put(
     const { date, records } = req.valid.body as SaveAttendanceInput;
     const cls = await owner(req, id);
     assertActive(cls);
-    const today = new Date().toISOString().slice(0, 10);
+    // Tunisia is UTC+1: allow the local day that has already started.
+    const today = new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
     if (date > today)
       throw new AppError('VALIDATION_FAILED', 'Attendance cannot be marked in advance', [
         { path: 'date', message: 'Future date' },

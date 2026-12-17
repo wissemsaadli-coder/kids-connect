@@ -20,6 +20,7 @@ export interface User {
   schoolId?: string;
   grades?: Grade[];
   subjects?: string[];
+  grade?: Grade;
   createdAt?: string;
   emailVerified?: boolean;
   applicationStatus?: ApplicationStatus;
@@ -71,3 +72,66 @@ export interface ReferenceData {
 }
 
 export type { Settings };
+
+export interface ClassSummary {
+  id: string;
+  name: string;
+  grade: Grade;
+  subjects: string[];
+  schoolYear: string;
+  description?: string;
+  visibility: 'public' | 'private';
+  joinMode: 'request' | 'code';
+  archived: boolean;
+  joinCode?: string;
+  teacher?: { id: string; firstName: string; lastName: string };
+  school?: { id: string; name: string; nameAr?: string };
+  studentCount: number;
+  access: 'owner' | 'school' | 'member' | 'public';
+  myRequest?: 'pending' | 'rejected';
+}
+
+export interface StudentRow {
+  id: string;
+  firstName: string;
+  lastName: string;
+  username?: string;
+  grade?: Grade;
+  parentsLinked?: number;
+  status?: string;
+}
+
+/** Shown once, after creating an account or resetting its password. */
+export interface StudentCredentials {
+  id?: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  password: string;
+  parentKey: string;
+}
+
+export interface JoinRequestRow {
+  id: string;
+  message?: string;
+  createdAt: string;
+  student: StudentRow;
+}
+
+export interface ChildSummary extends StudentRow {
+  classCount: number;
+}
+
+export interface ChildDetail {
+  child: StudentRow;
+  parentKey: string;
+  parents: { id: string; firstName: string; lastName: string; isMe: boolean }[];
+  classes: {
+    id: string;
+    name: string;
+    grade: Grade;
+    subjects: string[];
+    teacher?: { firstName: string; lastName: string };
+  }[];
+  attendance: { date: string; status: 'absent' | 'late'; className?: string }[];
+}
