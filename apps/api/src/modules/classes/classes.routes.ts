@@ -23,6 +23,7 @@ import {
 } from '@kc/shared';
 import { randomString } from '../../lib/crypto.js';
 import { AppError, forbidden, notFound } from '../../lib/errors.js';
+import { joinCodeLimiter } from '../../middleware/rateLimit.js';
 import { paginate } from '../../lib/http.js';
 import { authenticate, requirePermission, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -247,6 +248,7 @@ classesRouter.get(
 classesRouter.post(
   '/join',
   requireRole('student'),
+  joinCodeLimiter,
   validate({ body: joinCodeSchema }),
   async (req, res) => {
     const { code } = req.valid.body as { code: string };

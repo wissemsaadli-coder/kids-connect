@@ -77,3 +77,12 @@ export const parentKeyLimiter = limiter(
   (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
   { skipSuccessfulRequests: true },
 );
+
+/** Wrong class codes: 20 failed attempts per hour per student, so codes can't be guessed. */
+export const joinCodeLimiter = limiter(
+  'join-code',
+  60 * 60_000,
+  20,
+  (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
+  { skipSuccessfulRequests: true },
+);

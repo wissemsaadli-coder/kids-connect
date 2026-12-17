@@ -55,7 +55,7 @@ const envSchema = z
       });
     }
     if (env.NODE_ENV === 'production') {
-      // Without SMTP, links would be written to the log, which must never happen in production.
+      // Parent keys must not be protected by a key derived from the JWT secret in production.
       if (!env.DATA_ENCRYPTION_KEY) {
         ctx.addIssue({
           code: 'custom',
@@ -63,6 +63,7 @@ const envSchema = z
           message: 'Required in production',
         });
       }
+      // Without SMTP, links would be written to the log, which must never happen in production.
       if (!env.SMTP_URL) {
         ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'Required in production' });
       }

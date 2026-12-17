@@ -466,6 +466,21 @@ describe('parents and children', () => {
     expect(statuses.slice(0, 10).every((s) => s === 400)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
   });
+
+  it('limits wrong class code attempts per student', async () => {
+    const kid = await asRole('student');
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i += 1) {
+      const r = await api()
+        .post('/api/v1/classes/join')
+        .set(kid.auth)
+        .set('x-test-rate-limit', 'on')
+        .send({ code: 'ZZZZZZ' });
+      statuses.push(r.status);
+    }
+    expect(statuses.slice(0, 20).every((s) => s === 400)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+  });
 });
 
 describe('attendance', () => {
