@@ -23,6 +23,9 @@ export const PERMISSIONS = [
   'children:link',
   'children:read',
   'courses:manage:own',
+  'courses:manage:any',
+  'courses:read:own-school',
+  'courses:learn',
   'assignments:manage:own',
   'assignments:submit',
   'homes:manage:own',
@@ -46,6 +49,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'users:manage',
     'teachers:review:any',
     'classes:manage:any',
+    'courses:manage:any',
     'students:create',
   ],
   director: [
@@ -54,6 +58,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'teachers:review:own-school',
     'teachers:read:own-school',
     'classes:read:own-school',
+    'courses:read:own-school',
   ],
   teacher: [
     ...COMMON,
@@ -67,7 +72,14 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   ],
   // Decision (Dec 2026): parents can create child accounts and only view Homes.
   parent: [...COMMON, 'students:create', 'children:link', 'children:read', 'homes:read'],
-  student: [...COMMON, 'classes:join', 'assignments:submit', 'homes:post', 'homes:read'],
+  student: [
+    ...COMMON,
+    'classes:join',
+    'courses:learn',
+    'assignments:submit',
+    'homes:post',
+    'homes:read',
+  ],
 };
 
 export function hasPermission(role: Role, permission: Permission): boolean {

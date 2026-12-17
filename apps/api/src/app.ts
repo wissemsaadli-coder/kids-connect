@@ -14,6 +14,8 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { childrenRouter } from './modules/children/children.routes.js';
 import { classesRouter } from './modules/classes/classes.routes.js';
+import { coursesRouter } from './modules/courses/courses.routes.js';
+import { mediaRouter } from './modules/courses/media.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { referenceRouter } from './modules/reference/reference.routes.js';
 import { adminSchoolsRouter, publicSchoolsRouter } from './modules/schools/schools.routes.js';
@@ -98,6 +100,8 @@ export function createApp() {
   api.use('/teacher-application', teacherApplicationRouter);
   api.use('/classes', classesRouter);
   api.use('/children', childrenRouter);
+  api.use('/courses', coursesRouter);
+  api.use('/media', mediaRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

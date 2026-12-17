@@ -42,7 +42,12 @@ export type AuditAction =
   | 'parent.child_linked'
   | 'parent.child_unlinked'
   | 'parent.link_failed'
-  | 'attendance.saved';
+  | 'attendance.saved'
+  | 'course.created'
+  | 'course.updated'
+  | 'course.published'
+  | 'course.deleted'
+  | 'course.media_uploaded';
 
 interface AuditInput {
   action: AuditAction;

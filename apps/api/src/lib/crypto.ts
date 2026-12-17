@@ -5,6 +5,7 @@ import {
   hkdfSync,
   randomBytes,
   randomInt,
+  timingSafeEqual,
 } from 'node:crypto';
 import { env } from '../config/env.js';
 
@@ -18,6 +19,7 @@ const master = env.DATA_ENCRYPTION_KEY
   : Buffer.from(hkdfSync('sha256', env.JWT_ACCESS_SECRET, 'kc-dev', 'kc-data-key', 32));
 const encKey = Buffer.from(hkdfSync('sha256', master, '', 'kc-encrypt-v1', 32));
 const macKey = Buffer.from(hkdfSync('sha256', master, '', 'kc-lookup-v1', 32));
+const urlKey = Buffer.from(hkdfSync('sha256', master, '', 'kc-signed-url-v1', 32));
 
 /** Returns "v1.iv.tag.ciphertext" (base64url parts). */
 export function encrypt(plain: string): string {
@@ -49,4 +51,25 @@ export function randomString(alphabet: string, length: number): string {
   let out = '';
   for (let i = 0; i < length; i += 1) out += alphabet[randomInt(alphabet.length)];
   return out;
+}
+
+/**
+ * Short-lived signed token "id.expiresAt.mac" for a file URL, so <img> and
+ * <video> can load private media without the access token in the URL.
+ */
+export function signUrlToken(id: string, ttlSeconds: number, now = Date.now()): string {
+  const exp = Math.floor(now / 1000) + ttlSeconds;
+  const mac = createHmac('sha256', urlKey).update(`${id}.${exp}`).digest('base64url');
+  return `${id}.${exp}.${mac}`;
+}
+
+/** Returns the id if the token is genuine and not expired. */
+export function verifyUrlToken(token: string, now = Date.now()): string | undefined {
+  const [id, exp, mac] = token.split('.');
+  if (!id || !exp || !mac || !/^\d{1,12}$/.test(exp)) return undefined;
+  if (Number(exp) * 1000 < now) return undefined;
+  const expected = createHmac('sha256', urlKey).update(`${id}.${exp}`).digest();
+  const given = Buffer.from(mac, 'base64url');
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return undefined;
+  return id;
 }
