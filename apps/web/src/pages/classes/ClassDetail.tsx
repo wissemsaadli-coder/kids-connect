@@ -18,6 +18,7 @@ import { cn } from '../../lib/cn';
 import { parseStudentsCsv, type ParsedStudent } from '../../lib/csv';
 import { errorMessage } from '../../lib/errors';
 import { ClassForm } from './ClassForm';
+import { isolate } from '../../lib/bidi';
 
 type Tab = 'students' | 'requests' | 'attendance' | 'settings';
 
@@ -64,11 +65,14 @@ export default function ClassDetail() {
           {c.archived && <Badge tone="amber">{t('classes.archived_badge')}</Badge>}
         </div>
         <p className="mt-1 text-slate-600">
-          {labels.grade(c.grade)} · {c.subjects.map(labels.subject).join(', ')} · {c.schoolYear}
+          {labels.grade(c.grade)} · {c.subjects.map(labels.subject).join(', ')} ·{' '}
+          <bdi dir="ltr">{c.schoolYear}</bdi>
         </p>
         {!isOwner && c.teacher && (
           <p className="text-slate-600">
-            {t('classes.teacher_name', { name: `${c.teacher.firstName} ${c.teacher.lastName}` })}
+            {t('classes.teacher_name', {
+              name: isolate(`${c.teacher.firstName} ${c.teacher.lastName}`),
+            })}
           </p>
         )}
       </div>
@@ -538,7 +542,7 @@ function StudentActions({
       {confirmRemove ? (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-rose-50 p-3">
           <p className="w-full text-rose-800">
-            {t('classes.remove_confirm', { name: s.firstName })}
+            {t('classes.remove_confirm', { name: isolate(s.firstName) })}
           </p>
           <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate()}>
             {t('classes.remove')}

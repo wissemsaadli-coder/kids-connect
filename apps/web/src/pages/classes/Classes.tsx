@@ -10,6 +10,7 @@ import { Alert, Badge, Button, Card, Field, Input, PageLoader } from '../../comp
 import { cn } from '../../lib/cn';
 import { errorMessage } from '../../lib/errors';
 import { ClassForm } from './ClassForm';
+import { isolate } from '../../lib/bidi';
 
 export function ClassCard({ c, to }: { c: ClassSummary; to?: string }) {
   const { t } = useTranslation();
@@ -33,11 +34,14 @@ export function ClassCard({ c, to }: { c: ClassSummary; to?: string }) {
       <p className="mt-auto pt-2 text-sm text-slate-500">
         {c.teacher && c.access !== 'owner' && (
           <>
-            {t('classes.teacher_name', { name: `${c.teacher.firstName} ${c.teacher.lastName}` })}
+            {t('classes.teacher_name', {
+              name: isolate(`${c.teacher.firstName} ${c.teacher.lastName}`),
+            })}
             {' · '}
           </>
         )}
-        {t('classes.student_count', { count: c.studentCount })} · {c.schoolYear}
+        {t('classes.student_count', { count: c.studentCount })} ·{' '}
+        <bdi dir="ltr">{c.schoolYear}</bdi>
       </p>
     </Card>
   );
@@ -99,7 +103,7 @@ function JoinWithCode() {
       </form>
       {join.error && <Alert>{errorMessage(t, join.error)}</Alert>}
       {join.data && (
-        <Alert tone="success">{t('classes.joined', { name: join.data.class.name })}</Alert>
+        <Alert tone="success">{t('classes.joined', { name: isolate(join.data.class.name) })}</Alert>
       )}
     </Card>
   );

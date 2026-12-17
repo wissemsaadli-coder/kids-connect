@@ -8,6 +8,7 @@ import { useLabels } from '../../api/useClassNames';
 import { Alert, Badge, Button, Card, PageLoader } from '../../components/ui';
 import { WelcomeCards } from '../../components/WelcomeCards';
 import { errorMessage } from '../../lib/errors';
+import { isolate } from '../../lib/bidi';
 
 export default function ChildDetail() {
   const { id } = useParams<{ id: string }>();
@@ -79,7 +80,7 @@ export default function ChildDetail() {
         </h2>
         {classes.length === 0 && (
           <Card className="text-slate-600">
-            {t('children.no_classes', { username: child.username })}
+            {t('children.no_classes', { username: isolate(child.username ?? '') })}
           </Card>
         )}
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -144,7 +145,9 @@ export default function ChildDetail() {
           </p>
           <p className="text-slate-600">
             {other.length
-              ? t('children.also_linked', { names: other.map((p) => p.firstName).join(', ') })
+              ? t('children.also_linked', {
+                  names: isolate(other.map((p) => p.firstName).join(', ')),
+                })
               : t('children.only_you')}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -159,7 +162,7 @@ export default function ChildDetail() {
         {confirmUnlink ? (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-rose-50 p-3">
             <p className="w-full text-rose-800">
-              {t('children.unlink_confirm', { name: child.firstName })}
+              {t('children.unlink_confirm', { name: isolate(child.firstName) })}
             </p>
             <Button variant="danger" loading={unlink.isPending} onClick={() => unlink.mutate()}>
               {t('children.unlink')}

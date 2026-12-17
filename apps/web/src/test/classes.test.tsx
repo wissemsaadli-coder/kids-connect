@@ -217,7 +217,7 @@ describe('students', () => {
     expect(join).toBeDisabled();
     await userEvent.type(input, 'abc-234');
     await userEvent.click(join);
-    expect(await screen.findByText(/you joined 4th grade a/i)).toBeInTheDocument();
+    expect(await screen.findByText(/you joined \W?4th grade a/i)).toBeInTheDocument();
     const call = fetch.mock.calls.find(([u]) => String(u).endsWith('/classes/join'));
     expect(bodyOf(call?.[1])).toEqual({ code: 'ABC-234' });
   });
