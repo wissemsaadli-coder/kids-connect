@@ -468,36 +468,36 @@ async function loadAttempt(req: Request, a: Assignment, sid: string, student?: s
 
 /** Keeps only answers to real questions, of the right type, with this attempt's own files. */
 async function cleanAnswers(a: Assignment, s: Submission, answers: Record<string, Answer>) {
-  const questions = new Map(a.questions.map((q) => [q.id, q]));
-  const out: Record<string, Answer> = {};
+  const out = new Map<string, Answer>();
   const mediaIds: string[] = [];
-  for (const [qid, ans] of Object.entries(answers)) {
-    const q = questions.get(qid);
-    if (!q || q.type !== ans.type) continue;
-    const keep = <T extends string>(rec: Record<string, T>, keys: string[], values: string[]) =>
-      Object.fromEntries(
-        Object.entries(rec).filter(([k, v]) => keys.includes(k) && values.includes(v)),
-      ) as Record<string, T>;
+  // Walk the assignment's own questions, so only their ids become keys.
+  const pick = (rec: Record<string, string>, keys: string[], values: string[]) =>
+    new Map(
+      keys
+        .filter((k) => Object.hasOwn(rec, k) && values.includes(String(rec[k])))
+        .map((k) => [k, String(rec[k])]),
+    );
+  for (const q of a.questions) {
+    const ans = Object.hasOwn(answers, q.id) ? answers[q.id] : undefined;
+    if (!ans || q.type !== ans.type) continue;
     if (ans.type === 'matching' && q.type === 'matching') {
       const ids = q.pairs.map((p) => p.id);
-      out[qid] = { type: 'matching', pairs: keep(ans.pairs, ids, ids) };
+      out.set(q.id, { type: 'matching', pairs: Object.fromEntries(pick(ans.pairs, ids, ids)) });
     } else if (ans.type === 'classification' && q.type === 'classification') {
-      out[qid] = {
-        type: 'classification',
-        groups: keep(
-          ans.groups,
-          q.items.map((i) => i.id),
-          q.categories.map((c) => c.id),
-        ),
-      };
+      const groups = pick(
+        ans.groups,
+        q.items.map((i) => i.id),
+        q.categories.map((c) => c.id),
+      );
+      out.set(q.id, { type: 'classification', groups: Object.fromEntries(groups) });
     } else if (ans.type === 'label' && q.type === 'label') {
       const ids = q.spots.map((p) => p.id);
-      out[qid] = { type: 'label', labels: keep(ans.labels, ids, ids) };
+      out.set(q.id, { type: 'label', labels: Object.fromEntries(pick(ans.labels, ids, ids)) });
     } else if (ans.type === 'drawing' || ans.type === 'audio' || ans.type === 'file') {
       mediaIds.push(ans.media);
-      out[qid] = { type: ans.type, media: String(ans.media) };
+      out.set(q.id, { type: ans.type, media: String(ans.media) });
     } else {
-      out[qid] = ans;
+      out.set(q.id, ans);
     }
   }
   if (mediaIds.length) {
@@ -506,13 +506,13 @@ async function cleanAnswers(a: Assignment, s: Submission, answers: Record<string
       submission: s._id,
     }).lean<AssignmentMedia[]>();
     const kinds = new Map(media.map((m) => [String(m._id), m.kind]));
-    for (const [qid, ans] of Object.entries(out)) {
+    for (const [qid, ans] of [...out]) {
       if (ans.type !== 'drawing' && ans.type !== 'audio' && ans.type !== 'file') continue;
       const kind = kinds.get(ans.media);
-      if (!kind || !(ANSWER_MEDIA_KINDS[ans.type] as string[]).includes(kind)) delete out[qid];
+      if (!kind || !(ANSWER_MEDIA_KINDS[ans.type] as string[]).includes(kind)) out.delete(qid);
     }
   }
-  return out;
+  return Object.fromEntries(out) as Record<string, Answer>;
 }
 
 async function openAttempt(req: Request) {

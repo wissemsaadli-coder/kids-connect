@@ -417,9 +417,11 @@ export function normalizeAnswer(s: string, caseSensitive = false) {
     .replace(/[\u064B-\u0652\u0670\u0640]/g, '') // tashkeel and tatweel
     .replace(/[أإآ]/g, 'ا')
     .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!?؟,،;:]+$/u, '')
     .trim();
+  // A loop rather than /[…]+$/, which is slow on long runs of punctuation (ReDoS).
+  let end = t.length;
+  while (end > 0 && '.!?؟,،;:'.includes(t[end - 1]!)) end--;
+  t = t.slice(0, end).trim();
   if (!caseSensitive) t = t.toLocaleLowerCase('fr');
   return t;
 }
