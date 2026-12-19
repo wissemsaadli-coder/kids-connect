@@ -3,13 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client';
-import type { ChildDetail as Detail, StudentCredentials } from '../../api/types';
+import type { AssignmentSummary, ChildDetail as Detail, StudentCredentials } from '../../api/types';
 import { useLabels } from '../../api/useClassNames';
 import { Alert, Badge, Button, Card, PageLoader } from '../../components/ui';
 import { WelcomeCards } from '../../components/WelcomeCards';
 import { errorMessage } from '../../lib/errors';
 import { isolate } from '../../lib/bidi';
 import { CourseCard } from '../courses/parts';
+import { AssignmentCard } from '../assignments/Assignments';
 
 export default function ChildDetail() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +23,10 @@ export default function ChildDetail() {
   const q = useQuery({
     queryKey: ['children', id],
     queryFn: () => api<Detail>(`/children/${id}`),
+  });
+  const work = useQuery({
+    queryKey: ['assignments', 'child', id],
+    queryFn: () => api<{ items: AssignmentSummary[] }>('/assignments', { query: { child: id } }),
   });
   const reset = useMutation({
     mutationFn: () =>
@@ -114,6 +119,23 @@ export default function ChildDetail() {
             {courses.map((c) => (
               <li key={c.id}>
                 <CourseCard c={c} to={`/app/courses/${c.id}?child=${child.id}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="ch-asg" className="flex flex-col gap-3">
+        <h2 id="ch-asg" className="text-xl font-black">
+          {t('asg.title')}
+        </h2>
+        {(work.data?.items.length ?? 0) === 0 ? (
+          <Card className="text-slate-600">{t('children.no_assignments')}</Card>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {work.data!.items.map((a) => (
+              <li key={a.id}>
+                <AssignmentCard a={a} to={`/app/assignments/${a.id}?child=${child.id}`} />
               </li>
             ))}
           </ul>

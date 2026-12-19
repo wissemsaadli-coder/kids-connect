@@ -4,6 +4,7 @@ import { verifyUrlToken } from '../../lib/crypto.js';
 import { notFound } from '../../lib/errors.js';
 import { getStorage } from '../../lib/storage.js';
 import { validate } from '../../middleware/validate.js';
+import { AssignmentMediaModel, type AssignmentMedia } from '../../models/assignment.model.js';
 import { CourseMediaModel, type CourseMedia } from '../../models/course.model.js';
 
 /**
@@ -23,8 +24,12 @@ const tokenParams = z.object({
 mediaRouter.get('/:token', validate({ params: tokenParams }), async (req, res) => {
   const { token } = req.valid.params as { token: string };
   const id = verifyUrlToken(token);
-  if (!id || !/^[0-9a-f]{24}$/.test(id)) throw notFound('File');
-  const media = await CourseMediaModel.findOne({ _id: { $eq: id } }).lean<CourseMedia>();
+  // Assignment files are signed as "a" + id; lesson files as the bare id.
+  const m = id ? /^(a?)([0-9a-f]{24})$/.exec(id) : null;
+  if (!m) throw notFound('File');
+  const media = m[1]
+    ? await AssignmentMediaModel.findOne({ _id: { $eq: m[2] } }).lean<AssignmentMedia>()
+    : await CourseMediaModel.findOne({ _id: { $eq: m[2] } }).lean<CourseMedia>();
   if (!media) throw notFound('File');
   const data = await getStorage().get(media.storageKey);
   const total = data.length;
@@ -36,7 +41,7 @@ mediaRouter.get('/:token', validate({ params: tokenParams }), async (req, res) =
     'X-Content-Type-Options': 'nosniff',
     'Content-Disposition':
       media.kind === 'file'
-        ? `attachment; filename="lesson.pdf"; filename*=UTF-8''${encodeURIComponent(media.originalName ?? 'lesson.pdf')}`
+        ? `attachment; filename="document.pdf"; filename*=UTF-8''${encodeURIComponent(media.originalName ?? 'document.pdf')}`
         : 'inline',
   });
   // Byte ranges let videos start playing and seek without downloading everything.

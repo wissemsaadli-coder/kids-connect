@@ -29,6 +29,10 @@ const Courses = lazy(() => import('./pages/courses/Courses'));
 const CourseDetail = lazy(() => import('./pages/courses/CourseDetail'));
 const LessonView = lazy(() => import('./pages/courses/LessonView'));
 const LessonEditor = lazy(() => import('./pages/courses/LessonEditor'));
+const Assignments = lazy(() => import('./pages/assignments/Assignments'));
+const AssignmentDetail = lazy(() => import('./pages/assignments/AssignmentDetail'));
+const QuestionEditor = lazy(() => import('./pages/assignments/QuestionEditor'));
+const Attempt = lazy(() => import('./pages/assignments/Attempt'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -85,8 +89,15 @@ export const routes = [
             element: <RequireAuth roles={['teacher', 'admin']} />,
             children: [
               { path: 'courses/:id/lessons/:lessonId/edit', element: s(<LessonEditor />) },
+              { path: 'assignments/:id/questions', element: s(<QuestionEditor />) },
             ],
           },
+          {
+            element: <RequireAuth roles={['teacher', 'director', 'admin', 'student']} />,
+            children: [{ path: 'assignments', element: s(<Assignments />) }],
+          },
+          { path: 'assignments/:id', element: s(<AssignmentDetail />) },
+          { path: 'assignments/:id/attempts/:sid', element: s(<Attempt />) },
           {
             element: <RequireAuth roles={['parent']} />,
             children: [

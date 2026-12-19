@@ -151,7 +151,14 @@ export default function Dashboard() {
               to="/app/courses"
               cta={t('dash.open')}
             />
-            <Tile icon="📝" title={t('dash.teacher_assignments')} color="bg-rose-100" />
+            <LinkTile
+              icon="📝"
+              title={t('dash.teacher_assignments')}
+              color="bg-rose-100"
+              text={t('dash.teacher_assignments_text')}
+              to="/app/assignments"
+              cta={t('dash.open')}
+            />
           </>
         )}
         {user.role === 'parent' && (
@@ -185,7 +192,14 @@ export default function Dashboard() {
               to="/app/courses"
               cta={t('dash.open')}
             />
-            <Tile icon="✏️" title={t('dash.student_tasks')} color="bg-sun-300" />
+            <LinkTile
+              icon="✏️"
+              title={t('dash.student_tasks')}
+              color="bg-sun-300"
+              text={t('dash.student_tasks_text')}
+              to="/app/assignments"
+              cta={t('dash.open')}
+            />
           </>
         )}
       </div>
