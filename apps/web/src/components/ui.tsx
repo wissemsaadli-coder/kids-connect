@@ -23,7 +23,7 @@ const variants: Record<Variant, string> = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   loading?: boolean;
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 export function Button({
@@ -42,7 +42,11 @@ export function Button({
       aria-busy={loading || undefined}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition disabled:cursor-not-allowed disabled:opacity-60',
-        size === 'lg' ? 'min-h-14 px-6 text-lg' : 'min-h-11 px-4 text-base',
+        size === 'lg'
+          ? 'min-h-14 px-6 text-lg'
+          : size === 'sm'
+            ? 'min-h-10 px-3 text-sm'
+            : 'min-h-11 px-4 text-base',
         variants[variant],
         className,
       )}

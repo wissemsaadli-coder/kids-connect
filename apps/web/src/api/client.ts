@@ -116,3 +116,8 @@ export async function apiBlob(path: string, retried = false): Promise<Blob> {
   if (!res.ok) return parse<never>(res);
   return res.blob();
 }
+
+/** File URLs from the API start with /api/v1; point them at the configured API address. */
+export function mediaSrc(url: string): string {
+  return url.startsWith('/api/v1/') ? `${BASE}${url.slice('/api/v1'.length)}` : url;
+}

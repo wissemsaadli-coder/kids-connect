@@ -25,6 +25,10 @@ const ClassDetail = lazy(() => import('./pages/classes/ClassDetail'));
 const Discover = lazy(() => import('./pages/classes/Discover'));
 const Children = lazy(() => import('./pages/children/Children'));
 const ChildDetail = lazy(() => import('./pages/children/ChildDetail'));
+const Courses = lazy(() => import('./pages/courses/Courses'));
+const CourseDetail = lazy(() => import('./pages/courses/CourseDetail'));
+const LessonView = lazy(() => import('./pages/courses/LessonView'));
+const LessonEditor = lazy(() => import('./pages/courses/LessonEditor'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -70,6 +74,18 @@ export const routes = [
           {
             element: <RequireAuth roles={['student']} />,
             children: [{ path: 'discover', element: s(<Discover />) }],
+          },
+          {
+            element: <RequireAuth roles={['teacher', 'director', 'admin', 'student']} />,
+            children: [{ path: 'courses', element: s(<Courses />) }],
+          },
+          { path: 'courses/:id', element: s(<CourseDetail />) },
+          { path: 'courses/:id/lessons/:lessonId', element: s(<LessonView />) },
+          {
+            element: <RequireAuth roles={['teacher', 'admin']} />,
+            children: [
+              { path: 'courses/:id/lessons/:lessonId/edit', element: s(<LessonEditor />) },
+            ],
           },
           {
             element: <RequireAuth roles={['parent']} />,

@@ -20,6 +20,7 @@ import {
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
+import { coursesForStudent } from '../../services/courses.service.js';
 import { getSettings } from '../../services/settings.service.js';
 import {
   createStudentAccount,
@@ -143,11 +144,12 @@ childrenRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
   const { id } = req.valid.params as { id: string };
   const child = await linkedChild(req.user!.id, id);
   const classIds = await ClassMemberModel.find({ student: child._id }).distinct('class');
-  const [classes, parents, parentKey, absences] = await Promise.all([
+  const [classes, parents, parentKey, absences, courses] = await Promise.all([
     ClassModel.find({ _id: { $in: classIds }, archived: false }).lean<Class[]>(),
     linkedParents(id),
     readParentKey(id),
     AttendanceModel.find({ 'records.student': child._id }).sort({ date: -1 }).limit(60).lean(),
+    coursesForStudent(id),
   ]);
   const teachers = await UserModel.find({ _id: { $in: classes.map((c) => c.teacher) } })
     .select('firstName lastName')
@@ -181,6 +183,7 @@ childrenRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
           })),
       )
       .slice(0, 30),
+    courses,
   });
 });
 

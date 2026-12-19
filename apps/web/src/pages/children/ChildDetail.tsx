@@ -9,6 +9,7 @@ import { Alert, Badge, Button, Card, PageLoader } from '../../components/ui';
 import { WelcomeCards } from '../../components/WelcomeCards';
 import { errorMessage } from '../../lib/errors';
 import { isolate } from '../../lib/bidi';
+import { CourseCard } from '../courses/parts';
 
 export default function ChildDetail() {
   const { id } = useParams<{ id: string }>();
@@ -53,7 +54,7 @@ export default function ChildDetail() {
   if (card) return <WelcomeCards cards={[card]} onClose={() => setCard(null)} />;
   if (q.isLoading) return <PageLoader />;
   if (q.error || !q.data) return <Alert>{errorMessage(t, q.error)}</Alert>;
-  const { child, classes, parents, parentKey, attendance } = q.data;
+  const { child, classes, parents, parentKey, attendance, courses } = q.data;
   const other = parents.filter((p) => !p.isMe);
   const locale = i18n.language === 'ar' ? 'ar-TN' : i18n.language;
 
@@ -100,6 +101,23 @@ export default function ChildDetail() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="ch-courses" className="flex flex-col gap-3">
+        <h2 id="ch-courses" className="text-xl font-black">
+          {t('courses.title')}
+        </h2>
+        {courses.length === 0 ? (
+          <Card className="text-slate-600">{t('children.no_courses')}</Card>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {courses.map((c) => (
+              <li key={c.id}>
+                <CourseCard c={c} to={`/app/courses/${c.id}?child=${child.id}`} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="ch-att" className="flex flex-col gap-3">
