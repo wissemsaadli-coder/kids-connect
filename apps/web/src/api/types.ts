@@ -1,6 +1,13 @@
 import type {
+  Answer,
   ApplicationStatus,
+  AssignmentKind,
+  AssignmentMediaKind,
   Grade,
+  Question,
+  QuestionScore,
+  ShowAnswers,
+  StudentQuestion,
   LocalizedText,
   Role,
   TeacherDocumentType,
@@ -197,4 +204,150 @@ export interface LessonView {
   next?: { id: string; title: string };
   position: number;
   total: number;
+}
+
+// ---- Assignments ----------------------------------------------------------------------------
+
+export interface AssignmentMediaInfo {
+  id: string;
+  kind: AssignmentMediaKind;
+  mimeType: string;
+  size: number;
+  name?: string;
+  url: string;
+}
+
+export interface AssignmentSummary {
+  id: string;
+  title: string;
+  kind: AssignmentKind;
+  subject: string;
+  grade: Grade;
+  courseId?: string;
+  classIds: string[];
+  studentIds: string[];
+  status: 'draft' | 'published';
+  live: boolean;
+  publishAt?: string;
+  dueAt?: string;
+  timeLimit?: number;
+  attempts: number;
+  maxScore: number;
+  questionCount: number;
+  totalPoints: number;
+  updatedAt: string;
+  teacher?: { firstName: string; lastName: string };
+  /** Teacher lists. */
+  submitted?: number;
+  toGrade?: number;
+  /** Student lists. */
+  mine?: {
+    attemptsUsed: number;
+    inProgress?: string;
+    submitted: boolean;
+    awaitingResult: boolean;
+    score?: number;
+  };
+}
+
+interface AssignmentSettings extends AssignmentSummary {
+  instructions?: string;
+  showAnswers: ShowAnswers;
+  lateAllowed: boolean;
+  autoRelease: boolean;
+  shuffleQuestions: boolean;
+}
+
+export interface AssignmentTeacherDetail extends AssignmentSettings {
+  access: 'owner' | 'school';
+  questions: Question[];
+  media: Record<string, AssignmentMediaInfo>;
+  classes: { id: string; name: string; archived: boolean }[];
+  students: { id: string; firstName: string; lastName: string }[];
+  locked: boolean;
+  submissionCount: number;
+}
+
+export interface AttemptSummary {
+  id: string;
+  attempt: number;
+  status: 'in_progress' | 'submitted';
+  startedAt: string;
+  submittedAt?: string;
+  late: boolean;
+  autoSubmitted: boolean;
+  published: boolean;
+  score?: number;
+  pending?: number;
+}
+
+export interface AssignmentStudentDetail extends AssignmentSettings {
+  access: 'student' | 'parent';
+  attemptsList: AttemptSummary[];
+  inProgress?: string;
+  canStart: boolean;
+  score?: number;
+}
+
+export type AssignmentDetail = AssignmentTeacherDetail | AssignmentStudentDetail;
+
+export type PlayerQuestion = StudentQuestion & {
+  id: string;
+  prompt: string;
+  points: number;
+  media?: string;
+  solution?: Question;
+  score?: number | null;
+};
+
+export interface StudentAttempt {
+  id: string;
+  attempt: number;
+  status: 'in_progress' | 'submitted';
+  startedAt: string;
+  endsAt?: string;
+  submittedAt?: string;
+  late: boolean;
+  autoSubmitted: boolean;
+  answers: Record<string, Answer>;
+  questions: PlayerQuestion[];
+  media: Record<string, AssignmentMediaInfo>;
+  result?: {
+    score: number;
+    maxScore: number;
+    points: number;
+    maxPoints: number;
+    pending: number;
+    feedback?: string;
+  };
+  answersShown: boolean;
+}
+
+export interface TeacherAttempt {
+  id: string;
+  attempt: number;
+  status: 'in_progress' | 'submitted';
+  student?: { id: string; firstName: string; lastName: string };
+  startedAt: string;
+  submittedAt?: string;
+  late: boolean;
+  autoSubmitted: boolean;
+  answers: Record<string, Answer>;
+  scores: Record<string, QuestionScore>;
+  questions: Question[];
+  media: Record<string, AssignmentMediaInfo>;
+  points?: number;
+  maxPoints?: number;
+  score?: number;
+  maxScore: number;
+  pending?: number;
+  feedback?: string;
+  gradedAt?: string;
+  publishedAt?: string;
+}
+
+export interface SubmissionRow {
+  student: { id: string; firstName: string; lastName: string };
+  attempts: AttemptSummary[];
+  best?: AttemptSummary;
 }

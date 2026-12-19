@@ -27,6 +27,8 @@ export const PERMISSIONS = [
   'courses:read:own-school',
   'courses:learn',
   'assignments:manage:own',
+  'assignments:manage:any',
+  'assignments:read:own-school',
   'assignments:submit',
   'homes:manage:own',
   'homes:post',
@@ -50,6 +52,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'teachers:review:any',
     'classes:manage:any',
     'courses:manage:any',
+    'assignments:manage:any',
     'students:create',
   ],
   director: [
@@ -59,6 +62,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'teachers:read:own-school',
     'classes:read:own-school',
     'courses:read:own-school',
+    'assignments:read:own-school',
   ],
   teacher: [
     ...COMMON,

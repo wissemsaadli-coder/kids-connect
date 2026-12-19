@@ -34,6 +34,10 @@ Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on
 | XSS through lesson content                        | Lesson text is stored and shown as plain text, never as HTML; links must be `https://`; videos only as a YouTube id played from `youtube-nocookie.com` in a sandboxed frame; unknown block fields are dropped             | `courses.test.ts`, web tests         |
 | Malicious lesson files                            | Type read from the bytes (JPEG, PNG, WebP, MP4, WebM, PDF only), size limits per type, random storage keys, served with `nosniff`, a sandbox CSP and PDFs as downloads                                                    | `courses.test.ts`                    |
 | Lesson files reachable by anyone                  | Files have no public address: the API gives viewers a signed link (HMAC, valid about 2 hours, one file) so pictures and videos load without putting the session token in a URL                                            | `courses.test.ts`                    |
+| Students seeing right answers early               | The student view of a question is built on the server without answers (shuffled the same way for each attempt); right answers are sent only after submit, when the teacher's setting allows                               | `assignments.test.ts`                |
+| Cheating on time limits and due dates             | Deadlines are kept on the server; late saves are refused and expired attempts are submitted with the answers already saved; one attempt at a time (unique index)                                                          | `assignments.test.ts`                |
+| Tampered answers                                  | Answers are validated per question type; unknown questions, wrong types and files that are not this attempt's own uploads are dropped; operators are refused                                                              | `assignments.test.ts`                |
+| Reading other students' work                      | Attempts are reachable only by their student, linked parents (submitted only), the owning teacher and the school's director; everything else answers 404                                                                  | `assignments.test.ts`                |
 | Pending teachers reaching the platform            | Pending accounts can only use their application and profile routes                                                                                                                                                        | `onboarding.test.ts`, `auth.test.ts` |
 
 ## Accepted risks (to revisit)
@@ -62,7 +66,7 @@ Single findings reviewed as safe are accepted per rule and file, never for the w
 
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, e-mail verification,
 password resets, document uploads, views and deletions, application submissions, teacher approvals,
-rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, school and director changes, user status changes and settings changes are written to
+rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading and result publishing, school and director changes, user status changes and settings changes are written to
 `auditlogs` with actor, target, IP and request id. Admins read it at `GET /api/v1/admin/audit`.
 
 ## Planned (later phases)

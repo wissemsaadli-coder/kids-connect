@@ -30,6 +30,12 @@ const NAV: NavItem[] = [
     icon: '📚',
     roles: ['teacher', 'director', 'admin', 'student'],
   },
+  {
+    to: '/app/assignments',
+    label: 'nav.assignments',
+    icon: '🧩',
+    roles: ['teacher', 'director', 'admin', 'student'],
+  },
   { to: '/app/discover', label: 'nav.discover', icon: '🔎', roles: ['student'] },
   { to: '/app/children', label: 'nav.children', icon: '👧', roles: ['parent'] },
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },

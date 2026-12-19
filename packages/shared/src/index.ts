@@ -11,3 +11,4 @@ export * from './schemas/common.js';
 export * from './schemas/teacherApplication.js';
 export * from './schemas/classes.js';
 export * from './schemas/courses.js';
+export * from './schemas/assignments.js';

@@ -47,7 +47,15 @@ export type AuditAction =
   | 'course.updated'
   | 'course.published'
   | 'course.deleted'
-  | 'course.media_uploaded';
+  | 'course.media_uploaded'
+  | 'assignment.created'
+  | 'assignment.updated'
+  | 'assignment.published'
+  | 'assignment.deleted'
+  | 'assignment.media_uploaded'
+  | 'assignment.submitted'
+  | 'assignment.graded'
+  | 'assignment.results_published';
 
 interface AuditInput {
   action: AuditAction;

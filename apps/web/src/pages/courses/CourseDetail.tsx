@@ -84,7 +84,7 @@ function IconButton({
 }
 
 /** Local time for a datetime-local input. */
-function toLocalInput(iso?: string) {
+export function toLocalInput(iso?: string) {
   const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 3_600_000);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
