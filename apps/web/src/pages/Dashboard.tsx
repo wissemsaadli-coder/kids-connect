@@ -171,7 +171,14 @@ export default function Dashboard() {
               to="/app/children"
               cta={t('dash.open')}
             />
-            <Tile icon="📊" title={t('dash.parent_grades')} color="bg-emerald-100" />
+            <LinkTile
+              icon="📊"
+              title={t('dash.parent_grades')}
+              color="bg-emerald-100"
+              text={t('dash.parent_grades_text')}
+              to="/app/children"
+              cta={t('dash.open')}
+            />
           </>
         )}
         {user.role === 'student' && (

@@ -19,7 +19,8 @@
     "discover": "Find a class",
     "children": "My children",
     "courses": "Courses",
-    "assignments": "Assignments"
+    "assignments": "Assignments",
+    "gradebook": "Gradebook"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -92,7 +93,8 @@
     "teacher_courses_text": "Build lessons with text, pictures, videos and PDFs, then publish them to your classes.",
     "student_courses_text": "Open your lessons and see how far you have come.",
     "teacher_assignments_text": "Create exercises, homework, quizzes and exams, then grade them.",
-    "student_tasks_text": "See what to do and your marks."
+    "student_tasks_text": "See what to do and your marks.",
+    "parent_grades_text": "See your children's marks and averages."
   },
   "admin": {
     "schools_title": "Schools",
@@ -735,6 +737,28 @@
       "audio": "Record their voice",
       "file": "Photo of paper work",
       "dictation": "Listen and write"
-    }
+    },
+    "danger": "Delete this assignment"
+  },
+  "gb": {
+    "title": "Gradebook",
+    "my_marks": "My marks",
+    "marks": "Marks",
+    "class": "Class",
+    "scale": "Averages out of",
+    "student": "Student",
+    "average": "Average",
+    "class_average": "Class average",
+    "export_excel": "Excel",
+    "print": "Print or PDF",
+    "file_name": "Gradebook",
+    "legend": "— not submitted · grey italic: not published yet · *: late. Each assignment counts the same in averages; the best graded attempt counts.",
+    "no_classes": "No classes yet.",
+    "no_assignments": "No published assignments in this class yet.",
+    "no_marks": "No marks yet.",
+    "not_submitted": "Not submitted",
+    "voice_comment": "Voice comment",
+    "remove_voice": "Remove the voice comment",
+    "course_no_assignments": "No assignments linked to this course yet. They count in its progress."
   }
 }

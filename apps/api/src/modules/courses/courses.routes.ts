@@ -33,7 +33,9 @@ import {
   type CourseMedia,
   type Lesson,
 } from '../../models/course.model.js';
+import { AssignmentModel, type Assignment } from '../../models/assignment.model.js';
 import { ParentLinkModel } from '../../models/parentLink.model.js';
+import { assignmentSummary, assignmentsForStudent } from '../../services/assignments.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   assertOwnClasses,
@@ -80,7 +82,6 @@ async function courseDetail(course: Course, access: CourseAccess, studentId?: st
         ).map((p) => String(p.lesson)),
       )
     : undefined;
-  const ids = lessonIds(course);
   return {
     ...courseSummary(course),
     access,
@@ -99,7 +100,19 @@ async function courseDetail(course: Course, access: CourseAccess, studentId?: st
           done: done ? done.has(l) : undefined,
         })),
     })),
-    progress: done ? { done: ids.filter((l) => done.has(l)).length, total: ids.length } : undefined,
+    progress: studentId
+      ? (await progressFor(studentId, [course])).get(String(course._id))
+      : undefined,
+    assignments: studentId
+      ? (await assignmentsForStudent(studentId)).filter((a) => a.courseId === String(course._id))
+      : access === 'owner' || access === 'school'
+        ? (
+            await AssignmentModel.find({ course: course._id })
+              .sort({ createdAt: 1 })
+              .limit(100)
+              .lean<Assignment[]>()
+          ).map(assignmentSummary)
+        : [],
   };
 }
 

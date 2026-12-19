@@ -38,6 +38,9 @@ Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on
 | Cheating on time limits and due dates             | Deadlines are kept on the server; late saves are refused and expired attempts are submitted with the answers already saved; one attempt at a time (unique index)                                                          | `assignments.test.ts`                |
 | Tampered answers                                  | Answers are validated per question type; unknown questions, wrong types and files that are not this attempt's own uploads are dropped; operators are refused                                                              | `assignments.test.ts`                |
 | Reading other students' work                      | Attempts are reachable only by their student, linked parents (submitted only), the owning teacher and the school's director; everything else answers 404                                                                  | `assignments.test.ts`                |
+| Reading other students' marks                     | The class gradebook is open only to the class's teacher, the school's director and admins; a student sees only their own marks and a parent only a linked child's; marks reach families only once results are published   | `gradebook.test.ts`                  |
+| Spreadsheet formula injection                     | The Excel export writes every cell as plain text or a number and never writes formulas, so a name such as `=HYPERLINK(...)` stays text                                                                                    | `gradebook.test.tsx`                 |
+| Voice comments                                    | Only the owning teacher can record or remove one, audio types only; a replaced recording is deleted and its old link stops working; families hear it only after results are published                                     | `gradebook.test.ts`                  |
 | Pending teachers reaching the platform            | Pending accounts can only use their application and profile routes                                                                                                                                                        | `onboarding.test.ts`, `auth.test.ts` |
 
 ## Accepted risks (to revisit)
@@ -66,7 +69,7 @@ Single findings reviewed as safe are accepted per rule and file, never for the w
 
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, e-mail verification,
 password resets, document uploads, views and deletions, application submissions, teacher approvals,
-rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading and result publishing, school and director changes, user status changes and settings changes are written to
+rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading, voice comments and result publishing, school and director changes, user status changes and settings changes are written to
 `auditlogs` with actor, target, IP and request id. Admins read it at `GET /api/v1/admin/audit`.
 
 ## Planned (later phases)

@@ -62,6 +62,7 @@ const course = {
   updatedAt: '2026-12-17T10:00:00Z',
   access: 'owner',
   classes: [{ id: 'c1', name: '4A', archived: false }],
+  assignments: [],
   chapters: [
     { id: 'ch1', title: 'Halves', lessons: [{ id: 'l1', title: 'One half', blockCount: 0 }] },
   ],

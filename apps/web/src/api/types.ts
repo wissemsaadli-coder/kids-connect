@@ -174,6 +174,7 @@ export interface CourseDetail extends CourseSummary {
     title: string;
     lessons: { id: string; title: string; blockCount: number; done?: boolean }[];
   }[];
+  assignments: AssignmentSummary[];
 }
 
 export interface MediaInfo {
@@ -319,6 +320,7 @@ export interface StudentAttempt {
     maxPoints: number;
     pending: number;
     feedback?: string;
+    feedbackAudio?: AssignmentMediaInfo;
   };
   answersShown: boolean;
 }
@@ -342,6 +344,7 @@ export interface TeacherAttempt {
   maxScore: number;
   pending?: number;
   feedback?: string;
+  feedbackAudio?: AssignmentMediaInfo;
   gradedAt?: string;
   publishedAt?: string;
 }
@@ -350,4 +353,50 @@ export interface SubmissionRow {
   student: { id: string; firstName: string; lastName: string };
   attempts: AttemptSummary[];
   best?: AttemptSummary;
+}
+
+// ---- Gradebook -------------------------------------------------------------------------------
+
+export interface GradeCell {
+  score: number;
+  max: number;
+  published: boolean;
+  late: boolean;
+}
+
+export interface GradebookColumn {
+  id: string;
+  title: string;
+  kind: AssignmentKind;
+  subject: string;
+  maxScore: number;
+  dueAt?: string;
+  live: boolean;
+  average?: number;
+  graded?: number;
+}
+
+export interface ClassGradebook {
+  class: { id: string; name: string; grade: Grade };
+  scale: number;
+  assignments: GradebookColumn[];
+  rows: {
+    student: { id: string; firstName: string; lastName: string };
+    cells: Record<string, GradeCell | null>;
+    average?: number;
+    bySubject: Record<string, number>;
+  }[];
+  subjects: string[];
+  classAverage?: number;
+}
+
+export interface StudentGradebook {
+  scale: number;
+  items: (GradebookColumn & {
+    teacher?: { firstName: string; lastName: string };
+    submitted: boolean;
+    cell: GradeCell | null;
+  })[];
+  average?: number;
+  bySubject: Record<string, number>;
 }

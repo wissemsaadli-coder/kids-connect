@@ -11,6 +11,7 @@ import { errorMessage } from '../../lib/errors';
 import { isolate } from '../../lib/bidi';
 import { CourseCard } from '../courses/parts';
 import { AssignmentCard } from '../assignments/Assignments';
+import { StudentBook } from '../gradebook/Gradebook';
 
 export default function ChildDetail() {
   const { id } = useParams<{ id: string }>();
@@ -140,6 +141,13 @@ export default function ChildDetail() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="ch-marks" className="flex flex-col gap-3">
+        <h2 id="ch-marks" className="text-xl font-black">
+          📊 {t('gb.marks')}
+        </h2>
+        <StudentBook child={child.id} />
       </section>
 
       <section aria-labelledby="ch-att" className="flex flex-col gap-3">

@@ -280,6 +280,16 @@ export async function answerMedia(s: Submission) {
   return Object.fromEntries(media.map((m) => [String(m._id), publicAssignmentMedia(m)]));
 }
 
+/** The teacher's recorded comment, signed for playing. */
+export async function feedbackAudioOf(s: Submission) {
+  if (!s.feedbackAudio) return undefined;
+  const m = await AssignmentMediaModel.findOne({
+    _id: s.feedbackAudio,
+    submission: s._id,
+  }).lean<AssignmentMedia>();
+  return m ? publicAssignmentMedia(m) : undefined;
+}
+
 /**
  * An attempt for its student (or a parent): questions without right answers
  * while it is open; after submit, scores once published and right answers
@@ -318,6 +328,7 @@ export async function studentAttemptView(a: Assignment, s: Submission, now = new
           maxPoints: s.maxPoints,
           pending: s.pending,
           feedback: s.feedback ?? undefined,
+          feedbackAudio: await feedbackAudioOf(s),
         }
       : undefined,
     answersShown: showAnswers,

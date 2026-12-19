@@ -55,6 +55,8 @@ export type AuditAction =
   | 'assignment.media_uploaded'
   | 'assignment.submitted'
   | 'assignment.graded'
+  | 'assignment.voice_comment_set'
+  | 'assignment.voice_comment_removed'
   | 'assignment.results_published';
 
 interface AuditInput {
