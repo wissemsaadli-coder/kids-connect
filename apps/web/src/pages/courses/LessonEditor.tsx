@@ -58,20 +58,20 @@ function toBody(d: Draft) {
   }
 }
 
+/** True for a full https:// address. Links are not previewed while typing. */
+function isHttps(url: string) {
+  try {
+    return new URL(url).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 /** What the reader will see, or nothing while the block is still incomplete. */
 function preview(d: Draft): BlockView | null {
   if (d.type === 'youtube') {
     const id = youtubeId(d.input);
     return id ? { type: 'youtube', videoId: id } : null;
-  }
-  if (d.type === 'link') {
-    try {
-      return new URL(d.url).protocol === 'https:'
-        ? { type: 'link', url: d.url, label: d.label }
-        : null;
-    } catch {
-      return null;
-    }
   }
   return null;
 }
@@ -170,7 +170,7 @@ function BlockFields({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }
             maxLength={120}
             onChange={(e) => onChange({ ...d, label: e.target.value })}
           />
-          {d.url && !preview(d) && (
+          {d.url && !isHttps(d.url) && (
             <p className="text-sm text-rose-700 sm:col-span-2">{t('courses.link_invalid')}</p>
           )}
         </div>
