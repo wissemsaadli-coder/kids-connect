@@ -431,7 +431,7 @@ function TeacherView({ a }: { a: Teacher }) {
 
       {owner && (
         <Card className="flex flex-wrap items-center justify-between gap-3 ring-rose-100">
-          <span className="font-bold text-rose-800">{t('courses.danger')}</span>
+          <span className="font-bold text-rose-800">{t('asg.danger')}</span>
           <ConfirmButton
             label={`🗑️ ${t('asg.delete')}`}
             question={t('asg.delete_confirm', { count: a.submissionCount })}

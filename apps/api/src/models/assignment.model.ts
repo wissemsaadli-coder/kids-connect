@@ -87,6 +87,8 @@ const submissionSchema = new Schema(
     /** Questions waiting for the teacher. */
     pending: { type: Number, default: 0 },
     feedback: { type: String, maxlength: 3000 },
+    /** A recorded comment from the teacher. */
+    feedbackAudio: { type: Schema.Types.ObjectId, ref: 'AssignmentMedia' },
     gradedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     gradedAt: Date,
     /** When the student (and parents) could see the result. */

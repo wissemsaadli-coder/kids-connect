@@ -17,6 +17,7 @@ import { cn } from '../../lib/cn';
 import { errorMessage } from '../../lib/errors';
 import { useDate } from './Assignments';
 import { AnswerInput, QuestionPrompt, Solution, parseNumber } from './questions';
+import { MediaView, Recorder } from './widgets';
 
 type Answers = Record<string, Answer>;
 
@@ -268,6 +269,12 @@ function Result({
           <p className="text-slate-600">
             {t('asg.points_of', { points: r.points, max: r.maxPoints })}
           </p>
+          {r.feedbackAudio && (
+            <div className="mt-2 w-full text-start">
+              <p className="mb-1 font-semibold">🎙️ {t('gb.voice_comment')}</p>
+              <MediaView media={r.feedbackAudio} />
+            </div>
+          )}
           {r.feedback && (
             <blockquote
               dir="auto"
@@ -456,6 +463,43 @@ function Grading({
               className="w-full rounded-2xl border-2 border-slate-200 p-3 outline-none focus:border-brand-500"
             />
           </label>
+          <div className="flex flex-col gap-2">
+            <p className="font-semibold text-slate-700">🎙️ {t('gb.voice_comment')}</p>
+            <Recorder
+              current={attempt.feedbackAudio}
+              upload={async (file, name) => {
+                const form = new FormData();
+                form.append('file', file, name);
+                const r = await api<{ attempt: TeacherAttempt }>(
+                  `/assignments/${assignmentId}/attempts/${attempt.id}/feedback-audio`,
+                  { method: 'POST', body: form },
+                );
+                return r.attempt.feedbackAudio!;
+              }}
+              onSaved={() =>
+                void qc.invalidateQueries({
+                  queryKey: ['assignments', assignmentId, 'attempt', attempt.id],
+                })
+              }
+            />
+            {attempt.feedbackAudio && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-fit"
+                onClick={async () => {
+                  await api(`/assignments/${assignmentId}/attempts/${attempt.id}/feedback-audio`, {
+                    method: 'DELETE',
+                  });
+                  void qc.invalidateQueries({
+                    queryKey: ['assignments', assignmentId, 'attempt', attempt.id],
+                  });
+                }}
+              >
+                🗑️ {t('gb.remove_voice')}
+              </Button>
+            )}
+          </div>
         </Card>
       )}
       {grade.error && <Alert>{errorMessage(t, grade.error)}</Alert>}
@@ -524,7 +568,7 @@ export default function Attempt() {
   if ('scores' in attempt)
     return (
       <Grading
-        key={attempt.id + (attempt.gradedAt ?? '')}
+        key={attempt.id}
         assignmentId={id}
         title={title}
         attempt={attempt}

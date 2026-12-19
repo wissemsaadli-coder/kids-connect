@@ -33,6 +33,7 @@ const Assignments = lazy(() => import('./pages/assignments/Assignments'));
 const AssignmentDetail = lazy(() => import('./pages/assignments/AssignmentDetail'));
 const QuestionEditor = lazy(() => import('./pages/assignments/QuestionEditor'));
 const Attempt = lazy(() => import('./pages/assignments/Attempt'));
+const Gradebook = lazy(() => import('./pages/gradebook/Gradebook'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -94,7 +95,10 @@ export const routes = [
           },
           {
             element: <RequireAuth roles={['teacher', 'director', 'admin', 'student']} />,
-            children: [{ path: 'assignments', element: s(<Assignments />) }],
+            children: [
+              { path: 'assignments', element: s(<Assignments />) },
+              { path: 'gradebook', element: s(<Gradebook />) },
+            ],
           },
           { path: 'assignments/:id', element: s(<AssignmentDetail />) },
           { path: 'assignments/:id/attempts/:sid', element: s(<Attempt />) },

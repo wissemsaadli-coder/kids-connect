@@ -16,6 +16,7 @@ import { childrenRouter } from './modules/children/children.routes.js';
 import { classesRouter } from './modules/classes/classes.routes.js';
 import { coursesRouter } from './modules/courses/courses.routes.js';
 import { assignmentsRouter } from './modules/assignments/assignments.routes.js';
+import { gradebookRouter } from './modules/gradebook/gradebook.routes.js';
 import { mediaRouter } from './modules/courses/media.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { referenceRouter } from './modules/reference/reference.routes.js';
@@ -103,6 +104,7 @@ export function createApp() {
   api.use('/children', childrenRouter);
   api.use('/courses', coursesRouter);
   api.use('/assignments', assignmentsRouter);
+  api.use('/gradebook', gradebookRouter);
   api.use('/media', mediaRouter);
   app.use('/api/v1', api);
 

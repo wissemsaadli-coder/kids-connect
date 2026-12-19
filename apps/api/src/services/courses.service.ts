@@ -19,6 +19,8 @@ import {
 } from '../models/course.model.js';
 import { ParentLinkModel } from '../models/parentLink.model.js';
 import { UserModel, type User } from '../models/user.model.js';
+import { AssignmentModel, SubmissionModel } from '../models/assignment.model.js';
+import { liveAssignmentFilter } from './assignments.service.js';
 import { audit } from './audit.service.js';
 
 /** How a caller reaches a course. Everyone else gets 404. */
@@ -100,13 +102,58 @@ export async function progressFor(studentId: string | Types.ObjectId, courses: C
     .select('course lesson')
     .lean();
   const doneSet = new Set(done.map((p) => `${String(p.course)}:${String(p.lesson)}`));
+  const work = await assignmentProgress(
+    studentId,
+    courses.map((c) => c._id),
+  );
   return new Map(
     courses.map((c) => {
       const ids = lessonIds(c);
       const n = ids.filter((l) => doneSet.has(`${String(c._id)}:${l}`)).length;
-      return [String(c._id), { done: n, total: ids.length }];
+      const w = work.get(String(c._id)) ?? { done: 0, total: 0 };
+      return [String(c._id), { done: n + w.done, total: ids.length + w.total }];
     }),
   );
+}
+
+/**
+ * Live assignments of each course meant for the student, and how many of
+ * them the student has submitted. They count in course progress like lessons.
+ */
+export async function assignmentProgress(
+  studentId: string | Types.ObjectId,
+  courseIds: Types.ObjectId[],
+) {
+  const out = new Map<string, { done: number; total: number }>();
+  if (!courseIds.length) return out;
+  const sid = new Types.ObjectId(String(studentId));
+  const classIds = await classesOf(sid);
+  const list = await AssignmentModel.find({
+    $and: [
+      liveAssignmentFilter(),
+      { course: { $in: courseIds } },
+      { $or: [{ classes: { $in: classIds } }, { students: sid }] },
+    ],
+  })
+    .select('course')
+    .lean<{ _id: Types.ObjectId; course: Types.ObjectId }[]>();
+  const submitted = new Set(
+    (
+      await SubmissionModel.find({
+        student: sid,
+        status: 'submitted',
+        assignment: { $in: list.map((a) => a._id) },
+      }).distinct('assignment')
+    ).map(String),
+  );
+  for (const a of list) {
+    const k = String(a.course);
+    const cur = out.get(k) ?? { done: 0, total: 0 };
+    cur.total++;
+    if (submitted.has(String(a._id))) cur.done++;
+    out.set(k, cur);
+  }
+  return out;
 }
 
 export async function teacherNames(courses: Pick<Course, 'teacher'>[]) {

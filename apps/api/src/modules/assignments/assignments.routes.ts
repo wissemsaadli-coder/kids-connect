@@ -25,6 +25,7 @@ import {
   type UpdateAssignmentInput,
 } from '@kc/shared';
 import { AppError, notFound } from '../../lib/errors.js';
+import { getStorage } from '../../lib/storage.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import {
@@ -49,6 +50,7 @@ import {
   attemptSummary,
   bestAttempt,
   deleteAssignmentData,
+  feedbackAudioOf,
   finalizeAttempt,
   loadAssignment,
   publicAssignmentMedia,
@@ -504,6 +506,7 @@ async function cleanAnswers(a: Assignment, s: Submission, answers: Record<string
     const media = await AssignmentMediaModel.find({
       _id: { $in: mediaIds.map((i) => new Types.ObjectId(i)) },
       submission: s._id,
+      uploadedBy: s.student,
     }).lean<AssignmentMedia[]>();
     const kinds = new Map(media.map((m) => [String(m._id), m.kind]));
     for (const [qid, ans] of [...out]) {
@@ -620,6 +623,7 @@ async function teacherAttemptView(a: Assignment, s: Submission) {
     maxScore: a.maxScore,
     pending: s.pending,
     feedback: s.feedback ?? undefined,
+    feedbackAudio: await feedbackAudioOf(s),
     gradedAt: s.gradedAt ?? undefined,
     publishedAt: s.publishedAt ?? undefined,
   };
@@ -723,6 +727,68 @@ assignmentsRouter.patch(
     res.json({ attempt: await teacherAttemptView(a, updated!) });
   },
 );
+
+/** A recorded comment from the teacher on a submitted attempt (replaces the previous one). */
+assignmentsRouter.post(
+  '/:id/attempts/:sid/feedback-audio',
+  validate({ params: attemptParams }),
+  upload.single('file'),
+  async (req, res) => {
+    const { id, sid } = req.valid.params as { id: string; sid: string };
+    const a = await owner(req, id);
+    const s = await loadAttempt(req, a, sid);
+    if (s.status !== 'submitted') throw new AppError('CONFLICT', 'Not submitted yet');
+    if (!req.file) throw new AppError('VALIDATION_FAILED', 'No file');
+    const media = await storeAssignmentMedia(req, a, req.file, ['audio'], s._id);
+    await removeFeedbackAudio(s);
+    const updated = await SubmissionModel.findOneAndUpdate(
+      { _id: s._id },
+      { $set: { feedbackAudio: media._id, gradedBy: req.user!.id, gradedAt: new Date() } },
+      { returnDocument: 'after' },
+    ).lean<Submission>();
+    await audit(req, {
+      action: 'assignment.voice_comment_set',
+      actorId: req.user!.id,
+      targetType: 'submission',
+      targetId: sid,
+      meta: { assignment: id },
+    });
+    res.status(201).json({ attempt: await teacherAttemptView(a, updated!) });
+  },
+);
+
+assignmentsRouter.delete(
+  '/:id/attempts/:sid/feedback-audio',
+  validate({ params: attemptParams }),
+  async (req, res) => {
+    const { id, sid } = req.valid.params as { id: string; sid: string };
+    const a = await owner(req, id);
+    const s = await loadAttempt(req, a, sid);
+    await removeFeedbackAudio(s);
+    const updated = await SubmissionModel.findOneAndUpdate(
+      { _id: s._id },
+      { $unset: { feedbackAudio: 1 } },
+      { returnDocument: 'after' },
+    ).lean<Submission>();
+    await audit(req, {
+      action: 'assignment.voice_comment_removed',
+      actorId: req.user!.id,
+      targetType: 'submission',
+      targetId: sid,
+      meta: { assignment: id },
+    });
+    res.json({ attempt: await teacherAttemptView(a, updated!) });
+  },
+);
+
+async function removeFeedbackAudio(s: Submission) {
+  if (!s.feedbackAudio) return;
+  const old = await AssignmentMediaModel.findOneAndDelete({
+    _id: s.feedbackAudio,
+    submission: s._id,
+  }).lean<AssignmentMedia>();
+  if (old) await getStorage().remove(old.storageKey);
+}
 
 /** Publishes every fully graded result that is not published yet. */
 assignmentsRouter.post('/:id/publish-results', validate({ params: idParams }), async (req, res) => {

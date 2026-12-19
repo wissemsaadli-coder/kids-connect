@@ -1,3 +1,4 @@
+import { AssignmentCard } from '../assignments/Assignments';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -476,6 +477,40 @@ function ReaderOutline({ c, child }: { c: Course; child?: string }) {
   );
 }
 
+/** Exercises and homework linked to the course; they count in its progress. */
+function CourseAssignments({ c, owner, child }: { c: Course; owner?: boolean; child?: string }) {
+  const { t } = useTranslation();
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-black">🧩 {t('asg.title')}</h2>
+        {owner && (
+          <Link
+            to={`/app/assignments?new&course=${c.id}`}
+            className="inline-flex min-h-11 items-center rounded-2xl px-4 font-bold text-brand-700 ring-2 ring-brand-100 hover:bg-brand-100"
+          >
+            ➕ {t('asg.new')}
+          </Link>
+        )}
+      </div>
+      {c.assignments.length === 0 ? (
+        <p className="text-slate-600">{t('gb.course_no_assignments')}</p>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {c.assignments.map((a) => (
+            <li key={a.id}>
+              <AssignmentCard
+                a={a}
+                to={`/app/assignments/${a.id}${child ? `?child=${child}` : ''}`}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export default function CourseDetail() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -572,6 +607,7 @@ export default function CourseDetail() {
           )}
           <PublishPanel c={c} onChanged={setCourse} />
           <OutlineEditor c={c} onChanged={setCourse} />
+          <CourseAssignments c={c} owner={c.access === 'owner'} />
           <Card className="flex flex-col gap-2 border-2 border-rose-100">
             <h2 className="font-black text-rose-800">{t('courses.danger')}</h2>
             {del.error && <Alert>{errorMessage(t, del.error)}</Alert>}
@@ -586,7 +622,10 @@ export default function CourseDetail() {
           </Card>
         </>
       ) : (
-        <ReaderOutline c={c} child={child} />
+        <>
+          <ReaderOutline c={c} child={child} />
+          {c.assignments.length > 0 && <CourseAssignments c={c} child={child} />}
+        </>
       )}
     </div>
   );

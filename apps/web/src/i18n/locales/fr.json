@@ -19,7 +19,8 @@
     "discover": "Trouver une classe",
     "children": "Mes enfants",
     "courses": "Cours",
-    "assignments": "Devoirs"
+    "assignments": "Devoirs",
+    "gradebook": "Notes"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -92,7 +93,8 @@
     "teacher_courses_text": "Créez des leçons avec du texte, des images, des vidéos et des PDF, puis publiez-les pour vos classes.",
     "student_courses_text": "Ouvre tes leçons et vois où tu en es.",
     "teacher_assignments_text": "Créez exercices, devoirs, quiz et examens, puis corrigez-les.",
-    "student_tasks_text": "Vois ce qu’il y a à faire et tes notes."
+    "student_tasks_text": "Vois ce qu’il y a à faire et tes notes.",
+    "parent_grades_text": "Voyez les notes et moyennes de vos enfants."
   },
   "admin": {
     "schools_title": "Écoles",
@@ -735,6 +737,28 @@
       "audio": "S’enregistrer",
       "file": "Photo du travail sur papier",
       "dictation": "Écouter et écrire"
-    }
+    },
+    "danger": "Supprimer ce devoir"
+  },
+  "gb": {
+    "title": "Carnet de notes",
+    "my_marks": "Mes notes",
+    "marks": "Notes",
+    "class": "Classe",
+    "scale": "Moyennes sur",
+    "student": "Élève",
+    "average": "Moyenne",
+    "class_average": "Moyenne de la classe",
+    "export_excel": "Excel",
+    "print": "Imprimer ou PDF",
+    "file_name": "Carnet de notes",
+    "legend": "— non rendu · gris italique : pas encore publié · * : en retard. Chaque devoir compte autant dans les moyennes ; la meilleure tentative corrigée compte.",
+    "no_classes": "Pas encore de classes.",
+    "no_assignments": "Pas encore de devoir publié dans cette classe.",
+    "no_marks": "Pas encore de notes.",
+    "not_submitted": "Non rendu",
+    "voice_comment": "Commentaire vocal",
+    "remove_voice": "Supprimer le commentaire vocal",
+    "course_no_assignments": "Aucun devoir lié à ce cours pour l’instant. Ils comptent dans sa progression."
   }
 }
