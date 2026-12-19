@@ -68,8 +68,11 @@ export function verifyUrlToken(token: string, now = Date.now()): string | undefi
   const [id, exp, mac] = token.split('.');
   if (!id || !exp || !mac || !/^\d{1,12}$/.test(exp)) return undefined;
   if (Number(exp) * 1000 < now) return undefined;
-  const expected = createHmac('sha256', urlKey).update(`${id}.${exp}`).digest();
-  const given = Buffer.from(mac, 'base64url');
+  // Compare the exact text: different base64url spellings can decode to the same bytes.
+  const expected = Buffer.from(
+    createHmac('sha256', urlKey).update(`${id}.${exp}`).digest('base64url'),
+  );
+  const given = Buffer.from(mac);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return undefined;
   return id;
 }
