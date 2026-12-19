@@ -1,0 +1,153 @@
+import type { Language, NotificationParams, NotificationType } from '@kc/shared';
+
+/**
+ * E-mail wording of notifications. The web app has its own copy of these
+ * strings in its translation files.
+ */
+type Text = (p: NotificationParams) => { subject: string; intro: string };
+
+const q = (s?: string) => `«${s ?? ''}»`;
+
+const ar: Record<NotificationType, Text> = {
+  course_published: (p) => ({
+    subject: `درس جديد: ${p.title}`,
+    intro: `نشر ${p.teacherName ?? 'المعلّم'} الدرس ${q(p.title)}.`,
+  }),
+  assignment_published: (p) => ({
+    subject: `نشاط جديد: ${p.title}`,
+    intro: p.childName
+      ? `نشاط جديد لـ ${p.childName}: ${q(p.title)}.`
+      : `لديك نشاط جديد: ${q(p.title)}.`,
+  }),
+  result_published: (p) => ({
+    subject: `النتيجة متوفّرة: ${p.title}`,
+    intro: p.childName
+      ? `نتيجة ${p.childName} في ${q(p.title)} متوفّرة.`
+      : `نتيجتك في ${q(p.title)} متوفّرة.`,
+  }),
+  announcement: (p) => ({
+    subject: `إعلان: ${p.title}`,
+    intro: `إعلان جديد من ${p.teacherName ?? 'المعلّم'} (${p.className ?? ''}): ${q(p.title)}.`,
+  }),
+  absence: (p) => ({
+    subject: p.status === 'late' ? `تأخّر ${p.childName}` : `غياب ${p.childName}`,
+    intro: `تمّ تسجيل ${p.childName} ${p.status === 'late' ? 'متأخّرًا' : 'غائبًا'} يوم ${p.date} في ${p.className}.`,
+  }),
+  join_request: (p) => ({
+    subject: `طلب انضمام إلى ${p.className}`,
+    intro: `يريد ${p.studentName} الانضمام إلى القسم ${q(p.className)}.`,
+  }),
+  join_decided: (p) => ({
+    subject: p.accepted ? `تمّ قبولك في ${p.className}` : `لم يُقبل طلبك`,
+    intro: p.accepted
+      ? `تمّ قبول طلبك للانضمام إلى ${q(p.className)}.`
+      : `لم يُقبل طلبك للانضمام إلى ${q(p.className)}.`,
+  }),
+  submission_to_grade: (p) => ({
+    subject: `عمل للتصحيح: ${p.title}`,
+    intro: `أرسل ${p.studentName} إجابات ${q(p.title)} تحتاج إلى تصحيحك.`,
+  }),
+  teacher_application: (p) => ({
+    subject: 'طلب معلّم جديد',
+    intro: `أرسل ${p.teacherName} طلب حساب معلّم.`,
+  }),
+};
+
+const fr: Record<NotificationType, Text> = {
+  course_published: (p) => ({
+    subject: `Nouveau cours : ${p.title}`,
+    intro: `${p.teacherName ?? "L'enseignant"} a publié le cours ${q(p.title)}.`,
+  }),
+  assignment_published: (p) => ({
+    subject: `Nouveau devoir : ${p.title}`,
+    intro: p.childName
+      ? `Nouveau devoir pour ${p.childName} : ${q(p.title)}.`
+      : `Vous avez un nouveau devoir : ${q(p.title)}.`,
+  }),
+  result_published: (p) => ({
+    subject: `Résultat disponible : ${p.title}`,
+    intro: p.childName
+      ? `Le résultat de ${p.childName} pour ${q(p.title)} est disponible.`
+      : `Votre résultat pour ${q(p.title)} est disponible.`,
+  }),
+  announcement: (p) => ({
+    subject: `Annonce : ${p.title}`,
+    intro: `Nouvelle annonce de ${p.teacherName ?? "l'enseignant"} (${p.className ?? ''}) : ${q(p.title)}.`,
+  }),
+  absence: (p) => ({
+    subject: p.status === 'late' ? `Retard de ${p.childName}` : `Absence de ${p.childName}`,
+    intro: `${p.childName} a été noté(e) ${p.status === 'late' ? 'en retard' : 'absent(e)'} le ${p.date} en ${p.className}.`,
+  }),
+  join_request: (p) => ({
+    subject: `Demande pour rejoindre ${p.className}`,
+    intro: `${p.studentName} demande à rejoindre la classe ${q(p.className)}.`,
+  }),
+  join_decided: (p) => ({
+    subject: p.accepted ? `Bienvenue en ${p.className}` : 'Demande refusée',
+    intro: p.accepted
+      ? `Votre demande pour rejoindre ${q(p.className)} a été acceptée.`
+      : `Votre demande pour rejoindre ${q(p.className)} a été refusée.`,
+  }),
+  submission_to_grade: (p) => ({
+    subject: `À corriger : ${p.title}`,
+    intro: `${p.studentName} a rendu ${q(p.title)}, qui attend votre correction.`,
+  }),
+  teacher_application: (p) => ({
+    subject: 'Nouvelle demande enseignant',
+    intro: `${p.teacherName} a envoyé une demande de compte enseignant.`,
+  }),
+};
+
+const en: Record<NotificationType, Text> = {
+  course_published: (p) => ({
+    subject: `New course: ${p.title}`,
+    intro: `${p.teacherName ?? 'Your teacher'} published the course ${q(p.title)}.`,
+  }),
+  assignment_published: (p) => ({
+    subject: `New assignment: ${p.title}`,
+    intro: p.childName
+      ? `New assignment for ${p.childName}: ${q(p.title)}.`
+      : `You have a new assignment: ${q(p.title)}.`,
+  }),
+  result_published: (p) => ({
+    subject: `Result ready: ${p.title}`,
+    intro: p.childName
+      ? `${p.childName}'s result for ${q(p.title)} is ready.`
+      : `Your result for ${q(p.title)} is ready.`,
+  }),
+  announcement: (p) => ({
+    subject: `Announcement: ${p.title}`,
+    intro: `New announcement from ${p.teacherName ?? 'the teacher'} (${p.className ?? ''}): ${q(p.title)}.`,
+  }),
+  absence: (p) => ({
+    subject: p.status === 'late' ? `${p.childName} was late` : `${p.childName} was absent`,
+    intro: `${p.childName} was marked ${p.status === 'late' ? 'late' : 'absent'} on ${p.date} in ${p.className}.`,
+  }),
+  join_request: (p) => ({
+    subject: `Request to join ${p.className}`,
+    intro: `${p.studentName} asks to join the class ${q(p.className)}.`,
+  }),
+  join_decided: (p) => ({
+    subject: p.accepted ? `Welcome to ${p.className}` : 'Request declined',
+    intro: p.accepted
+      ? `Your request to join ${q(p.className)} was accepted.`
+      : `Your request to join ${q(p.className)} was declined.`,
+  }),
+  submission_to_grade: (p) => ({
+    subject: `To mark: ${p.title}`,
+    intro: `${p.studentName} handed in ${q(p.title)}, which needs your marking.`,
+  }),
+  teacher_application: (p) => ({
+    subject: 'New teacher application',
+    intro: `${p.teacherName} sent a teacher account application.`,
+  }),
+};
+
+const TEXTS: Record<Language, Record<NotificationType, Text>> = { ar, fr, en };
+
+/** Subject and first line of a notification e-mail. Line breaks are removed. */
+export function notificationText(type: NotificationType, lang: Language, p: NotificationParams) {
+  const t = TEXTS[lang][type](p);
+  const flat = (s: string) => s.replace(/[\r\n]+/g, ' ').slice(0, 300);
+  return { subject: flat(t.subject), intro: flat(t.intro) };
+}

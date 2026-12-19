@@ -7,13 +7,17 @@ export type EmailKind =
   | 'teacher_submitted'
   | 'teacher_approved'
   | 'teacher_rejected'
-  | 'teacher_changes_requested';
+  | 'teacher_changes_requested'
+  | 'notification';
 
 export interface EmailVars {
   name: string;
   link?: string;
   reason?: string;
   teacherName?: string;
+  /** For 'notification': text already built in the reader's language. */
+  subject?: string;
+  intro?: string;
 }
 
 interface Copy {
@@ -67,6 +71,12 @@ const ar: Catalog = {
     action: 'تعديل الطلب',
     outro: 'ادخل إلى حسابك، عدّل الوثائق ثم أعد إرسال الطلب.',
   }),
+  notification: (v) => ({
+    subject: v.subject ?? '',
+    intro: v.intro ?? '',
+    action: 'فتح Kids Connect',
+    outro: 'يمكنك إيقاف هذه الرسائل من إعدادات الإشعارات في حسابك.',
+  }),
 };
 
 const fr: Catalog = {
@@ -114,6 +124,13 @@ const fr: Catalog = {
     action: 'Modifier ma demande',
     outro: 'Connectez-vous, corrigez vos documents puis renvoyez la demande.',
   }),
+  notification: (v) => ({
+    subject: v.subject ?? '',
+    intro: v.intro ?? '',
+    action: 'Ouvrir Kids Connect',
+    outro:
+      'Vous pouvez désactiver ces e-mails dans les réglages des notifications de votre compte.',
+  }),
 };
 
 const en: Catalog = {
@@ -158,6 +175,12 @@ const en: Catalog = {
     intro: `Your request needs changes: ${v.reason ?? ''}`,
     action: 'Update my request',
     outro: 'Sign in, fix your documents, then send the request again.',
+  }),
+  notification: (v) => ({
+    subject: v.subject ?? '',
+    intro: v.intro ?? '',
+    action: 'Open Kids Connect',
+    outro: "You can turn these e-mails off in your account's notification settings.",
   }),
 };
 

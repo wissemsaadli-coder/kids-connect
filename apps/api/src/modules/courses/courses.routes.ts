@@ -36,6 +36,7 @@ import {
 import { AssignmentModel, type Assignment } from '../../models/assignment.model.js';
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { assignmentSummary, assignmentsForStudent } from '../../services/assignments.service.js';
+import { announceLiveContent } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   assertOwnClasses,
@@ -239,6 +240,7 @@ coursesRouter.patch(
       targetId: id,
       meta: { fields: Object.keys({ ...set, ...unset }) },
     });
+    if (updated!.status === 'published') await announceLiveContent(new Date(), updated!._id);
     res.json({ course: await courseDetail(updated!, 'owner') });
   },
 );

@@ -88,6 +88,8 @@ describe('routing and auth', () => {
     mockFetch((url) => {
       if (url.includes('/auth/login'))
         return { status: 200, body: { accessToken: 'tok', user: parent } };
+      if (url.includes('/notifications'))
+        return { status: 200, body: { items: [], hasMore: false, unread: 0 } };
       return { status: 401, body: { error: { code: 'REFRESH_INVALID', message: '' } } };
     });
     const router = renderAt('/login');

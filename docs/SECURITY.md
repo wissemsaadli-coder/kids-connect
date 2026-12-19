@@ -41,6 +41,10 @@ Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on
 | Reading other students' marks                     | The class gradebook is open only to the class's teacher, the school's director and admins; a student sees only their own marks and a parent only a linked child's; marks reach families only once results are published   | `gradebook.test.ts`                  |
 | Spreadsheet formula injection                     | The Excel export writes every cell as plain text or a number and never writes formulas, so a name such as `=HYPERLINK(...)` stays text                                                                                    | `gradebook.test.tsx`                 |
 | Voice comments                                    | Only the owning teacher can record or remove one, audio types only; a replaced recording is deleted and its old link stops working; families hear it only after results are published                                     | `gradebook.test.ts`                  |
+| Reading other people's notifications              | Every notification query and the mark-as-read call are filtered by the signed-in user; ids of other users' notifications are ignored                                                                                      | `notifications.test.ts`              |
+| Live stream abuse                                 | The stream needs the access token in a header (never in the URL), ends when the token expires, re-checks the account on connect, and allows 5 open streams per user                                                       | `notifications.test.ts`              |
+| Announcements reaching the wrong families         | Only the class's teacher (or an admin) can post; recipients are computed on the server from class membership and parent links; parents see only announcements marked for parents, for their own children                  | `notifications.test.ts`              |
+| E-mail header injection and spam                  | Notification subjects are built from fixed templates with line breaks removed; e-mails are off by default for frequent types and each person can turn them off                                                            | `notifications.test.ts`              |
 | Pending teachers reaching the platform            | Pending accounts can only use their application and profile routes                                                                                                                                                        | `onboarding.test.ts`, `auth.test.ts` |
 
 ## Accepted risks (to revisit)
@@ -69,7 +73,7 @@ Single findings reviewed as safe are accepted per rule and file, never for the w
 
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, e-mail verification,
 password resets, document uploads, views and deletions, application submissions, teacher approvals,
-rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading, voice comments and result publishing, school and director changes, user status changes and settings changes are written to
+rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading, voice comments and result publishing, announcements, school and director changes, user status changes and settings changes are written to
 `auditlogs` with actor, target, IP and request id. Admins read it at `GET /api/v1/admin/audit`.
 
 ## Planned (later phases)

@@ -40,6 +40,7 @@ import { ClassModel, type Class } from '../../models/class.model.js';
 import { CourseModel } from '../../models/course.model.js';
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
+import { announceLiveContent, resultsPublished } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   answerMedia,
@@ -333,6 +334,7 @@ assignmentsRouter.patch(
       targetId: id,
       meta: { fields: Object.keys({ ...set, ...unset }) },
     });
+    if (updated!.status === 'published') await announceLiveContent(new Date(), updated!._id);
     res.json({ assignment: await teacherDetail(updated!, 'owner') });
   },
 );
@@ -724,6 +726,7 @@ assignmentsRouter.patch(
       targetId: sid,
       meta: { assignment: id, score: total.score, published: !!input.publish },
     });
+    if (input.publish && !s.publishedAt) await resultsPublished(a, [String(s.student)]);
     res.json({ attempt: await teacherAttemptView(a, updated!) });
   },
 );
@@ -794,15 +797,20 @@ async function removeFeedbackAudio(s: Submission) {
 assignmentsRouter.post('/:id/publish-results', validate({ params: idParams }), async (req, res) => {
   const { id } = req.valid.params as { id: string };
   const a = await owner(req, id);
+  const ready = {
+    assignment: a._id,
+    status: 'submitted' as const,
+    pending: 0,
+    publishedAt: { $exists: false },
+  };
+  const subs = await SubmissionModel.find(ready)
+    .select('student')
+    .lean<Pick<Submission, '_id' | 'student'>[]>();
   const r = await SubmissionModel.updateMany(
-    {
-      assignment: a._id,
-      status: 'submitted',
-      pending: 0,
-      publishedAt: { $exists: false },
-    },
+    { ...ready, _id: { $in: subs.map((x) => x._id) } },
     { $set: { publishedAt: new Date() } },
   );
+  await resultsPublished(a, [...new Set(subs.map((x) => String(x.student)))]);
   await audit(req, {
     action: 'assignment.results_published',
     actorId: req.user!.id,

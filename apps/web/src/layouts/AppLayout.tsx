@@ -7,6 +7,7 @@ import { isPendingTeacher } from '../auth/guards';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Logo } from '../components/Logo';
 import { api } from '../api/client';
+import { useNotificationStream, useUnreadCount } from '../api/notifications';
 import { cn } from '../lib/cn';
 
 interface NavItem {
@@ -42,6 +43,7 @@ const NAV: NavItem[] = [
     icon: '📊',
     roles: ['teacher', 'director', 'admin', 'student'],
   },
+  { to: '/app/announcements', label: 'nav.announcements', icon: '📣' },
   { to: '/app/discover', label: 'nav.discover', icon: '🔎', roles: ['student'] },
   { to: '/app/children', label: 'nav.children', icon: '👧', roles: ['parent'] },
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
@@ -64,6 +66,34 @@ export function AppLayout() {
     if (pending) return n.to === '/app/profile';
     return !n.roles || n.roles.includes(user.role);
   });
+
+  const live = !!user && !pending;
+  useNotificationStream(live);
+  const unread = useUnreadCount(live).data ?? 0;
+  const bell = live && (
+    <NavLink
+      to="/app/notifications"
+      aria-label={t('notif.bell', { count: unread })}
+      title={t('notif.title')}
+      onClick={() => setOpen(false)}
+      className={({ isActive }) =>
+        cn(
+          'relative grid size-11 place-items-center rounded-2xl text-xl transition',
+          isActive ? 'bg-brand-700 text-white' : 'bg-slate-100 hover:bg-brand-50',
+        )
+      }
+    >
+      <span aria-hidden="true">🔔</span>
+      {unread > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -end-1 -top-1 grid min-w-6 place-items-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white ring-2 ring-white"
+        >
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </NavLink>
+  );
 
   const links = (onClick?: () => void) =>
     items.map((item) => (
@@ -109,7 +139,10 @@ export function AppLayout() {
       </a>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-e border-slate-100 bg-white p-5 lg:flex">
-        <Logo />
+        <div className="flex items-center justify-between gap-2">
+          <Logo />
+          {bell}
+        </div>
         <nav aria-label={t('nav.menu')} className="flex flex-col gap-1">
           {links()}
         </nav>
@@ -127,16 +160,19 @@ export function AppLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-100 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <Logo />
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          className="min-h-11 min-w-11 rounded-2xl bg-slate-100 px-3 text-xl"
-          aria-label={t('nav.menu')}
-        >
-          {open ? '✕' : '☰'}
-        </button>
+        <div className="flex items-center gap-2">
+          {bell}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            className="min-h-11 min-w-11 rounded-2xl bg-slate-100 px-3 text-xl"
+            aria-label={t('nav.menu')}
+          >
+            {open ? '✕' : '☰'}
+          </button>
+        </div>
       </header>
       {open && (
         <div

@@ -57,7 +57,9 @@ export type AuditAction =
   | 'assignment.graded'
   | 'assignment.voice_comment_set'
   | 'assignment.voice_comment_removed'
-  | 'assignment.results_published';
+  | 'assignment.results_published'
+  | 'announcement.created'
+  | 'announcement.deleted';
 
 interface AuditInput {
   action: AuditAction;

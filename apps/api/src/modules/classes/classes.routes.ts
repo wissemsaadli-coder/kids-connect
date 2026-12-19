@@ -37,6 +37,7 @@ import {
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { SchoolModel, type School } from '../../models/school.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
+import { notify, parentsOf } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   createStudentAccount,
@@ -592,6 +593,14 @@ classesRouter.post(
         targetType: 'class',
         targetId: id,
       });
+      const me = req.user!.doc;
+      await notify('join_request', [
+        {
+          userId: String(cls.teacher),
+          params: { className: cls.name, studentName: `${me.firstName} ${me.lastName}` },
+          link: `/app/classes/${id}`,
+        },
+      ]);
       res.status(201).json({ request: { id: String(jr._id), status: jr.status } });
     } catch (err) {
       if ((err as { code?: number }).code === 11000)
@@ -674,6 +683,13 @@ classesRouter.post(
       targetId: id,
       meta: { decision, student: String(jr.student) },
     });
+    await notify('join_decided', [
+      {
+        userId: String(jr.student),
+        params: { className: cls.name, accepted: decision === 'accept' },
+        link: decision === 'accept' ? '/app/classes' : '/app/discover',
+      },
+    ]);
     res.json({ status: decision === 'accept' ? 'accepted' : 'rejected' });
   },
 );
@@ -718,6 +734,11 @@ classesRouter.put(
       (await ClassMemberModel.find({ class: cls._id }).distinct('student')).map(String),
     );
     const valid = records.filter((r) => members.has(r.student));
+    const before = await AttendanceModel.findOne({
+      class: cls._id,
+      date: { $eq: String(date) },
+    }).lean();
+    const was = new Map((before?.records ?? []).map((r) => [String(r.student), r.status]));
     await AttendanceModel.updateOne(
       { class: cls._id, date: { $eq: String(date) } },
       {
@@ -735,6 +756,23 @@ classesRouter.put(
       targetId: id,
       meta: { date, count: valid.length },
     });
+    // Parents hear about a new absence or late arrival once (not on every re-save).
+    const changed = valid.filter((r) => r.status !== 'present' && was.get(r.student) !== r.status);
+    const parents = await parentsOf(changed.map((r) => r.student));
+    const statusOf = new Map(changed.map((r) => [r.student, r.status as 'absent' | 'late']));
+    await notify(
+      'absence',
+      parents.map((p) => ({
+        userId: p.parent,
+        params: {
+          childName: p.childName,
+          className: cls.name,
+          date,
+          status: statusOf.get(p.child),
+        },
+        link: `/app/children/${p.child}`,
+      })),
+    );
     res.json({ date, saved: true, records: valid });
   },
 );

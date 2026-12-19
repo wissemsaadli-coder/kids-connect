@@ -24,6 +24,8 @@ const courseSchema = new Schema(
     /** A published course is shown to students from this time on (none = at once). */
     publishAt: Date,
     publishedAt: Date,
+    /** Set once students were told it is open (see notifications.service). */
+    notifiedAt: Date,
     chapters: { type: [chapterSchema], default: [] },
   },
   { timestamps: true },

@@ -2,9 +2,11 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './db/connect.js';
 import { logger } from './lib/logger.js';
+import { closeRealtime, endAllStreams } from './lib/realtime.js';
 import { closeRedis } from './lib/redis.js';
 import { runMigrations } from './services/migrations.js';
 import { ensureReferenceData } from './services/reference.service.js';
+import { announceLiveContent } from './services/notifications.service.js';
 import { purgeExpiredDocuments } from './services/teacherDocuments.service.js';
 
 async function main() {
@@ -22,13 +24,19 @@ async function main() {
   setTimeout(purge, 60_000).unref();
   setInterval(purge, 3_600_000).unref();
 
+  // Every minute: announce scheduled courses and assignments whose time came.
+  const announce = () =>
+    announceLiveContent().catch((err) => logger.error({ err }, 'announce failed'));
+  setInterval(announce, 60_000).unref();
+
   let closing = false;
   const shutdown = (signal: string) => {
     if (closing) return;
     closing = true;
     logger.info({ signal }, 'shutting down');
+    endAllStreams();
     server.close(async () => {
-      await Promise.allSettled([disconnectDb(), closeRedis()]);
+      await Promise.allSettled([disconnectDb(), closeRealtime(), closeRedis()]);
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 15_000).unref();

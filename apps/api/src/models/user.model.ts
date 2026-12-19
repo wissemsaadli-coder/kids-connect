@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
 import {
   ACCOUNT_STATUSES,
+  EMAIL_NOTIFICATION_TYPES,
   APPLICATION_STATUSES,
   GRADES,
   LANGUAGES,
@@ -45,6 +46,12 @@ const studentProfileSchema = new Schema(
   { _id: false },
 );
 
+/** E-mail switches per notification type; unset keeps the default. */
+const notificationPrefsSchema = new Schema(
+  Object.fromEntries(EMAIL_NOTIFICATION_TYPES.map((t) => [t, { type: Boolean }])),
+  { _id: false },
+);
+
 const userSchema = new Schema(
   {
     role: { type: String, enum: ROLES, required: true, index: true },
@@ -73,6 +80,7 @@ const userSchema = new Schema(
     teacherProfile: teacherProfileSchema,
     directorProfile: directorProfileSchema,
     studentProfile: studentProfileSchema,
+    notificationPrefs: { type: notificationPrefsSchema, default: undefined },
   },
   { timestamps: true },
 );

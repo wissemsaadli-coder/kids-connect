@@ -20,7 +20,8 @@
     "children": "Mes enfants",
     "courses": "Cours",
     "assignments": "Devoirs",
-    "gradebook": "Notes"
+    "gradebook": "Notes",
+    "announcements": "Annonces"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -760,5 +761,60 @@
     "voice_comment": "Commentaire vocal",
     "remove_voice": "Supprimer le commentaire vocal",
     "course_no_assignments": "Aucun devoir lié à ce cours pour l’instant. Ils comptent dans sa progression."
+  },
+  "notif": {
+    "title": "Notifications",
+    "bell_one": "Notifications, {{count}} non lue",
+    "bell_other": "Notifications, {{count}} non lues",
+    "mark_all": "Tout marquer comme lu",
+    "empty": "Rien de nouveau pour le moment.",
+    "unread": "Non lue",
+    "more": "Voir plus",
+    "email_title": "E-mails",
+    "email_hint": "Choisissez ce que nous envoyons aussi à votre adresse e-mail. Vous voyez toujours tout ici.",
+    "kinds": {
+      "course_published": "Nouveaux cours",
+      "assignment_published": "Nouveaux devoirs",
+      "result_published": "Résultats",
+      "announcement": "Annonces",
+      "absence": "Absences et retards",
+      "join_request": "Demandes pour rejoindre mes classes",
+      "join_decided": "Réponses à mes demandes",
+      "submission_to_grade": "Travaux à corriger"
+    },
+    "t": {
+      "course_published": "{{teacherName}} a publié le cours « {{title}} ».",
+      "assignment_published": "Nouveau devoir : « {{title}} ».",
+      "assignment_published_child": "Nouveau devoir pour {{childName}} : « {{title}} ».",
+      "result_published": "Votre résultat pour « {{title}} » est disponible.",
+      "result_published_child": "Le résultat de {{childName}} pour « {{title}} » est disponible.",
+      "announcement": "Annonce de {{teacherName}} ({{className}}) : « {{title}} ».",
+      "announcement_child": "Annonce pour la classe de {{childName}} ({{className}}) : « {{title}} ».",
+      "absence": "{{childName}} a été noté(e) absent(e) le {{date}} ({{className}}).",
+      "absence_late": "{{childName}} a été noté(e) en retard le {{date}} ({{className}}).",
+      "join_request": "{{studentName}} demande à rejoindre {{className}}.",
+      "join_accepted": "Vous faites maintenant partie de la classe {{className}}.",
+      "join_refused": "Votre demande pour rejoindre {{className}} a été refusée.",
+      "submission_to_grade": "{{studentName}} a rendu « {{title}} ». À corriger.",
+      "teacher_application": "{{teacherName}} a envoyé une demande de compte enseignant."
+    }
+  },
+  "ann": {
+    "title": "Annonces",
+    "new": "Nouvelle annonce",
+    "to": "Envoyer à",
+    "no_classes": "Créez d’abord une classe.",
+    "title_label": "Titre",
+    "body_label": "Message",
+    "parents": "La montrer aussi aux parents des élèves",
+    "send": "Envoyer",
+    "sent_one": "Envoyée à {{count}} élève.",
+    "sent_other": "Envoyée à {{count}} élèves.",
+    "sent_list": "Dernières annonces",
+    "empty": "Aucune annonce pour le moment.",
+    "students_only": "Élèves seulement",
+    "delete_confirm": "Supprimer cette annonce pour tout le monde ?",
+    "child": "Enfant",
+    "all_children": "Tous mes enfants"
   }
 }
