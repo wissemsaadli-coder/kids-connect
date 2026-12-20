@@ -11,7 +11,8 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "e2e"
   ],
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,magenta \"npm run dev --workspace @kc/api\" \"npm run dev --workspace @kc/web\"",
@@ -23,7 +24,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test --workspaces --if-present",
-    "seed": "npm run seed --workspace @kc/api"
+    "seed": "npm run seed --workspace @kc/api",
+    "test:e2e": "npm run test:e2e --workspace @kc/e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

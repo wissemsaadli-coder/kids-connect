@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts"
+    "seed": "tsx --env-file-if-exists=.env src/scripts/seed.ts",
+    "seed:load": "tsx --env-file-if-exists=.env src/scripts/load-seed.ts"
   },
   "dependencies": {
     "@kc/shared": "^0.1.0",

@@ -82,21 +82,19 @@ export function pointsOf(s: RewardStats) {
 export async function syncRewards(studentId: string): Promise<RewardSummary | undefined> {
   if (!Types.ObjectId.isValid(studentId)) return undefined;
   const sid = oid(studentId);
-  const student = await UserModel.findOne({ _id: sid, role: 'student' })
-    .select('firstName lastName')
-    .lean<User>();
+  // Independent reads run together: the badges page is opened often.
+  const [student, stats, stored] = await Promise.all([
+    UserModel.findOne({ _id: sid, role: 'student' }).select('firstName lastName').lean<User>(),
+    rewardStats(sid),
+    StudentBadgeModel.find({ student: sid }).sort({ earnedAt: 1 }).lean<StudentBadge[]>(),
+  ]);
   if (!student) return undefined;
-  const stats = await rewardStats(sid);
   const points = pointsOf(stats);
   const values: Record<string, number> = { ...stats, points };
   const reached = BADGES.filter((b) => (values[b.stat] ?? 0) >= b.goal).map((b) => b.code);
   const now = new Date();
   const fresh: string[] = [];
-  const have = new Set(
-    (await StudentBadgeModel.find({ student: sid }).select('badge').lean<StudentBadge[]>()).map(
-      (b) => b.badge,
-    ),
-  );
+  const have = new Set(stored.map((b) => b.badge));
   for (const badge of reached.filter((b) => !have.has(b))) {
     try {
       const res = await StudentBadgeModel.updateOne(
@@ -132,9 +130,10 @@ export async function syncRewards(studentId: string): Promise<RewardSummary | un
       ),
     );
   }
-  const badges = await StudentBadgeModel.find({ student: sid })
-    .sort({ earnedAt: 1 })
-    .lean<StudentBadge[]>();
+  // Read again only when a badge was added (by this call or a concurrent one).
+  const badges = reached.some((b) => !have.has(b))
+    ? await StudentBadgeModel.find({ student: sid }).sort({ earnedAt: 1 }).lean<StudentBadge[]>()
+    : stored;
   return {
     student: { id: studentId, firstName: student.firstName, lastName: student.lastName },
     points,

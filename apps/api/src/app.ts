@@ -42,6 +42,14 @@ const originGuard: RequestHandler = (req, _res, next) => {
   next();
 };
 
+/**
+ * The URL as written to the log. Signed file links carry a token that opens
+ * the file for two hours, so it is never logged.
+ */
+export function logUrl(url: string) {
+  return url.replace(/^(\/api\/v1\/media\/)[^?#]*/, '$1[redacted]');
+}
+
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -64,7 +72,7 @@ export function createApp() {
         req: (req: { id: unknown; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          url: logUrl(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
@@ -76,6 +84,7 @@ export function createApp() {
       contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
       crossOriginResourcePolicy: { policy: 'same-site' },
       strictTransportSecurity: { maxAge: 63_072_000, includeSubDomains: true, preload: true },
+      frameguard: { action: 'deny' },
     }),
   );
   app.use(
@@ -97,6 +106,12 @@ export function createApp() {
 
   const api = express.Router();
   api.use(globalLimiter);
+  // API answers hold personal data: never keep them in browser or proxy caches.
+  // Routes that may be cached (signed file links) set their own header.
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use('/auth', authRouter);
   api.use(maintenanceGate);
   api.use('/reference', referenceRouter);

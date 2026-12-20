@@ -3,19 +3,20 @@
 Each phase is a separate pull request that ends with something you can click through, with tests,
 CI, and a security review of its own changes.
 
-| #   | Phase                           | Contents                                                                                                                                                                                    |
-| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Foundation (done)               | Monorepo, API and web architecture, auth for 5 roles, schools and directors, teacher approval, settings, audit log, i18n + RTL, responsive shell, Docker, CI/CD, security scans             |
-| 2   | Teacher onboarding (done)       | E-mail verification, password reset, private document upload (local disk or Cloudinary), application submit, director review with change requests, e-mail notifications, document retention |
-| 3   | Classes & students (done)       | Classes (public/private), student accounts by teachers and parents, bulk import, parent keys, welcome cards, join requests, attendance                                                      |
-| 4   | Courses (done)                  | Course builder (chapters, lessons, media), scheduled publishing, lesson progress                                                                                                            |
-| 5a  | Assignments ✅                  | 17 question types, targeting classes or students, student player with autosave and timer, auto and manual grading, results                                                                  |
-| 5b  | Gradebook ✅                    | Gradebook with averages, Excel/PDF export, voice feedback, assignments in course progress                                                                                                   |
-| 6a  | Notifications ✅                | Live in-app notifications (Server-Sent Events, Redis fan-out), e-mail notifications with per-person switches, class announcements to students and parents                                   |
-| 6b  | Messaging ✅                    | Parent–teacher messaging                                                                                                                                                                    |
-| 7a  | Homes ✅                        | Class walls: posts with teacher approval, photos and videos, reactions, comments, pinning, muting, reports                                                                                  |
-| 7b  | **Badges and points** (this PR) | Badges and points for finished lessons and good grades                                                                                                                                      |
-| 8   | Hardening & launch              | End-to-end tests (Playwright), load tests, accessibility audit, OWASP ASVS pentest pass, production deploy                                                                                  |
+| #   | Phase                     | Contents                                                                                                                                                                                    |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Foundation (done)         | Monorepo, API and web architecture, auth for 5 roles, schools and directors, teacher approval, settings, audit log, i18n + RTL, responsive shell, Docker, CI/CD, security scans             |
+| 2   | Teacher onboarding (done) | E-mail verification, password reset, private document upload (local disk or Cloudinary), application submit, director review with change requests, e-mail notifications, document retention |
+| 3   | Classes & students (done) | Classes (public/private), student accounts by teachers and parents, bulk import, parent keys, welcome cards, join requests, attendance                                                      |
+| 4   | Courses (done)            | Course builder (chapters, lessons, media), scheduled publishing, lesson progress                                                                                                            |
+| 5a  | Assignments ✅            | 17 question types, targeting classes or students, student player with autosave and timer, auto and manual grading, results                                                                  |
+| 5b  | Gradebook ✅              | Gradebook with averages, Excel/PDF export, voice feedback, assignments in course progress                                                                                                   |
+| 6a  | Notifications ✅          | Live in-app notifications (Server-Sent Events, Redis fan-out), e-mail notifications with per-person switches, class announcements to students and parents                                   |
+| 6b  | Messaging ✅              | Parent–teacher messaging                                                                                                                                                                    |
+| 7a  | Homes ✅                  | Class walls: posts with teacher approval, photos and videos, reactions, comments, pinning, muting, reports                                                                                  |
+| 7b  | Badges and points ✅      | Badges and points for finished lessons and good grades                                                                                                                                      |
+| 8a  | **Hardening** (this PR)   | End-to-end tests (Playwright), accessibility audit (axe), OWASP ASVS review and fixes, load tests                                                                                           |
+| 8b  | Launch                    | Production hosting and deploy, backups and monitoring                                                                                                                                       |
 
 ## Decisions recorded (December 2026)
 

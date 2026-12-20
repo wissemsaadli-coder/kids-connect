@@ -3,13 +3,15 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+// Same-origin API in development so the refresh cookie works like in production.
+// The end-to-end tests point it at their own API with API_PROXY.
+const apiTarget = process.env.API_PROXY ?? 'http://localhost:4000';
+const proxy = { '/api': apiTarget, '/health': apiTarget };
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    port: 5173,
-    // Same-origin API in development so the refresh cookie works like in production.
-    proxy: { '/api': 'http://localhost:4000', '/health': 'http://localhost:4000' },
-  },
+  server: { port: 5173, proxy },
+  preview: { proxy },
   build: {
     sourcemap: false,
     target: 'es2022',

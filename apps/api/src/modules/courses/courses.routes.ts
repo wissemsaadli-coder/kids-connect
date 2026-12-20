@@ -67,23 +67,31 @@ const READERS: CourseAccess[] = ['owner', 'school', 'student', 'parent'];
 
 /** The course with its outline and class names, as the course page shows it. */
 async function courseDetail(course: Course, access: CourseAccess, studentId?: string) {
-  const [lessons, classes, teachers] = await Promise.all([
+  // Independent reads run together: this page is opened often during lessons.
+  const [lessons, classes, teachers, doneList, progress, assignments] = await Promise.all([
     LessonModel.find({ course: course._id }).select('title blocks').lean<Lesson[]>(),
     ClassModel.find({ _id: { $in: course.classes } })
       .select('name archived')
       .lean<Class[]>(),
     teacherNames([course]),
+    studentId
+      ? LessonProgressModel.find({ student: studentId, course: course._id }).select('lesson').lean()
+      : undefined,
+    studentId ? progressFor(studentId, [course]) : undefined,
+    studentId
+      ? assignmentsForStudent(studentId).then((all) =>
+          all.filter((a) => a.courseId === String(course._id)),
+        )
+      : access === 'owner' || access === 'school'
+        ? AssignmentModel.find({ course: course._id })
+            .sort({ createdAt: 1 })
+            .limit(100)
+            .lean<Assignment[]>()
+            .then((list) => list.map(assignmentSummary))
+        : [],
   ]);
   const info = new Map(lessons.map((l) => [String(l._id), l]));
-  const done = studentId
-    ? new Set(
-        (
-          await LessonProgressModel.find({ student: studentId, course: course._id })
-            .select('lesson')
-            .lean()
-        ).map((p) => String(p.lesson)),
-      )
-    : undefined;
+  const done = doneList ? new Set(doneList.map((p) => String(p.lesson))) : undefined;
   return {
     ...courseSummary(course),
     access,
@@ -102,19 +110,8 @@ async function courseDetail(course: Course, access: CourseAccess, studentId?: st
           done: done ? done.has(l) : undefined,
         })),
     })),
-    progress: studentId
-      ? (await progressFor(studentId, [course])).get(String(course._id))
-      : undefined,
-    assignments: studentId
-      ? (await assignmentsForStudent(studentId)).filter((a) => a.courseId === String(course._id))
-      : access === 'owner' || access === 'school'
-        ? (
-            await AssignmentModel.find({ course: course._id })
-              .sort({ createdAt: 1 })
-              .limit(100)
-              .lean<Assignment[]>()
-          ).map(assignmentSummary)
-        : [],
+    progress: progress?.get(String(course._id)),
+    assignments,
   };
 }
 
