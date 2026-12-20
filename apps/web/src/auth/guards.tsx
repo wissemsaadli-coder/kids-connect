@@ -3,6 +3,7 @@ import type { Role } from '@kc/shared';
 import { PageLoader } from '../components/ui';
 import type { User } from '../api/types';
 import { useAuth } from './AuthContext';
+import { TWO_FACTOR_PATH, useTwoFactorGate } from './twoFactor';
 
 const PENDING_TEACHER_PATHS = ['/app/application', '/app/profile'];
 
@@ -14,8 +15,13 @@ export function isPendingTeacher(user: Pick<User, 'role' | 'status'>) {
 export function RequireAuth({ roles }: { roles?: Role[] }) {
   const { user, ready } = useAuth();
   const location = useLocation();
-  if (!ready) return <PageLoader />;
+  const gate = useTwoFactorGate(user);
+  if (!ready || gate.checking) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // Admins and directors first turn on two-step sign-in.
+  if (gate.needsSetup && location.pathname.replace(/\/$/, '') !== TWO_FACTOR_PATH) {
+    return <Navigate to={TWO_FACTOR_PATH} replace />;
+  }
   // A teacher waiting for approval only has their application and profile.
   if (
     isPendingTeacher(user) &&

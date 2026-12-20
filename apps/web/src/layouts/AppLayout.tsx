@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Role } from '@kc/shared';
 import { useAuth } from '../auth/AuthContext';
 import { isPendingTeacher } from '../auth/guards';
+import { TWO_FACTOR_PATH, useTwoFactorGate } from '../auth/twoFactor';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Logo } from '../components/Logo';
 import { api } from '../api/client';
@@ -52,9 +53,16 @@ const NAV: NavItem[] = [
   { to: '/app/children', label: 'nav.children', icon: '👧', roles: ['parent'] },
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
   { to: '/app/teachers', label: 'nav.teachers', icon: '📋', roles: ['admin', 'director'] },
+  { to: '/app/users', label: 'nav.users', icon: '👥', roles: ['admin'] },
   { to: '/app/settings', label: 'nav.settings', icon: '⚙️', roles: ['admin'] },
   { to: '/app/application', label: 'nav.application', icon: '📄', roles: ['teacher'] },
   { to: '/app/profile', label: 'nav.profile', icon: '🙂' },
+  {
+    to: TWO_FACTOR_PATH,
+    label: 'nav.security',
+    icon: '🔐',
+    roles: ['admin', 'director', 'teacher', 'parent'],
+  },
 ];
 
 export function AppLayout() {
@@ -63,15 +71,18 @@ export function AppLayout() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const pending = user ? isPendingTeacher(user) : false;
+  const { needsSetup } = useTwoFactorGate(user);
   const items = NAV.filter((n) => {
     if (!user) return false;
+    // Until two-step sign-in is on, admins and directors only see that page.
+    if (needsSetup) return n.to === TWO_FACTOR_PATH;
     // Pending teachers see only their application and profile; others never see the application.
     if (n.to === '/app/application') return pending;
     if (pending) return n.to === '/app/profile';
     return !n.roles || n.roles.includes(user.role);
   });
 
-  const live = !!user && !pending;
+  const live = !!user && !pending && !needsSetup;
   useNotificationStream(live);
   const unread = useUnreadCount(live).data ?? 0;
   const talks = live && (user.role === 'parent' || user.role === 'teacher');
@@ -150,7 +161,8 @@ export function AppLayout() {
         Skip to content
       </a>
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-e border-slate-100 bg-white p-5 lg:flex">
+      {/* Scrolls on its own when the menu is taller than the screen. */}
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto border-e border-slate-100 bg-white p-5 lg:flex">
         <div className="flex items-center justify-between gap-2">
           <Logo />
           {bell}
@@ -189,7 +201,7 @@ export function AppLayout() {
       {open && (
         <div
           id="mobile-menu"
-          className="fixed inset-x-0 top-[65px] z-20 border-b border-slate-100 bg-white p-4 shadow-lg lg:hidden"
+          className="fixed inset-x-0 top-[65px] z-20 max-h-[calc(100dvh-65px)] overflow-y-auto border-b border-slate-100 bg-white p-4 shadow-lg lg:hidden"
         >
           <nav aria-label={t('nav.menu')} className="flex flex-col gap-1">
             {links(() => setOpen(false))}

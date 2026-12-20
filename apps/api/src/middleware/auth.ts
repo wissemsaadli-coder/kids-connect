@@ -4,6 +4,7 @@ import { hasPermission, type Permission, type Role } from '@kc/shared';
 import { AppError } from '../lib/errors.js';
 import { verifyAccessToken } from '../lib/tokens.js';
 import { UserModel, type User } from '../models/user.model.js';
+import { mustSetUpTwoFactor } from '../modules/auth/twoFactor.service.js';
 
 export interface AuthUser {
   id: string;
@@ -56,6 +57,10 @@ function makeAuthenticate(allowPendingTeacher: boolean): RequestHandler {
         ),
       );
     }
+    // Admins and directors use nothing else until two-step sign-in is on.
+    if (!allowPendingTeacher && (await mustSetUpTwoFactor(user))) {
+      return next(new AppError('TWO_FACTOR_REQUIRED', 'Turn on two-step sign-in first'));
+    }
     req.user = {
       id: String(user._id),
       role: user.role,
@@ -70,7 +75,8 @@ function makeAuthenticate(allowPendingTeacher: boolean): RequestHandler {
 export const authenticate = makeAuthenticate(false);
 /**
  * Also lets in teachers whose account is pending, for the few routes they
- * need to complete their application (profile, documents, submit).
+ * need to complete their application (profile, documents, submit), and
+ * admins and directors who still have to turn on two-step sign-in.
  */
 export const authenticateApplicant = makeAuthenticate(true);
 

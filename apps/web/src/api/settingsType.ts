@@ -11,4 +11,5 @@ export interface Settings {
   teacherDocumentsRetentionDays: number;
   messagingEnabled: boolean;
   rewardsEnabled: boolean;
+  twoFactorRequired: boolean;
 }

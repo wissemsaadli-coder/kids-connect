@@ -77,6 +77,15 @@ const userSchema = new Schema(
     lockedUntil: { type: Date, select: false },
     lastLoginAt: Date,
     passwordChangedAt: Date,
+    /** Two-step sign-in (authenticator app). The secret is encrypted. */
+    twoFactorEnabledAt: Date,
+    twoFactorSecretEnc: { type: String, select: false },
+    /** A secret being set up, until the first code confirms it. */
+    twoFactorPendingEnc: { type: String, select: false },
+    /** Last code step used, so a code works only once. */
+    twoFactorLastStep: { type: Number, select: false },
+    /** Lookup hashes of unused recovery codes. */
+    twoFactorRecovery: { type: [String], select: false, default: undefined },
     teacherProfile: teacherProfileSchema,
     directorProfile: directorProfileSchema,
     studentProfile: studentProfileSchema,
@@ -128,6 +137,7 @@ export function toPublicUser(
     subjects: u.teacherProfile?.subjects ?? undefined,
     grade: u.studentProfile?.grade ?? undefined,
     emailVerified: u.email ? Boolean(u.emailVerifiedAt) : undefined,
+    twoFactorEnabled: u.role === 'student' ? undefined : Boolean(u.twoFactorEnabledAt),
     applicationStatus: u.teacherProfile?.applicationStatus ?? undefined,
     submittedAt: u.teacherProfile?.submittedAt ?? undefined,
     changesReason: u.teacherProfile?.changesReason ?? undefined,

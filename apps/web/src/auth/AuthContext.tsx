@@ -20,7 +20,9 @@ interface Session {
 interface AuthState {
   user: User | null;
   ready: boolean;
-  login: (identifier: string, password: string) => Promise<User>;
+  /** The user, or a ticket when a code from the authenticator app is still needed. */
+  login: (identifier: string, password: string) => Promise<User | { ticket: string }>;
+  loginTwoFactor: (ticket: string, code: string) => Promise<User>;
   setSession: (s: Session) => void;
   setUser: (u: User) => void;
   logout: () => Promise<void>;
@@ -80,9 +82,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession,
       setUser,
       async login(identifier, password) {
-        const s = await api<Session>('/auth/login', {
+        const r = await api<Session | { twoFactorRequired: true; ticket: string }>('/auth/login', {
           method: 'POST',
           body: { identifier, password },
+        });
+        if ('ticket' in r) return { ticket: r.ticket };
+        setSession(r);
+        return r.user;
+      },
+      async loginTwoFactor(ticket, code) {
+        const s = await api<Session>('/auth/login/2fa', {
+          method: 'POST',
+          body: { ticket, code },
         });
         setSession(s);
         return s.user;

@@ -62,6 +62,24 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** A 6-digit code from the authenticator app, or a recovery code ("k7m2-9qpx"). */
+export const twoFactorCodeSchema = z
+  .string()
+  .trim()
+  .min(6)
+  .max(12)
+  .regex(/^[0-9a-zA-Z -]+$/);
+
+/** Second sign-in step: the ticket from a correct password, and a code. */
+export const twoFactorLoginSchema = z.object({
+  ticket: z.string().min(20).max(2000),
+  code: twoFactorCodeSchema,
+});
+export type TwoFactorLoginInput = z.infer<typeof twoFactorLoginSchema>;
+
+/** Roles that must use two-step sign-in when the admin setting is on. */
+export const TWO_FACTOR_REQUIRED_ROLES = ['admin', 'director'] as const;
+
 export const parentRegisterSchema = z.object({
   firstName: nameSchema,
   lastName: nameSchema,

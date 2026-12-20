@@ -24,7 +24,9 @@
     "announcements": "Annonces",
     "messages": "Messages",
     "homes": "Espaces de classe",
-    "rewards": "Badges"
+    "rewards": "Badges",
+    "users": "Personnes",
+    "security": "Validation en deux étapes"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -133,7 +135,8 @@
     "inactive": "Inactive",
     "search": "Rechercher",
     "s_messagingEnabled": "Activer la messagerie parents–enseignants",
-    "s_rewardsEnabled": "Activer les badges et points des élèves"
+    "s_rewardsEnabled": "Activer les badges et points des élèves",
+    "s_twoFactorRequired": "Les administrateurs et directeurs doivent utiliser la validation en deux étapes"
   },
   "review": {
     "title": "Demandes des enseignants",
@@ -209,7 +212,9 @@
     "APPLICATION_LOCKED": "Cette demande ne peut plus être modifiée.",
     "KEY_INVALID": "Ce code n’est pas valide. Vérifiez-le et réessayez.",
     "PARENT_LIMIT_REACHED": "Cet enfant a déjà le nombre maximum de parents reliés.",
-    "CLASS_FULL": "Cette classe est complète."
+    "CLASS_FULL": "Cette classe est complète.",
+    "TWO_FACTOR_REQUIRED": "Activez d'abord la validation en deux étapes.",
+    "TWO_FACTOR_INVALID": "Code incorrect. Vérifiez l'application et réessayez."
   },
   "verify": {
     "check_title": "Vérifiez votre boîte e-mail",
@@ -1020,5 +1025,62 @@
       "points_100": "Atteindre 100 points",
       "points_500": "Atteindre 500 points"
     }
+  },
+  "security": {
+    "page_title": "Validation en deux étapes",
+    "intro": "En plus du mot de passe, vous taperez un code donné par une application sur votre téléphone. Quelqu'un qui connaît votre mot de passe ne pourra pas entrer.",
+    "required_setup": "Votre rôle doit utiliser la validation en deux étapes. Activez-la maintenant pour continuer.",
+    "required_keep": "Votre rôle doit garder la validation en deux étapes. Si vous perdez votre téléphone, demandez à un autre administrateur de la réinitialiser.",
+    "setup_title": "Activation en trois étapes",
+    "step_app": "Installez une application d'authentification sur votre téléphone, par exemple Google Authenticator ou Microsoft Authenticator.",
+    "step_scan": "Scannez le QR code avec l'application.",
+    "step_code": "Tapez le code à 6 chiffres affiché par l'application.",
+    "start": "Commencer",
+    "scan_title": "Scannez ce code avec votre application",
+    "qr_alt": "QR code pour ajouter Kids Connect à votre application d'authentification",
+    "manual": "Impossible de scanner ? Tapez plutôt cette clé dans l'application :",
+    "code": "Code à 6 chiffres",
+    "recovery_code": "Code de secours",
+    "turn_on": "Activer",
+    "codes_title": "Vos codes de secours",
+    "codes_help": "Si vous perdez votre téléphone, chaque code permet de vous connecter une fois. Gardez-les en lieu sûr : ils ne s'affichent qu'une seule fois.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "download": "Télécharger",
+    "codes_saved": "J'ai enregistré ces codes",
+    "done": "Terminé",
+    "title": "Validation en deux étapes",
+    "on": "Activée",
+    "on_since": "Activée depuis le {{date}}.",
+    "codes_left_one": "{{count}} code de secours restant.",
+    "codes_left_other": "{{count}} codes de secours restants.",
+    "new_codes_title": "Nouveaux codes de secours",
+    "new_codes_help": "Crée 10 nouveaux codes. Les anciens ne fonctionnent plus.",
+    "new_codes": "Créer de nouveaux codes",
+    "off_title": "Désactiver la validation en deux étapes",
+    "turn_off": "Désactiver",
+    "login_title": "Encore une étape",
+    "login_help": "Ouvrez votre application d'authentification et tapez le code à 6 chiffres de Kids Connect.",
+    "login_recovery_help": "Tapez l'un des codes de secours enregistrés. Chaque code ne sert qu'une fois.",
+    "verify": "Se connecter",
+    "use_recovery": "Je n'ai pas mon téléphone",
+    "use_app": "Utiliser le code de l'application",
+    "ticket_expired": "Trop de temps a passé. Connectez-vous à nouveau."
+  },
+  "users": {
+    "title": "Personnes",
+    "role": "Rôle",
+    "all_roles": "Tous les rôles",
+    "empty": "Personne ne correspond.",
+    "status_active": "Actif",
+    "status_pending": "En attente",
+    "status_rejected": "Refusé",
+    "status_suspended": "Suspendu",
+    "suspend": "Suspendre",
+    "reactivate": "Réactiver",
+    "two_factor_on": "Deux étapes",
+    "reset_two_factor": "Réinitialiser la validation en deux étapes",
+    "reset_confirm": "Oui, réinitialiser",
+    "reset_help": "À faire seulement après avoir vérifié qui le demande. Ses sessions se ferment et la personne la réactive à sa prochaine connexion."
   }
 }

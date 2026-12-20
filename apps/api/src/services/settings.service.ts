@@ -19,6 +19,8 @@ export const SETTINGS_SCHEMA = z.object({
   teacherDocumentsRetentionDays: z.number().int().min(1).max(3650),
   messagingEnabled: z.boolean(),
   rewardsEnabled: z.boolean(),
+  /** Admins and directors must use two-step sign-in. */
+  twoFactorRequired: z.boolean(),
 });
 export type Settings = z.infer<typeof SETTINGS_SCHEMA>;
 export type SettingKey = keyof Settings;
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   teacherDocumentsRetentionDays: 90,
   messagingEnabled: true,
   rewardsEnabled: true,
+  twoFactorRequired: true,
 };
 
 export const settingsPatchSchema = SETTINGS_SCHEMA.partial().strict();

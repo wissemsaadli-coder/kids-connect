@@ -14,6 +14,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Schools = lazy(() => import('./pages/admin/Schools'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
+const Users = lazy(() => import('./pages/admin/Users'));
+const Security = lazy(() => import('./pages/Security'));
 const TeacherReview = lazy(() => import('./pages/director/TeacherReview'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
@@ -70,6 +72,10 @@ export const routes = [
         children: [
           { index: true, element: s(<Dashboard />) },
           { path: 'profile', element: s(<Profile />) },
+          {
+            element: <RequireAuth roles={['admin', 'director', 'teacher', 'parent']} />,
+            children: [{ path: 'security', element: s(<Security />) }],
+          },
           { path: 'notifications', element: s(<Notifications />) },
           { path: 'announcements', element: s(<Announcements />) },
           {
@@ -129,6 +135,7 @@ export const routes = [
             children: [
               { path: 'schools', element: s(<Schools />) },
               { path: 'settings', element: s(<Settings />) },
+              { path: 'users', element: s(<Users />) },
             ],
           },
           {

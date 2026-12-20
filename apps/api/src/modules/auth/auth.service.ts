@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
-import type { LoginInput, ParentRegisterInput, TeacherRegisterInput } from '@kc/shared';
+import type {
+  LoginInput,
+  ParentRegisterInput,
+  TeacherRegisterInput,
+  TwoFactorLoginInput,
+} from '@kc/shared';
 import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 import { clientIp } from '../../lib/http.js';
@@ -10,7 +15,14 @@ import {
   needsRehash,
   verifyPassword,
 } from '../../lib/password.js';
-import { generateOpaqueToken, sha256, signAccessToken } from '../../lib/tokens.js';
+import {
+  generateOpaqueToken,
+  sha256,
+  signAccessToken,
+  signTwoFactorTicket,
+  verifyTwoFactorTicket,
+} from '../../lib/tokens.js';
+import { checkCode, loadTwoFactorUser } from './twoFactor.service.js';
 import { RefreshTokenModel } from '../../models/refreshToken.model.js';
 import { SchoolModel } from '../../models/school.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
@@ -26,7 +38,7 @@ export interface Session {
   user: ReturnType<typeof toPublicUser>;
 }
 
-async function issueSession(
+export async function issueSession(
   req: Request,
   user: User,
   family: string = randomUUID(),
@@ -72,8 +84,56 @@ function statusError(user: Pick<User, 'status' | 'role'>): AppError | undefined 
   }
 }
 
-export async function login(req: Request, input: LoginInput): Promise<Session> {
+/** A correct password on an account with two-step sign-in: a code is still needed. */
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  ticket: string;
+}
+
+/** Counts a wrong password or code; locks the account after too many. */
+async function recordFailure(
+  req: Request,
+  user: User & { failedLoginCount?: number },
+  reason?: string,
+) {
   const settings = await getSettings();
+  const failed = (user.failedLoginCount ?? 0) + 1;
+  const lock = failed >= settings.loginMaxAttempts;
+  await UserModel.updateOne(
+    { _id: user._id },
+    lock
+      ? {
+          $set: {
+            failedLoginCount: 0,
+            lockedUntil: new Date(Date.now() + settings.loginLockMinutes * 60_000),
+          },
+        }
+      : { $set: { failedLoginCount: failed } },
+  );
+  await audit(req, {
+    action: lock ? 'auth.locked' : 'auth.login_failed',
+    actorId: String(user._id),
+    meta: { failed, ...(reason ? { reason } : {}) },
+  });
+}
+
+async function completeLogin(
+  req: Request,
+  user: User & { passwordHash: string },
+  password?: string,
+) {
+  const update: Record<string, unknown> = { failedLoginCount: 0, lastLoginAt: new Date() };
+  if (password && needsRehash(user.passwordHash))
+    update.passwordHash = await hashPassword(password);
+  await UserModel.updateOne({ _id: user._id }, { $set: update, $unset: { lockedUntil: 1 } });
+  await audit(req, { action: 'auth.login', actorId: String(user._id) });
+  return issueSession(req, user);
+}
+
+export async function login(
+  req: Request,
+  input: LoginInput,
+): Promise<Session | TwoFactorChallenge> {
   const isEmail = input.identifier.includes('@');
   const user = await UserModel.findOne(
     isEmail ? { email: { $eq: input.identifier } } : { username: { $eq: input.identifier } },
@@ -95,24 +155,7 @@ export async function login(req: Request, input: LoginInput): Promise<Session> {
 
   const ok = await verifyPassword(user.passwordHash, input.password);
   if (!ok) {
-    const failed = (user.failedLoginCount ?? 0) + 1;
-    const lock = failed >= settings.loginMaxAttempts;
-    await UserModel.updateOne(
-      { _id: user._id },
-      lock
-        ? {
-            $set: {
-              failedLoginCount: 0,
-              lockedUntil: new Date(Date.now() + settings.loginLockMinutes * 60_000),
-            },
-          }
-        : { $set: { failedLoginCount: failed } },
-    );
-    await audit(req, {
-      action: lock ? 'auth.locked' : 'auth.login_failed',
-      actorId: String(user._id),
-      meta: { failed },
-    });
+    await recordFailure(req, user);
     throw new AppError('INVALID_CREDENTIALS', 'Wrong login or password');
   }
 
@@ -123,11 +166,53 @@ export async function login(req: Request, input: LoginInput): Promise<Session> {
     throw new AppError('EMAIL_NOT_VERIFIED', 'Please confirm your e-mail address first');
   }
 
-  const update: Record<string, unknown> = { failedLoginCount: 0, lastLoginAt: new Date() };
-  if (needsRehash(user.passwordHash)) update.passwordHash = await hashPassword(input.password);
-  await UserModel.updateOne({ _id: user._id }, { $set: update, $unset: { lockedUntil: 1 } });
-  await audit(req, { action: 'auth.login', actorId: String(user._id) });
-  return issueSession(req, user);
+  if (user.twoFactorEnabledAt) {
+    // Failures are not reset yet: wrong codes count towards the same lockout.
+    if (needsRehash(user.passwordHash)) {
+      await UserModel.updateOne(
+        { _id: user._id },
+        { $set: { passwordHash: await hashPassword(input.password) } },
+      );
+    }
+    return {
+      twoFactorRequired: true,
+      ticket: signTwoFactorTicket(String(user._id), user.tokenVersion ?? 0),
+    };
+  }
+  return completeLogin(req, user, input.password);
+}
+
+/** Second step: the ticket from the password step and a code from the app. */
+export async function loginTwoFactor(req: Request, input: TwoFactorLoginInput): Promise<Session> {
+  const claims = verifyTwoFactorTicket(input.ticket);
+  if (!claims) throw new AppError('UNAUTHENTICATED', 'Sign in again');
+  const user = await loadTwoFactorUser(
+    claims.sub,
+    '+passwordHash +failedLoginCount +lockedUntil',
+  ).catch(() => undefined);
+  if (!user || (user.tokenVersion ?? 0) !== claims.tv || !user.twoFactorEnabledAt) {
+    throw new AppError('UNAUTHENTICATED', 'Sign in again');
+  }
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    throw new AppError('ACCOUNT_LOCKED', 'Too many failed attempts, try again later', {
+      retryAt: user.lockedUntil.toISOString(),
+    });
+  }
+  const blocked = statusError(user);
+  if (blocked) throw blocked;
+  if (!(await checkCode(user, input.code))) {
+    await recordFailure(req, user, 'two_factor');
+    throw new AppError('TWO_FACTOR_INVALID', 'Wrong code');
+  }
+  return completeLogin(req, user as User & { passwordHash: string });
+}
+
+/** Ends every refresh token of a user (access tokens end with a tokenVersion bump). */
+export async function revokeRefreshTokens(userId: string) {
+  await RefreshTokenModel.updateMany(
+    { user: userId, revokedAt: { $exists: false } },
+    { $set: { revokedAt: new Date() } },
+  );
 }
 
 /**

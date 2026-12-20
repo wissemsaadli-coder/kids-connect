@@ -24,6 +24,7 @@ describe('mail server settings', () => {
             user: {
               id: 'a1',
               role: 'admin',
+              twoFactorEnabled: true,
               status: 'active',
               firstName: 'A',
               lastName: 'D',

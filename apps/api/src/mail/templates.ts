@@ -4,6 +4,8 @@ export type EmailKind =
   | 'verify_email'
   | 'reset_password'
   | 'account_exists'
+  | 'two_factor_on'
+  | 'two_factor_off'
   | 'teacher_submitted'
   | 'teacher_approved'
   | 'teacher_rejected'
@@ -47,6 +49,18 @@ const ar: Catalog = {
     intro: 'حاول أحدهم إنشاء حساب جديد بهذا البريد، لكن لديك حساب بالفعل.',
     action: 'نسيت كلمة المرور؟',
     outro: 'إذا لم تكن أنت، تجاهل هذه الرسالة.',
+  }),
+  two_factor_on: () => ({
+    subject: 'تمّ تفعيل التحقّق بخطوتين',
+    intro: 'تمّ تفعيل التحقّق بخطوتين على حسابك. سيُطلب منك رمز من تطبيق المصادقة عند كل دخول.',
+    action: 'أمان الحساب',
+    outro: 'إذا لم تقم بذلك، غيّر كلمة المرور فورًا واتصل بالمسؤول.',
+  }),
+  two_factor_off: () => ({
+    subject: 'تمّ إيقاف التحقّق بخطوتين',
+    intro: 'تمّ إيقاف التحقّق بخطوتين على حسابك.',
+    action: 'أمان الحساب',
+    outro: 'إذا لم تطلب ذلك، غيّر كلمة المرور فورًا واتصل بالمسؤول.',
   }),
   teacher_submitted: (v) => ({
     subject: 'طلب معلّم جديد للمراجعة',
@@ -101,6 +115,21 @@ const fr: Catalog = {
     action: 'Mot de passe oublié ?',
     outro: "Si ce n'était pas vous, ignorez ce message.",
   }),
+  two_factor_on: () => ({
+    subject: 'Validation en deux étapes activée',
+    intro:
+      "La validation en deux étapes est activée sur votre compte. Un code de votre application d'authentification sera demandé à chaque connexion.",
+    action: 'Sécurité du compte',
+    outro:
+      "Si ce n'est pas vous, changez votre mot de passe tout de suite et contactez l'administrateur.",
+  }),
+  two_factor_off: () => ({
+    subject: 'Validation en deux étapes désactivée',
+    intro: 'La validation en deux étapes a été désactivée sur votre compte.',
+    action: 'Sécurité du compte',
+    outro:
+      "Si vous ne l'avez pas demandé, changez votre mot de passe tout de suite et contactez l'administrateur.",
+  }),
   teacher_submitted: (v) => ({
     subject: 'Nouvelle demande enseignant à examiner',
     intro: `${v.teacherName} a envoyé une demande de compte enseignant pour votre école, avec ses documents.`,
@@ -152,6 +181,19 @@ const en: Catalog = {
     intro: 'Someone tried to create a new account with this address, but you already have one.',
     action: 'Forgot your password?',
     outro: "If this wasn't you, ignore this message.",
+  }),
+  two_factor_on: () => ({
+    subject: 'Two-step sign-in turned on',
+    intro:
+      'Two-step sign-in is now on for your account. You will be asked for a code from your authenticator app each time you sign in.',
+    action: 'Account security',
+    outro: 'If this was not you, change your password now and contact the administrator.',
+  }),
+  two_factor_off: () => ({
+    subject: 'Two-step sign-in turned off',
+    intro: 'Two-step sign-in was turned off for your account.',
+    action: 'Account security',
+    outro: 'If you did not ask for this, change your password now and contact the administrator.',
   }),
   teacher_submitted: (v) => ({
     subject: 'New teacher request to review',

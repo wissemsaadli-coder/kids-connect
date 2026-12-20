@@ -27,6 +27,8 @@ const STATUS: Record<ErrorCode, number> = {
   RATE_LIMITED: 429,
   INTERNAL: 500,
   MAINTENANCE: 503,
+  TWO_FACTOR_REQUIRED: 403,
+  TWO_FACTOR_INVALID: 401,
 };
 
 export class AppError extends Error {
