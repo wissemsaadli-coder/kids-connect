@@ -120,6 +120,13 @@ export default function Login() {
             className="font-bold text-brand-700 underline-offset-4 hover:underline"
           >
             {t('landing.cta_teacher')}
+          </Link>{' '}
+          ·{' '}
+          <Link
+            to="/register/director"
+            className="font-bold text-brand-700 underline-offset-4 hover:underline"
+          >
+            {t('landing.cta_director')}
           </Link>
         </p>
       </Card>

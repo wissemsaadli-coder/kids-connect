@@ -132,7 +132,27 @@ export default function Dashboard() {
       </header>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {user.role === 'admin' && <AdminStats />}
-        {user.role === 'director' && <DirectorPending />}
+        {user.role === 'director' && (
+          <>
+            <DirectorPending />
+            <LinkTile
+              icon="📈"
+              title={t('school.title')}
+              color="bg-emerald-100"
+              text={t('dash.director_school_text')}
+              to="/app/school"
+              cta={t('dash.open')}
+            />
+            <LinkTile
+              icon="📣"
+              title={t('ann.new_school')}
+              color="bg-sun-300"
+              text={t('ann.school_help')}
+              to="/app/announcements"
+              cta={t('dash.open')}
+            />
+          </>
+        )}
         {user.role === 'teacher' && (
           <>
             <LinkTile

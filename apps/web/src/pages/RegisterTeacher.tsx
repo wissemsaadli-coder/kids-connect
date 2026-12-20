@@ -2,7 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
-import { teacherRegisterSchema, type Language } from '@kc/shared';
+import { directorRegisterSchema, teacherRegisterSchema, type Language } from '@kc/shared';
 import type { z } from 'zod';
 import { api } from '../api/client';
 import { usePublicSchools, useReference } from '../api/hooks';
@@ -39,7 +39,9 @@ function Chip({
   );
 }
 
-export default function RegisterTeacher() {
+/** Teachers and school directors ask for an account the same way. */
+export default function RegisterTeacher({ role = 'teacher' }: { role?: 'teacher' | 'director' }) {
+  const director = role === 'director';
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -50,28 +52,40 @@ export default function RegisterTeacher() {
   const schools = usePublicSchools(deferred);
 
   const { register, handleSubmit, control, formState } = useForm<FormValues>({
-    resolver: zodResolver(teacherRegisterSchema),
-    defaultValues: { language: lang, grades: [], subjects: [] },
+    resolver: zodResolver(
+      (director ? directorRegisterSchema : teacherRegisterSchema) as typeof teacherRegisterSchema,
+    ),
+    defaultValues: director ? { language: lang } : { language: lang, grades: [], subjects: [] },
   });
   const e = formState.errors;
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     try {
-      await api('/auth/register/teacher', { method: 'POST', body: values });
+      await api(`/auth/register/${role}`, { method: 'POST', body: values });
       setSentTo(values.email);
     } catch (err) {
       setError(errorMessage(t, err));
     }
   });
 
-  if (sentTo) return <CheckEmail email={sentTo} extra={t('verify.teacher_next')} />;
+  if (sentTo)
+    return (
+      <CheckEmail
+        email={sentTo}
+        extra={director ? t('verify.director_next') : t('verify.teacher_next')}
+      />
+    );
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10">
       <Card>
-        <h1 className="text-3xl font-black text-brand-900">{t('auth.teacher_title')}</h1>
-        <p className="mt-2 mb-6 text-slate-600">{t('auth.teacher_intro')}</p>
+        <h1 className="text-3xl font-black text-brand-900">
+          {director ? t('auth.director_title') : t('auth.teacher_title')}
+        </h1>
+        <p className="mt-2 mb-6 text-slate-600">
+          {director ? t('auth.director_intro') : t('auth.teacher_intro')}
+        </p>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {error && <Alert>{error}</Alert>}
           <div className="grid gap-5 sm:grid-cols-2">
@@ -162,71 +176,83 @@ export default function RegisterTeacher() {
             )}
           />
 
-          <Controller
-            control={control}
-            name="grades"
-            render={({ field }) => (
-              <fieldset>
-                <legend className="mb-2 font-semibold text-slate-700">{t('auth.grades')}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {reference.data?.grades.map((g) => {
-                    const sel = field.value?.includes(g.value) ?? false;
-                    return (
-                      <Chip
-                        key={g.value}
-                        selected={sel}
-                        onClick={() =>
-                          field.onChange(
-                            sel
-                              ? field.value!.filter((x) => x !== g.value)
-                              : [...(field.value ?? []), g.value],
-                          )
-                        }
-                      >
-                        {g.label[lang]}
-                      </Chip>
-                    );
-                  })}
-                </div>
-                {e.grades && (
-                  <p className="mt-1 text-sm font-semibold text-rose-700">{t('errors.required')}</p>
+          {!director && (
+            <>
+              <Controller
+                control={control}
+                name="grades"
+                render={({ field }) => (
+                  <fieldset>
+                    <legend className="mb-2 font-semibold text-slate-700">
+                      {t('auth.grades')}
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {reference.data?.grades.map((g) => {
+                        const sel = field.value?.includes(g.value) ?? false;
+                        return (
+                          <Chip
+                            key={g.value}
+                            selected={sel}
+                            onClick={() =>
+                              field.onChange(
+                                sel
+                                  ? field.value!.filter((x) => x !== g.value)
+                                  : [...(field.value ?? []), g.value],
+                              )
+                            }
+                          >
+                            {g.label[lang]}
+                          </Chip>
+                        );
+                      })}
+                    </div>
+                    {e.grades && (
+                      <p className="mt-1 text-sm font-semibold text-rose-700">
+                        {t('errors.required')}
+                      </p>
+                    )}
+                  </fieldset>
                 )}
-              </fieldset>
-            )}
-          />
+              />
 
-          <Controller
-            control={control}
-            name="subjects"
-            render={({ field }) => (
-              <fieldset>
-                <legend className="mb-2 font-semibold text-slate-700">{t('auth.subjects')}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {reference.data?.subjects.map((s) => {
-                    const sel = field.value?.includes(s.code) ?? false;
-                    return (
-                      <Chip
-                        key={s.code}
-                        selected={sel}
-                        onClick={() =>
-                          field.onChange(
-                            sel
-                              ? field.value!.filter((x) => x !== s.code)
-                              : [...(field.value ?? []), s.code],
-                          )
-                        }
-                      >
-                        {s.name[lang]}
-                      </Chip>
-                    );
-                  })}
-                </div>
-                {e.subjects && (
-                  <p className="mt-1 text-sm font-semibold text-rose-700">{t('errors.required')}</p>
+              <Controller
+                control={control}
+                name="subjects"
+                render={({ field }) => (
+                  <fieldset>
+                    <legend className="mb-2 font-semibold text-slate-700">
+                      {t('auth.subjects')}
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {reference.data?.subjects.map((s) => {
+                        const sel = field.value?.includes(s.code) ?? false;
+                        return (
+                          <Chip
+                            key={s.code}
+                            selected={sel}
+                            onClick={() =>
+                              field.onChange(
+                                sel
+                                  ? field.value!.filter((x) => x !== s.code)
+                                  : [...(field.value ?? []), s.code],
+                              )
+                            }
+                          >
+                            {s.name[lang]}
+                          </Chip>
+                        );
+                      })}
+                    </div>
+                    {e.subjects && (
+                      <p className="mt-1 text-sm font-semibold text-rose-700">
+                        {t('errors.required')}
+                      </p>
+                    )}
+                  </fieldset>
                 )}
-              </fieldset>
-            )}
-          />
+              />
+            </>
+          )}
 
           <Field
             label={t('auth.password')}

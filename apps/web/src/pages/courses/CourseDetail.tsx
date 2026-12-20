@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { api, mediaSrc } from '../../api/client';
+import { PictureUpload } from '../../components/PictureUpload';
 import type { CourseDetail as Course } from '../../api/types';
 import { useLabels } from '../../api/useClassNames';
 import { Alert, Badge, Button, Card, Input, PageLoader } from '../../components/ui';
@@ -545,6 +546,13 @@ export default function CourseDetail() {
 
   return (
     <div className="flex flex-col gap-6">
+      {c.coverUrl && (
+        <img
+          src={mediaSrc(c.coverUrl)}
+          alt=""
+          className="aspect-[3/1] max-h-56 w-full rounded-3xl object-cover"
+        />
+      )}
       <div className="flex flex-col gap-2">
         <Link to={back} className="font-bold text-brand-700 hover:underline">
           ← {c.access === 'parent' ? t('nav.children') : t('courses.title')}
@@ -605,6 +613,16 @@ export default function CourseDetail() {
               )}
             </div>
           )}
+          <Card>
+            <h2 className="mb-3 text-lg font-black">{t('pictures.cover')}</h2>
+            <PictureUpload<{ coverUrl: string }>
+              kind="cover"
+              url={c.coverUrl}
+              endpoint={`/courses/${c.id}/cover`}
+              label={t('pictures.cover_of', { name: c.title })}
+              onChange={(r) => setCourse({ ...c, coverUrl: r?.coverUrl })}
+            />
+          </Card>
           <PublishPanel c={c} onChanged={setCourse} />
           <OutlineEditor c={c} onChanged={setCourse} />
           <CourseAssignments c={c} owner={c.access === 'owner'} />

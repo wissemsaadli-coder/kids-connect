@@ -26,7 +26,13 @@
     "homes": "Homes",
     "rewards": "Badges",
     "users": "People",
-    "security": "Two-step sign-in"
+    "security": "Two-step sign-in",
+    "school": "My school",
+    "directors": "Directors",
+    "content": "Content",
+    "subjects": "Subjects",
+    "audit": "Audit log",
+    "progress": "My progress"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -41,7 +47,8 @@
     "f_parents_title": "For parents",
     "f_parents": "Follow your children's progress and grades.",
     "f_schools_title": "For schools",
-    "f_schools": "Directors manage their school's teachers."
+    "f_schools": "Directors manage their school's teachers.",
+    "cta_director": "I am a school director"
   },
   "auth": {
     "login_title": "Welcome back",
@@ -69,7 +76,9 @@
     "no_school": "No school found",
     "grades": "Grades I teach",
     "subjects": "Subjects I teach",
-    "have_account": "Already have an account?"
+    "have_account": "Already have an account?",
+    "director_title": "School director account request",
+    "director_intro": "After you confirm your email, you will upload proof documents (CIN, appointment decision…). The platform administrators check them before your account opens."
   },
   "dash": {
     "hello": "Hello, {{name}}!",
@@ -100,7 +109,8 @@
     "student_courses_text": "Open your lessons and see how far you have come.",
     "teacher_assignments_text": "Create exercises, homework, quizzes and exams, then grade them.",
     "student_tasks_text": "See what to do and your marks.",
-    "parent_grades_text": "See your children's marks and averages."
+    "parent_grades_text": "See your children's marks and averages.",
+    "director_school_text": "Your school’s numbers: teachers, classes, pupils, averages and work handed in."
   },
   "admin": {
     "schools_title": "Schools",
@@ -136,7 +146,8 @@
     "search": "Search",
     "s_messagingEnabled": "Turn on parent–teacher messaging",
     "s_rewardsEnabled": "Turn on badges and points for students",
-    "s_twoFactorRequired": "Admins and directors must use two-step sign-in"
+    "s_twoFactorRequired": "Admins and directors must use two-step sign-in",
+    "s_directorSignupOpen": "School director sign-up open"
   },
   "review": {
     "title": "Teacher requests",
@@ -155,7 +166,17 @@
     "confirm_changes": "Send to the teacher",
     "submitted_on": "Sent on {{date}}",
     "no_documents": "No documents.",
-    "document_purged": "Deleted after the retention period"
+    "document_purged": "Deleted after the retention period",
+    "directors_title": "School director requests",
+    "suspended": "Left the school",
+    "remove": "Left the school",
+    "remove_help": "Their account is closed and they are signed out. Their classes, courses and marks stay, so pupils keep their work.",
+    "remove_reason": "Why? (e.g. moved to another school)",
+    "confirm_remove": "Close their account",
+    "removed_reason": "Left: {{reason}}",
+    "take_back": "Take back",
+    "other_directors_one": "This school already has {{count}} active director.",
+    "other_directors_other": "This school already has {{count}} active directors."
   },
   "profile": {
     "title": "My profile",
@@ -230,7 +251,8 @@
     "failed_title": "This link does not work",
     "failed_text": "Links work once and expire after 24 hours. Sign in to get a new one.",
     "login_blocked": "Confirm your email before signing in.",
-    "teacher_next": "After confirming, sign in to upload your proof documents."
+    "teacher_next": "After confirming, sign in to upload your proof documents.",
+    "director_next": "Then sign in to upload your documents. The platform administrators will check them."
   },
   "reset": {
     "forgot_link": "Forgot your password?",
@@ -271,7 +293,11 @@
     "view": "View",
     "replace": "Replace",
     "upload": "Upload",
-    "remove": "Remove"
+    "remove": "Remove",
+    "title_director": "My school director application",
+    "intro_director": "Upload clear photos or scans of your documents, then send your application to the platform administrators.",
+    "submitted_text_director": "Sent on {{date}}. The platform administrators are checking your documents. We will email you the answer.",
+    "changes_title_director": "The administrators asked for changes:"
   },
   "docs": {
     "cin_front": "National ID card (front)",
@@ -793,7 +819,9 @@
       "join_request": "Requests to join my classes",
       "join_decided": "Answers to my join requests",
       "submission_to_grade": "Work waiting for my marking",
-      "message": "Messages"
+      "message": "Messages",
+      "assignment_due_soon": "Reminders before a deadline",
+      "assignment_missed": "Missed deadlines"
     },
     "t": {
       "course_published": "{{teacherName}} published the course “{{title}}”.",
@@ -816,7 +844,12 @@
       "post_refused": "Your teacher did not approve your post in «{{title}}».",
       "home_comment": "{{senderName}} commented on your post in «{{title}}».",
       "badge_earned": "New badge: {{badge}}! Well done!",
-      "badge_earned_child": "{{childName}} earned a new badge: {{badge}}."
+      "badge_earned_child": "{{childName}} earned a new badge: {{badge}}.",
+      "director_application": "{{teacherName}} sent a school director application.",
+      "assignment_due_soon": "Reminder: “{{title}}” is due {{date}} and is not handed in yet.",
+      "assignment_due_soon_child": "Reminder: {{childName}} has not handed in “{{title}}”, due {{date}}.",
+      "assignment_missed": "The deadline for “{{title}}” has passed and it was not handed in.",
+      "assignment_missed_child": "{{childName}} did not hand in “{{title}}” before the deadline."
     }
   },
   "ann": {
@@ -835,7 +868,10 @@
     "students_only": "Students only",
     "delete_confirm": "Delete this announcement for everyone?",
     "child": "Child",
-    "all_children": "All my children"
+    "all_children": "All my children",
+    "new_school": "Write to the whole school",
+    "school_help": "Every teacher and pupil of your school sees it, and parents too if you tick the box.",
+    "whole_school": "Whole school"
   },
   "mail": {
     "title": "E-mail sending",
@@ -1083,6 +1119,130 @@
     "two_factor_on": "Two-step sign-in",
     "reset_two_factor": "Reset two-step sign-in",
     "reset_confirm": "Yes, reset it",
-    "reset_help": "Only do this after checking who is asking. Their sessions end, and they set it up again at their next sign-in."
+    "reset_help": "Only do this after checking who is asking. Their sessions end, and they set it up again at their next sign-in.",
+    "status": "Status",
+    "all_statuses": "All statuses",
+    "status_deleted": "Deleted",
+    "edit": "Edit",
+    "email_hint": "Changing it signs them out; they use the new address from now on.",
+    "send_reset": "Send a password link",
+    "new_password_button": "New password",
+    "reset_sent": "A link to choose a new password was sent to {{email}}.",
+    "new_password": "New password: {{password}}. Give it to the pupil or their parent; it is shown only once.",
+    "delete": "Delete",
+    "delete_confirm": "Erase this person’s data for good?"
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Every sensitive action on the platform: sign-ins, approvals, changes to accounts, content and settings.",
+    "action": "Action",
+    "all": "All actions",
+    "target": "Target",
+    "target_hint": "The id of a person, class, course…",
+    "from": "From",
+    "to": "To",
+    "count_one": "{{count}} entry",
+    "count_other": "{{count}} entries",
+    "when": "When",
+    "who": "Who",
+    "details": "Details",
+    "filter_actor": "Show only this person’s actions",
+    "system": "Platform",
+    "only_actor": "Only actions by {{name}}.",
+    "clear": "Show everyone"
+  },
+  "content": {
+    "title": "Content",
+    "intro": "Find any course or assignment on the platform and remove what breaks the rules. Removal cannot be undone and is written in the audit log.",
+    "search": "Search by title",
+    "empty": "Nothing matches.",
+    "delete_confirm": "Delete it for good, with its pupils’ work?",
+    "courses": "Courses",
+    "assignments": "Assignments",
+    "s_draft": "Draft",
+    "s_published": "Published"
+  },
+  "pictures": {
+    "photo": "Profile photo",
+    "photo_of": "Photo of {{name}}",
+    "cover": "Cover picture",
+    "cover_of": "Cover of {{name}}",
+    "add": "Add a picture",
+    "change": "Change the picture",
+    "remove": "Remove",
+    "help": "JPEG, PNG or WebP, up to 5 MB. We remove the photo’s hidden details (place, camera) before saving it.",
+    "too_big": "Pictures must be at most 5 MB."
+  },
+  "progress": {
+    "open": "See progress",
+    "title": "How {{name}} is doing",
+    "my_title": "My progress",
+    "average": "Average",
+    "done": "Handed in",
+    "to_do": "To do",
+    "missed": "Missed",
+    "by_subject": "Average by subject",
+    "trend": "Average by month",
+    "month": "Month",
+    "courses": "Courses",
+    "course": "Course",
+    "course_progress": "Done",
+    "no_courses": "No course yet.",
+    "no_marks": "No marks yet.",
+    "recent": "Latest marks",
+    "attendance": "Attendance this school year",
+    "present": "Present",
+    "late": "Late",
+    "absent": "Absent",
+    "rewards": "Badges and points",
+    "badges_one": "· {{count}} badge",
+    "badges_other": "· {{count}} badges"
+  },
+  "school": {
+    "title": "School dashboard",
+    "pick": "Choose a school to see its dashboard:",
+    "teachers": "Teachers",
+    "classes": "Classes",
+    "pupils": "Pupils",
+    "courses": "Courses",
+    "assignments": "Assignments",
+    "average": "Average",
+    "completion": "Work handed in",
+    "completion_help": "Share of work handed in, for work whose deadline has passed.",
+    "by_grade": "Average by grade",
+    "by_subject": "Average by subject",
+    "completion_by_subject": "Work handed in by subject",
+    "grade": "Grade",
+    "subject": "Subject",
+    "no_marks": "No published marks yet.",
+    "marks_count_one": "{{count}} mark",
+    "marks_count_other": "{{count}} marks",
+    "teacher_table": "Teachers",
+    "teacher": "Teacher",
+    "manage_teachers": "Manage teachers",
+    "no_teachers": "No teacher yet.",
+    "left": "Left"
+  },
+  "subjects": {
+    "title": "Subjects",
+    "intro": "Correct the names and the grades where each subject is taught, change their order, or hide a subject from forms. Codes stay the same so existing classes and marks are kept.",
+    "hidden": "Hidden",
+    "hide": "Hide",
+    "show": "Show again",
+    "edit": "Edit",
+    "up": "Move {{name}} up",
+    "down": "Move {{name}} down",
+    "grades": "Taught in",
+    "name_ar": "Name in Arabic",
+    "name_fr": "Name in French",
+    "name_en": "Name in English"
+  },
+  "tprofile": {
+    "see_mine": "See my teacher page",
+    "bio": "About me",
+    "bio_hint": "A few words shown on your teacher page (up to 500 characters).",
+    "about": "About",
+    "no_bio": "No presentation yet.",
+    "since": "On Kids Connect since {{date}}"
   }
 }

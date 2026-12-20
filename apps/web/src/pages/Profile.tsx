@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { changePasswordSchema, updateProfileSchema } from '@kc/shared';
+import { TEACHER_BIO_MAX, changePasswordSchema, updateProfileSchema } from '@kc/shared';
 import type { z } from 'zod';
 import { api } from '../api/client';
 import type { User } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { PictureUpload } from '../components/PictureUpload';
 import { Alert, Button, Card, Field, Input, PasswordInput } from '../components/ui';
 import { errorMessage } from '../lib/errors';
 
@@ -21,6 +22,8 @@ export default function Profile() {
     resolver: zodResolver(updateProfileSchema),
     values: { firstName: user?.firstName, lastName: user?.lastName },
   });
+  const [bio, setBio] = useState(user?.bio ?? '');
+  useEffect(() => setBio(user?.bio ?? ''), [user?.bio]);
   const pwd = useForm<z.input<typeof changePasswordSchema>>({
     resolver: zodResolver(changePasswordSchema),
   });
@@ -29,7 +32,10 @@ export default function Profile() {
 
   const saveProfile = profile.handleSubmit(async (values) => {
     try {
-      const r = await api<{ user: User }>('/auth/me', { method: 'PATCH', body: values });
+      const r = await api<{ user: User }>('/auth/me', {
+        method: 'PATCH',
+        body: user.role === 'teacher' ? { ...values, bio: bio.trim() } : values,
+      });
       setUser(r.user);
       setMsg({ tone: 'success', text: t('admin.saved') });
     } catch (err) {
@@ -55,6 +61,26 @@ export default function Profile() {
     <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="text-3xl font-black">{t('profile.title')}</h1>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+      {user.role !== 'student' && (
+        <Card>
+          <h2 className="mb-4 text-xl font-black">{t('pictures.photo')}</h2>
+          <PictureUpload<{ user: User }>
+            kind="avatar"
+            url={user.avatarUrl}
+            endpoint="/auth/me/avatar"
+            label={t('pictures.photo_of', { name: `${user.firstName} ${user.lastName}` })}
+            onChange={(r) => r && setUser(r.user)}
+          />
+          {user.role === 'teacher' && user.status === 'active' && (
+            <Link
+              to={`/app/teacher/${user.id}`}
+              className="mt-4 inline-block font-bold text-brand-700 underline underline-offset-4"
+            >
+              {t('tprofile.see_mine')}
+            </Link>
+          )}
+        </Card>
+      )}
       <Card>
         <form onSubmit={saveProfile} className="flex flex-col gap-5" noValidate>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -71,6 +97,20 @@ export default function Profile() {
               {(p) => <Input {...p} {...profile.register('lastName')} />}
             </Field>
           </div>
+          {user.role === 'teacher' && (
+            <Field label={t('tprofile.bio')} hint={t('tprofile.bio_hint')}>
+              {(p) => (
+                <textarea
+                  {...p}
+                  rows={4}
+                  value={bio}
+                  maxLength={TEACHER_BIO_MAX}
+                  onChange={(e) => setBio(e.target.value)}
+                  className="w-full rounded-2xl border-2 border-slate-200 bg-white p-4 text-base outline-none focus:border-brand-500"
+                />
+              )}
+            </Field>
+          )}
           <p className="text-slate-500" dir="ltr">
             {user.email ?? user.username}
           </p>

@@ -68,6 +68,14 @@ export function CourseCard({
   return (
     <Link to={to} className="block rounded-3xl">
       <Card className="flex h-full flex-col gap-2 transition hover:ring-brand-500">
+        {c.coverUrl && (
+          <img
+            src={mediaSrc(c.coverUrl)}
+            alt=""
+            loading="lazy"
+            className="-mx-1 -mt-1 aspect-[3/1] w-[calc(100%+0.5rem)] rounded-2xl object-cover"
+          />
+        )}
         <div className="flex items-start justify-between gap-2">
           <p dir="auto" className="text-xl font-black">
             {c.title}
