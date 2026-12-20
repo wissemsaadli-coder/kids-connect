@@ -241,7 +241,7 @@ adminRouter.get(
     const filter: Record<string, unknown> = {};
     if (q.action)
       filter.action = q.action.endsWith('.')
-        ? { $regex: `^${q.action.replace(/\./g, '\\.')}` }
+        ? { $regex: `^${q.action.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` }
         : { $eq: q.action };
     if (q.actor) filter.actor = { $eq: q.actor };
     if (q.target) filter.targetId = { $eq: q.target };
