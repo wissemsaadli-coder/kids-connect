@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { login, switchLanguage, useLanguage } from './helpers';
+import { login, logout, switchLanguage, useLanguage } from './helpers';
 
 /**
  * Accessibility audit with axe-core (WCAG 2.1 A and AA rules) on the main
@@ -72,8 +72,18 @@ const ROLES: { id: string; pages: string[] }[] = [
     id: 'parent@demo.tn',
     pages: ['/app', '/app/children', '/app/homes', '/app/rewards', '/app/messages'],
   },
-  { id: 'director@demo.tn', pages: ['/app', '/app/teachers', '/app/homes'] },
-  { id: 'admin@e2e.tn', pages: ['/app', '/app/schools', '/app/settings', '/app/teachers'] },
+  { id: 'director@demo.tn', pages: ['/app', '/app/teachers', '/app/homes', '/app/security'] },
+  {
+    id: 'admin@e2e.tn',
+    pages: [
+      '/app',
+      '/app/schools',
+      '/app/settings',
+      '/app/users',
+      '/app/teachers',
+      '/app/security',
+    ],
+  },
 ];
 
 for (const role of ROLES) {
@@ -97,3 +107,17 @@ for (const role of ROLES) {
     }
   });
 }
+
+test('two-step sign-in: code step at the next sign-in', async ({ page }) => {
+  // The director turned it on in the test above; signing in again asks for a code.
+  await useLanguage(page, 'fr');
+  await page.goto('/login');
+  await page.getByLabel(/e-mail ou/i).fill('director@demo.tn');
+  await page.getByLabel(/^mot de passe$/i).fill('KidsConnect#2026');
+  await page.getByRole('button', { name: /^se connecter$/i }).click();
+  await page.locator('input[autocomplete="one-time-code"]').waitFor();
+  await audit(page, 'two-step code (fr)');
+  await logout(page);
+  await login(page, 'director@demo.tn');
+  await expect(page).toHaveURL(/\/app$/);
+});

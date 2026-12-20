@@ -8,6 +8,7 @@ import { SchoolModel } from '../src/models/school.model.js';
 import { UserModel } from '../src/models/user.model.js';
 import { ensureReferenceData } from '../src/services/reference.service.js';
 import { clearSettingsCache } from '../src/services/settings.service.js';
+import { SettingModel } from '../src/models/setting.model.js';
 import { setStorage, type PrivateStorage } from '../src/lib/storage.js';
 import { testOutbox } from '../src/mail/mailer.js';
 
@@ -48,6 +49,8 @@ export async function setupDb() {
   await mongoose.connect(url.toString());
   await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
   await ensureReferenceData();
+  // Most tests sign in as admins and directors directly; two-factor.test.ts turns this back on.
+  await SettingModel.create({ key: 'twoFactorRequired', value: false });
   clearSettingsCache();
 }
 

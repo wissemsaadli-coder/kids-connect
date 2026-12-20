@@ -6,6 +6,10 @@ import {
   verifyEmailSchema,
   type ResetPasswordInput,
   loginSchema,
+  PASSWORD_MAX,
+  twoFactorCodeSchema,
+  twoFactorLoginSchema,
+  type TwoFactorLoginInput,
   parentRegisterSchema,
   teacherRegisterSchema,
   updateProfileSchema,
@@ -13,7 +17,7 @@ import {
   type ParentRegisterInput,
   type TeacherRegisterInput,
 } from '@kc/shared';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { isProd } from '../../config/env.js';
 import { authenticateApplicant } from '../../middleware/auth.js';
 import {
@@ -26,6 +30,7 @@ import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../lib/errors.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import * as auth from './auth.service.js';
+import * as twoFactor from './twoFactor.service.js';
 
 export const REFRESH_COOKIE = 'kc_rt';
 const COOKIE_PATH = '/api/v1/auth';
@@ -58,7 +63,23 @@ authRouter.post(
   loginIdentifierLimiter,
   validate({ body: loginSchema }),
   async (req, res) => {
-    sendSession(res, await auth.login(req, req.valid.body as LoginInput));
+    const result = await auth.login(req, req.valid.body as LoginInput);
+    if ('twoFactorRequired' in result) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(result);
+      return;
+    }
+    sendSession(res, result);
+  },
+);
+
+/** Second sign-in step for accounts with two-step sign-in. */
+authRouter.post(
+  '/login/2fa',
+  authLimiter,
+  validate({ body: twoFactorLoginSchema }),
+  async (req, res) => {
+    sendSession(res, await auth.loginTwoFactor(req, req.valid.body as TwoFactorLoginInput));
   },
 );
 
@@ -104,6 +125,62 @@ authRouter.post('/logout-all', authenticateApplicant, async (req, res) => {
 authRouter.get('/me', authenticateApplicant, (req, res) => {
   res.json({ user: toPublicUser(req.user!.doc) });
 });
+
+const codeBody = z.object({ code: twoFactorCodeSchema });
+
+authRouter.get('/2fa', authenticateApplicant, async (req, res) => {
+  res.json({ twoFactor: await twoFactor.status(req.user!.doc) });
+});
+
+authRouter.post('/2fa/setup', authenticateApplicant, authLimiter, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await twoFactor.startSetup(req, req.user!.doc));
+});
+
+/** Turns it on. Other sessions end; this one gets a new session. */
+authRouter.post(
+  '/2fa/enable',
+  authenticateApplicant,
+  authLimiter,
+  validate({ body: codeBody }),
+  async (req, res) => {
+    const { code } = req.valid.body as { code: string };
+    const { user, recoveryCodes } = await twoFactor.enable(req, req.user!.id, code);
+    await auth.revokeRefreshTokens(req.user!.id);
+    const session = await auth.issueSession(req, user);
+    res.cookie(REFRESH_COOKIE, session.refreshToken, cookieOptions(session.refreshExpiresAt));
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ accessToken: session.accessToken, user: session.user, recoveryCodes });
+  },
+);
+
+authRouter.post(
+  '/2fa/recovery-codes',
+  authenticateApplicant,
+  authLimiter,
+  validate({ body: codeBody }),
+  async (req, res) => {
+    const { code } = req.valid.body as { code: string };
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ recoveryCodes: await twoFactor.regenerateRecoveryCodes(req, req.user!.id, code) });
+  },
+);
+
+authRouter.post(
+  '/2fa/disable',
+  authenticateApplicant,
+  authLimiter,
+  validate({
+    body: z.object({ password: z.string().min(1).max(PASSWORD_MAX), code: twoFactorCodeSchema }),
+  }),
+  async (req, res) => {
+    const { password, code } = req.valid.body as { password: string; code: string };
+    await twoFactor.disable(req, req.user!.id, password, code);
+    res.json({
+      twoFactor: await twoFactor.status({ ...req.user!.doc, twoFactorEnabledAt: undefined }),
+    });
+  },
+);
 
 authRouter.patch(
   '/me',

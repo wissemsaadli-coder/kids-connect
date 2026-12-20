@@ -12,7 +12,8 @@ import { errorMessage } from '../lib/errors';
 
 export default function Login() {
   const { t } = useTranslation();
-  const { login } = useAuth();
+  const { login, loginTwoFactor } = useAuth();
+  const [ticket, setTicket] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
@@ -21,12 +22,20 @@ export default function Login() {
     resolver: zodResolver(loginSchema),
   });
 
+  const goOn = () => {
+    const from = (location.state as { from?: string } | null)?.from;
+    navigate(from?.startsWith('/app') ? from : '/app', { replace: true });
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
     try {
-      await login(values.identifier, values.password);
-      const from = (location.state as { from?: string } | null)?.from;
-      navigate(from?.startsWith('/app') ? from : '/app', { replace: true });
+      const r = await login(values.identifier, values.password);
+      if ('ticket' in r) {
+        setTicket(r.ticket);
+        return;
+      }
+      goOn();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
         setUnverified(values.identifier);
@@ -37,6 +46,20 @@ export default function Login() {
   });
 
   if (unverified) return <CheckEmail email={unverified} extra={t('verify.login_blocked')} />;
+  if (ticket) {
+    return (
+      <TwoFactorStep
+        onCode={async (code) => {
+          await loginTwoFactor(ticket, code);
+          goOn();
+        }}
+        onRestart={() => {
+          setTicket(null);
+          setError(t('security.ticket_expired'));
+        }}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
@@ -99,6 +122,81 @@ export default function Login() {
             {t('landing.cta_teacher')}
           </Link>
         </p>
+      </Card>
+    </div>
+  );
+}
+
+/** Second step: a code from the authenticator app, or a recovery code. */
+function TwoFactorStep({
+  onCode,
+  onRestart,
+}: {
+  onCode: (code: string) => Promise<void>;
+  onRestart: () => void;
+}) {
+  const { t } = useTranslation();
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
+      <Card>
+        <h1 className="mb-3 text-3xl font-black text-brand-900">{t('security.login_title')} 🔐</h1>
+        <p className="mb-6 text-slate-700">
+          {recovery ? t('security.login_recovery_help') : t('security.login_help')}
+        </p>
+        <form
+          noValidate
+          className="flex flex-col gap-5"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError(null);
+            setBusy(true);
+            try {
+              await onCode(code.trim());
+            } catch (err) {
+              setError(errorMessage(t, err));
+              // An expired ticket means the password step must be done again.
+              if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') onRestart();
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {error && <Alert>{error}</Alert>}
+          <Field label={recovery ? t('security.recovery_code') : t('security.code')}>
+            {(p) => (
+              <Input
+                {...p}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode={recovery ? 'text' : 'numeric'}
+                autoComplete="one-time-code"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoFocus
+                maxLength={12}
+                dir="ltr"
+                className="font-mono text-xl tracking-widest"
+              />
+            )}
+          </Field>
+          <Button type="submit" size="lg" loading={busy}>
+            {t('security.verify')}
+          </Button>
+          <button
+            type="button"
+            className="self-center font-bold text-brand-700 underline-offset-4 hover:underline"
+            onClick={() => {
+              setRecovery(!recovery);
+              setCode('');
+            }}
+          >
+            {recovery ? t('security.use_app') : t('security.use_recovery')}
+          </button>
+        </form>
       </Card>
     </div>
   );

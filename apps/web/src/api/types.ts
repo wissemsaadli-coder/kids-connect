@@ -30,6 +30,7 @@ export interface User {
   grade?: Grade;
   createdAt?: string;
   emailVerified?: boolean;
+  twoFactorEnabled?: boolean;
   applicationStatus?: ApplicationStatus;
   submittedAt?: string;
   changesReason?: string;
@@ -399,4 +400,11 @@ export interface StudentGradebook {
   })[];
   average?: number;
   bySubject: Record<string, number>;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  enabledAt?: string;
+  required: boolean;
+  recoveryCodesLeft?: number;
 }

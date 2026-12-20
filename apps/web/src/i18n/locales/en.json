@@ -24,7 +24,9 @@
     "announcements": "Announcements",
     "messages": "Messages",
     "homes": "Homes",
-    "rewards": "Badges"
+    "rewards": "Badges",
+    "users": "People",
+    "security": "Two-step sign-in"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -133,7 +135,8 @@
     "inactive": "Inactive",
     "search": "Search",
     "s_messagingEnabled": "Turn on parent–teacher messaging",
-    "s_rewardsEnabled": "Turn on badges and points for students"
+    "s_rewardsEnabled": "Turn on badges and points for students",
+    "s_twoFactorRequired": "Admins and directors must use two-step sign-in"
   },
   "review": {
     "title": "Teacher requests",
@@ -209,7 +212,11 @@
     "APPLICATION_LOCKED": "This application can no longer be changed.",
     "KEY_INVALID": "This code is not valid. Check it and try again.",
     "PARENT_LIMIT_REACHED": "This child already has the maximum number of linked parents.",
-    "CLASS_FULL": "This class is full."
+    "CLASS_FULL": "This class is full.",
+    "TWO_FACTOR_REQUIRED": "Turn on two-step sign-in first.",
+    "TWO_FACTOR_INVALID": "Wrong code. Check the app and try again.",
+    "FILE_INFECTED": "This file contains a virus and was refused.",
+    "SCAN_UNAVAILABLE": "Files cannot be checked for viruses right now. Try again in a few minutes."
   },
   "verify": {
     "check_title": "Check your email",
@@ -1020,5 +1027,62 @@
       "points_100": "Reach 100 points",
       "points_500": "Reach 500 points"
     }
+  },
+  "security": {
+    "page_title": "Two-step sign-in",
+    "intro": "Besides your password, you will type a code from an app on your phone. Someone who learns your password still cannot get in.",
+    "required_setup": "Your role must use two-step sign-in. Set it up now to continue.",
+    "required_keep": "Your role must keep two-step sign-in on. If you lose your phone, ask another administrator to reset it.",
+    "setup_title": "Set it up in three steps",
+    "step_app": "Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
+    "step_scan": "Scan the QR code with the app.",
+    "step_code": "Type the 6-digit code the app shows.",
+    "start": "Start",
+    "scan_title": "Scan this code with your app",
+    "qr_alt": "QR code to add Kids Connect to your authenticator app",
+    "manual": "Cannot scan? Type this key in the app instead:",
+    "code": "6-digit code",
+    "recovery_code": "Recovery code",
+    "turn_on": "Turn on",
+    "codes_title": "Your recovery codes",
+    "codes_help": "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe: they are shown only now.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "download": "Download",
+    "codes_saved": "I have saved these codes",
+    "done": "Done",
+    "title": "Two-step sign-in",
+    "on": "On",
+    "on_since": "On since {{date}}.",
+    "codes_left_one": "{{count}} recovery code left.",
+    "codes_left_other": "{{count}} recovery codes left.",
+    "new_codes_title": "New recovery codes",
+    "new_codes_help": "Makes 10 new codes. The old ones stop working.",
+    "new_codes": "Make new codes",
+    "off_title": "Turn off two-step sign-in",
+    "turn_off": "Turn off",
+    "login_title": "One more step",
+    "login_help": "Open your authenticator app and type the 6-digit code for Kids Connect.",
+    "login_recovery_help": "Type one of the recovery codes you saved. Each code works once.",
+    "verify": "Sign in",
+    "use_recovery": "I do not have my phone",
+    "use_app": "Use the code from my app",
+    "ticket_expired": "That took too long. Please sign in again."
+  },
+  "users": {
+    "title": "People",
+    "role": "Role",
+    "all_roles": "All roles",
+    "empty": "Nobody matches.",
+    "status_active": "Active",
+    "status_pending": "Pending",
+    "status_rejected": "Rejected",
+    "status_suspended": "Suspended",
+    "suspend": "Suspend",
+    "reactivate": "Reactivate",
+    "two_factor_on": "Two-step sign-in",
+    "reset_two_factor": "Reset two-step sign-in",
+    "reset_confirm": "Yes, reset it",
+    "reset_help": "Only do this after checking who is asking. Their sessions end, and they set it up again at their next sign-in."
   }
 }

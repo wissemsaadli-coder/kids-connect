@@ -23,6 +23,7 @@ import { AuditLogModel } from '../../models/auditLog.model.js';
 import { RefreshTokenModel } from '../../models/refreshToken.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
+import { adminReset } from '../auth/twoFactor.service.js';
 import {
   getSettings,
   settingsPatchSchema,
@@ -185,6 +186,23 @@ adminRouter.patch(
       meta: { status },
     });
     res.json({ user: toPublicUser(user) });
+  },
+);
+
+/** For someone who lost both their phone and their recovery codes. */
+adminRouter.post(
+  '/users/:id/two-factor/reset',
+  requirePermission('users:manage'),
+  validate({ params: z.object({ id: objectIdSchema }) }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    await adminReset(req, id);
+    await RefreshTokenModel.updateMany(
+      { user: id, revokedAt: { $exists: false } },
+      { $set: { revokedAt: new Date() } },
+    );
+    const user = await UserModel.findById(id).lean<User>();
+    res.json({ user: toPublicUser(user!) });
   },
 );
 

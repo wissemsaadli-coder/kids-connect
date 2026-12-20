@@ -25,6 +25,7 @@ services:
       mongo: { condition: service_healthy }
       redis: { condition: service_started }
       mailpit: { condition: service_started }
+      clamav: { condition: service_healthy }
     environment:
       NODE_ENV: production
       PORT: 4000
@@ -40,6 +41,8 @@ services:
       APP_URL: http://localhost:8080
       # Local test mail server: read the e-mails at http://localhost:8025
       SMTP_URL: smtp://mailpit:1025
+      # Every upload is scanned for viruses before it is stored.
+      CLAMAV_URL: tcp://clamav:3310
       STORAGE_DRIVER: local
       LOCAL_STORAGE_DIR: /data/storage
     volumes:
@@ -48,6 +51,19 @@ services:
     read_only: true
     security_opt: ['no-new-privileges:true']
     cap_drop: [ALL]
+
+  # Virus scanner for uploads. Needs about 3 GB of memory; the first start downloads
+  # the signatures and takes a minute. It updates them itself (freshclam).
+  clamav:
+    profiles: [app]
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes: [clamav-db:/var/lib/clamav]
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      start_period: 180s
+      retries: 5
 
   mailpit:
     profiles: [app]
@@ -65,4 +81,5 @@ services:
 
 volumes:
   api-storage:
+  clamav-db:
   mongo-data:

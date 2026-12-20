@@ -30,7 +30,7 @@ MONGODB_URI=mongodb://localhost:27017/kc_load JWT_ACCESS_SECRET=<32+ characters>
 
 # 2. Start the API as in production (TRUST_PROXY=1 so school addresses count)
 cd apps/api
-NODE_ENV=production PORT=4200 TRUST_PROXY=1 LOG_LEVEL=warn \
+NODE_ENV=production PORT=4200 TRUST_PROXY=1 LOG_LEVEL=warn CLAMAV_DISABLED=true \
   MONGODB_URI=mongodb://localhost:27017/kc_load REDIS_URL=redis://localhost:6379 \
   JWT_ACCESS_SECRET=<same> DATA_ENCRYPTION_KEY=<32 bytes base64> \
   APP_URL=https://kids-connect.example node dist/server.js
