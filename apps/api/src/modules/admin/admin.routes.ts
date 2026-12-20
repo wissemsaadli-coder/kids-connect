@@ -1,6 +1,20 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { ACCOUNT_STATUSES, ROLES, objectIdSchema } from '@kc/shared';
+import {
+  ACCOUNT_STATUSES,
+  ROLES,
+  mailSettingsSchema,
+  objectIdSchema,
+  type MailSettingsInput,
+} from '@kc/shared';
+import { env } from '../../config/env.js';
+import { createSmtpTransport } from '../../mail/mailer.js';
+import { logger } from '../../lib/logger.js';
+import {
+  activeMailConfig,
+  mailSettingsView,
+  saveMailSettings,
+} from '../../services/mailSettings.service.js';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError, notFound } from '../../lib/errors.js';
@@ -38,6 +52,79 @@ adminRouter.patch(
     res.json({ settings });
   },
 );
+
+/* ----------------------------- Mail server ----------------------------- */
+
+adminRouter.get('/mail', requirePermission('platform:settings:manage'), async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ mail: await mailSettingsView() });
+});
+
+adminRouter.put(
+  '/mail',
+  requirePermission('platform:settings:manage'),
+  validate({ body: mailSettingsSchema }),
+  async (req, res) => {
+    const input = req.valid.body as MailSettingsInput;
+    // Passwords must not cross the network in clear text on a live platform.
+    if (env.NODE_ENV === 'production' && input.security === 'none')
+      throw new AppError('VALIDATION_FAILED', 'Use TLS or STARTTLS', [
+        { path: 'security', message: 'Encryption is required' },
+      ]);
+    const mail = await saveMailSettings(input, req.user!.id);
+    await audit(req, {
+      action: 'settings.mail_updated',
+      actorId: req.user!.id,
+      // Never the password; only whether it changed.
+      meta: {
+        enabled: input.enabled,
+        host: input.host,
+        port: input.port,
+        security: input.security,
+        passwordChanged: input.password !== undefined,
+      },
+    });
+    res.json({ mail });
+  },
+);
+
+/** Sends a test e-mail with the saved settings to the admin's own address. */
+let lastTest = 0;
+adminRouter.post('/mail/test', requirePermission('platform:settings:manage'), async (req, res) => {
+  const to = req.user!.doc.email;
+  if (!to) throw new AppError('VALIDATION_FAILED', 'Your account has no e-mail address');
+  const cfg = await activeMailConfig(true);
+  if (!cfg) throw new AppError('CONFLICT', 'Save the mail server settings first');
+  if (Date.now() - lastTest < 5_000) throw new AppError('RATE_LIMITED', 'Wait a few seconds');
+  lastTest = Date.now();
+  await audit(req, { action: 'settings.mail_tested', actorId: req.user!.id });
+  if (env.NODE_ENV === 'test') {
+    res.json({ ok: true, to });
+    return;
+  }
+  const transport = createSmtpTransport(cfg);
+  try {
+    await transport.verify();
+    await transport.sendMail({
+      from: { name: cfg.fromName, address: cfg.fromAddress },
+      to,
+      subject: 'Kids Connect: test e-mail',
+      text: 'This test e-mail shows that Kids Connect can send e-mails with these settings.',
+    });
+    res.json({ ok: true, to });
+  } catch (err) {
+    const e = err as { code?: string; responseCode?: number; message?: string };
+    logger.warn({ err }, 'test e-mail failed');
+    // The server's answer helps the admin fix the settings; it holds no secret.
+    res.json({
+      ok: false,
+      to,
+      error: [e.code, e.responseCode, e.message?.slice(0, 200)].filter(Boolean).join(' · '),
+    });
+  } finally {
+    transport.close();
+  }
+});
 
 const usersQuery = z.object({
   role: z.enum(ROLES).optional(),

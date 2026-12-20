@@ -13,3 +13,4 @@ export * from './schemas/classes.js';
 export * from './schemas/courses.js';
 export * from './schemas/assignments.js';
 export * from './schemas/notifications.js';
+export * from './schemas/mail.js';

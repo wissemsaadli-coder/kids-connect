@@ -5,6 +5,7 @@ import { api } from '../../api/client';
 import type { Settings as SettingsT } from '../../api/types';
 import { Alert, Button, Card, Field, Input, PageLoader } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
+import { MailSettings } from './MailSettings';
 
 export default function Settings() {
   const { t } = useTranslation();
@@ -76,6 +77,7 @@ export default function Settings() {
           </div>
         </form>
       </Card>
+      <MailSettings />
     </div>
   );
 }

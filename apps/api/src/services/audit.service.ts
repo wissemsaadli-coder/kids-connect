@@ -27,6 +27,8 @@ export type AuditAction =
   | 'director.created'
   | 'user.status_changed'
   | 'settings.updated'
+  | 'settings.mail_updated'
+  | 'settings.mail_tested'
   | 'class.created'
   | 'class.updated'
   | 'class.archived'

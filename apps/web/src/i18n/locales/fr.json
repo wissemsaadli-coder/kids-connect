@@ -816,5 +816,30 @@
     "delete_confirm": "Supprimer cette annonce pour tout le monde ?",
     "child": "Enfant",
     "all_children": "Tous mes enfants"
+  },
+  "mail": {
+    "title": "Envoi des e-mails",
+    "hint": "Le serveur qui envoie les e-mails d’inscription, de mot de passe et de notification. Une fois activé, il remplace le réglage SMTP_URL du serveur.",
+    "source_admin": "Ces réglages sont utilisés",
+    "source_environment": "Le SMTP_URL du serveur est utilisé",
+    "source_none": "Aucun serveur : les e-mails ne partent pas",
+    "enabled": "Utiliser ces réglages",
+    "host": "Serveur de messagerie",
+    "host_hint": "Par exemple smtp.gmail.com ou le serveur SMTP de votre fournisseur.",
+    "security": "Sécurité",
+    "sec_tls": "TLS (SSL)",
+    "sec_starttls": "STARTTLS",
+    "sec_none": "Aucune (tests seulement)",
+    "port": "Port",
+    "username": "Nom d’utilisateur",
+    "password": "Mot de passe",
+    "password_hint": "Pour Gmail, utilisez un mot de passe d’application, pas votre mot de passe habituel.",
+    "password_saved": "Un mot de passe est enregistré. Laissez vide pour le garder.",
+    "remove_password": "Supprimer le mot de passe enregistré",
+    "from_name": "Nom de l’expéditeur",
+    "from_address": "Adresse de l’expéditeur",
+    "test": "Envoyer un e-mail de test",
+    "test_ok": "E-mail de test envoyé à {{to}}. Vérifiez cette boîte (et les spams).",
+    "test_failed": "L’e-mail de test n’a pas pu partir. Réponse du serveur :"
   }
 }

@@ -41,16 +41,16 @@ cp apps/api/.env.example apps/api/.env
 
 Then edit `apps/api/.env`:
 
-| Variable              | What to put                                                                                                                                                    |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                                      |
-| `DATA_ENCRYPTION_KEY` | Optional in development. Required in production: encrypts parent keys. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
-| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                                                       |
-| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                                                         |
-| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                                           |
-| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                                    |
-| `SMTP_URL`            | Leave empty in development: e-mails (sign-up confirmation, password reset) are printed in the API log with their link. Required in production                  |
-| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                                              |
+| Variable              | What to put                                                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`   | At least 32 random characters. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`                                                                                                                |
+| `DATA_ENCRYPTION_KEY` | Optional in development. Required in production: encrypts parent keys. Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`                                                                           |
+| `SEED_ADMIN_EMAIL`    | The first admin's e-mail                                                                                                                                                                                                                 |
+| `SEED_ADMIN_PASSWORD` | At least 10 characters and not a common password, for example `Sfax-School-Admin-2026`                                                                                                                                                   |
+| `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                                                                                                                     |
+| `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                                                                                                              |
+| `SMTP_URL`            | Optional. Admins can also set the mail server in the app (Settings, E-mail sending), which then takes precedence. With neither, development prints e-mails and their links in the API log; production sends nothing and never logs links |
+| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                                                                                                                        |
 
 ```bash
 # 4. Create reference data and the first admin (safe to run again)
