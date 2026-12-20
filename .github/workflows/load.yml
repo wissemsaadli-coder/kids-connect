@@ -50,6 +50,8 @@ jobs:
           REDIS_URL: redis://localhost:6379
           CORS_ORIGINS: http://localhost:5173
           TRUST_PROXY: '1'
+          # No uploads in the load test.
+          CLAMAV_DISABLED: 'true'
           LOG_LEVEL: warn
           APP_URL: https://kids-connect.example
         run: |

@@ -214,7 +214,9 @@
     "PARENT_LIMIT_REACHED": "Cet enfant a déjà le nombre maximum de parents reliés.",
     "CLASS_FULL": "Cette classe est complète.",
     "TWO_FACTOR_REQUIRED": "Activez d'abord la validation en deux étapes.",
-    "TWO_FACTOR_INVALID": "Code incorrect. Vérifiez l'application et réessayez."
+    "TWO_FACTOR_INVALID": "Code incorrect. Vérifiez l'application et réessayez.",
+    "FILE_INFECTED": "Ce fichier contient un virus et a été refusé.",
+    "SCAN_UNAVAILABLE": "Les fichiers ne peuvent pas être vérifiés pour le moment. Réessayez dans quelques minutes."
   },
   "verify": {
     "check_title": "Vérifiez votre boîte e-mail",

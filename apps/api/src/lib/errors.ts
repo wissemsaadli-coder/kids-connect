@@ -29,6 +29,8 @@ const STATUS: Record<ErrorCode, number> = {
   MAINTENANCE: 503,
   TWO_FACTOR_REQUIRED: 403,
   TWO_FACTOR_INVALID: 401,
+  FILE_INFECTED: 422,
+  SCAN_UNAVAILABLE: 503,
 };
 
 export class AppError extends Error {

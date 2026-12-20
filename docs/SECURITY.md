@@ -64,30 +64,56 @@ An internal review of every ASVS chapter against the code, with hand-made attack
 API. It does not replace an independent penetration test, which we recommend before a government
 launch.
 
-| Chapter                    | Result                                                                                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V1 Architecture            | Threats and controls above; one permission matrix in `@kc/shared` used by API and web                                                                                      |
-| V2 Authentication          | Argon2id, 10+ character passwords checked against common ones, lockout, per-account and per-IP limits. Open: two-factor sign-in for admins and directors                   |
-| V3 Sessions                | 15-minute access token in memory, rotating httpOnly refresh cookie with reuse detection, sign-out and password reset end sessions                                          |
-| V4 Access control          | Checked on the server for every request; other people's ids answer 404 (tests in every module)                                                                             |
-| V5 Validation and encoding | Zod on every input; tried `$ne`/`$gt` operators, `__proto__` keys and `../` in file links: all refused (400)                                                               |
-| V6 Cryptography            | AES-256-GCM for parent keys and the mail password, HMAC-signed file links, secrets only from the environment                                                               |
-| V7 Errors and logging      | One error format with no stack traces in production; audit log; logs redact tokens, cookies, passwords and now signed file links                                           |
-| V8 Data protection         | API answers are now `Cache-Control: no-store` by default, so shared school computers do not keep pupils' data in the browser cache                                         |
-| V9 Communications          | HTTPS with HSTS in production (nginx), plain mail connections refused in production                                                                                        |
-| V10 Malicious code         | CodeQL, gitleaks, `npm audit`, Dependabot, Trivy on images                                                                                                                 |
-| V11 Business logic         | Server-side deadlines, one attempt at a time, points counted from records, rate limits on posting, messaging and key guessing                                              |
-| V12 Files                  | Type from the bytes, size limits, random keys, private storage, signed links, sandbox CSP. Open: antivirus scan (ClamAV)                                                   |
-| V13 API                    | JSON only, 100 kB body limit (tried 200 kB: 413), foreign `Origin` refused on changes (403)                                                                                |
-| V14 Configuration          | Helmet headers (CSP `default-src 'none'` on the API, HSTS, `nosniff`); framing now denied outright (`X-Frame-Options: DENY`); no `X-Powered-By`; non-root read-only images |
+| Chapter                    | Result                                                                                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1 Architecture            | Threats and controls above; one permission matrix in `@kc/shared` used by API and web                                                                                         |
+| V2 Authentication          | Argon2id, 10+ character passwords checked against common ones, lockout, per-account and per-IP limits, two-step sign-in (authenticator app) required for admins and directors |
+| V3 Sessions                | 15-minute access token in memory, rotating httpOnly refresh cookie with reuse detection, sign-out and password reset end sessions                                             |
+| V4 Access control          | Checked on the server for every request; other people's ids answer 404 (tests in every module)                                                                                |
+| V5 Validation and encoding | Zod on every input; tried `$ne`/`$gt` operators, `__proto__` keys and `../` in file links: all refused (400)                                                                  |
+| V6 Cryptography            | AES-256-GCM for parent keys and the mail password, HMAC-signed file links, secrets only from the environment                                                                  |
+| V7 Errors and logging      | One error format with no stack traces in production; audit log; logs redact tokens, cookies, passwords and now signed file links                                              |
+| V8 Data protection         | API answers are now `Cache-Control: no-store` by default, so shared school computers do not keep pupils' data in the browser cache                                            |
+| V9 Communications          | HTTPS with HSTS in production (nginx), plain mail connections refused in production                                                                                           |
+| V10 Malicious code         | CodeQL, gitleaks, `npm audit`, Dependabot, Trivy on images                                                                                                                    |
+| V11 Business logic         | Server-side deadlines, one attempt at a time, points counted from records, rate limits on posting, messaging and key guessing                                                 |
+| V12 Files                  | Type from the bytes, size limits, random keys, private storage, signed links, sandbox CSP, ClamAV scan of every upload before it is stored                                    |
+| V13 API                    | JSON only, 100 kB body limit (tried 200 kB: 413), foreign `Origin` refused on changes (403)                                                                                   |
+| V14 Configuration          | Helmet headers (CSP `default-src 'none'` on the API, HSTS, `nosniff`); framing now denied outright (`X-Frame-Options: DENY`); no `X-Powered-By`; non-root read-only images    |
 
 Fixed in this phase (tested in `hardening.test.ts`): `no-store` on every API answer, framing
 denied, signed file links removed from request logs. Load tests also showed that the per-IP limits
 were too low for a whole school behind one address; they are now higher and configurable (see
 `load/README.md`).
 
-Still to do before launch: two-factor sign-in for admins and directors, antivirus scanning of
-uploads, an independent penetration test, and data export and deletion on request for parents.
+Added after the review: two-step sign-in and virus scanning of uploads (both below).
+
+Still to do before launch: an independent penetration test, and data export and deletion on
+request for parents.
+
+## Two-step sign-in
+
+- Codes from an authenticator app (RFC 6238: 6 digits, 30 seconds, one step of clock drift). The
+  secret is stored encrypted (AES-256-GCM); each code works once.
+- 10 single-use recovery codes, stored as keyed hashes and shown only once.
+- A correct password alone gives a 5-minute ticket, not a session. Wrong codes count towards the
+  same lockout as wrong passwords, and the counter is reset only after a correct code.
+- Admins and directors must turn it on before anything else works (admin setting, on by default).
+  Teachers and parents may turn it on; students cannot (their accounts are run by adults).
+- Turning it on ends every other session. Turning it off needs the password and a code, and is
+  refused for roles that must keep it. Another admin can reset it for someone who lost their
+  phone; that ends their sessions, is audited and e-mailed. Tests: `two-factor.test.ts`.
+
+## Virus scanning of uploads
+
+- Every file goes through ClamAV (clamd, `CLAMAV_URL`) before it is stored, for every kind of
+  upload (teacher documents, lesson files, homework files, class wall photos and videos).
+- An infected file is refused (`FILE_INFECTED`) and logged with its signature name and SHA-256.
+  If the scanner cannot answer, the upload is refused too (`SCAN_UNAVAILABLE`): nothing is stored
+  unchecked.
+- Production refuses to start without `CLAMAV_URL`, unless `CLAMAV_DISABLED=true` says on purpose
+  that uploads go unscanned. ClamAV needs about 3 GB of memory. Tests: `antivirus.test.ts`,
+  including a real clamd when `CLAMAV_TEST_URL` is set.
 
 ## Accepted risks (to revisit)
 
@@ -121,8 +147,6 @@ rejections and change requests, document purges, class changes, student account 
 ## Planned (later phases)
 
 - Independent penetration test before launch (the internal ASVS review is above).
-- Two-factor authentication for admins and directors.
-- Antivirus scanning of uploads (ClamAV) before launch.
 - Data export and deletion on request for parents.
 
 ## Reporting a vulnerability

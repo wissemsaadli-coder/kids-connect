@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env.js';
+import { assertClean } from './antivirus.js';
 
 /**
  * Private file storage. Keys are generated here (random UUIDs), never taken
@@ -97,12 +98,23 @@ class CloudinaryStorage implements PrivateStorage {
 }
 
 let instance: PrivateStorage | undefined;
+
+/** Every file is checked for viruses before it is stored, whatever the backend. */
+const scanned = (inner: PrivateStorage): PrivateStorage => ({
+  async put(buffer, mime, folder) {
+    await assertClean(buffer, folder);
+    return inner.put(buffer, mime, folder);
+  },
+  get: (key) => inner.get(key),
+  remove: (key) => inner.remove(key),
+});
+
 export function getStorage(): PrivateStorage {
   instance ??=
     env.STORAGE_DRIVER === 'cloudinary'
       ? new CloudinaryStorage()
       : new LocalStorage(path.resolve(env.LOCAL_STORAGE_DIR));
-  return instance;
+  return scanned(instance);
 }
 
 /** Tests swap in an in-memory store. */

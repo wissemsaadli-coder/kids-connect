@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const durationRegex = /^\d+(s|m|h|d)$/;
 
-const envSchema = z
+export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -48,6 +48,16 @@ const envSchema = z
     LOCAL_STORAGE_DIR: z.string().default('./storage'),
     /** cloudinary://api_key:api_secret@cloud_name */
     CLOUDINARY_URL: z.string().optional(),
+    /** clamd address for virus scanning of uploads, e.g. tcp://clamav:3310. */
+    CLAMAV_URL: z
+      .string()
+      .regex(/^tcp:\/\/[\w.-]+(:\d{1,5})?$/, 'CLAMAV_URL must look like tcp://host:3310')
+      .optional(),
+    /** Production needs CLAMAV_URL unless this says, on purpose, that uploads go unscanned. */
+    CLAMAV_DISABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -67,6 +77,13 @@ const envSchema = z
           code: 'custom',
           path: ['DATA_ENCRYPTION_KEY'],
           message: 'Required in production',
+        });
+      }
+      if (!env.CLAMAV_URL && !env.CLAMAV_DISABLED) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CLAMAV_URL'],
+          message: 'Required in production to scan uploads (or set CLAMAV_DISABLED=true)',
         });
       }
       // SMTP_URL is optional: the mail server can also be set by an admin in the app.

@@ -52,6 +52,7 @@ Then edit `apps/api/.env`:
 | `SEED_DEMO`           | `true` to also create one demo account per role (refused when `NODE_ENV=production`)                                                                                                                                                     |
 | `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                                                                                                              |
 | `SMTP_URL`            | Optional. Admins can also set the mail server in the app (Settings, E-mail sending), which then takes precedence. With neither, development prints e-mails and their links in the API log; production sends nothing and never logs links |
+| `CLAMAV_URL`          | Optional in development: `tcp://localhost:3310` scans uploads with ClamAV (`docker compose --profile app up clamav`). Production needs it, or `CLAMAV_DISABLED=true` to run without scanning on purpose                                  |
 | `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                                                                                                                        |
 
 ```bash
