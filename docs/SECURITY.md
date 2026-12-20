@@ -3,7 +3,7 @@
 Kids Connect stores data about children, so security and privacy are requirements, not extras.
 Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on personal data).
 
-## Threats and controls (phases 1 to 4)
+## Threats and controls
 
 | Threat                                            | Control                                                                                                                                                                                                                                                                                        | Test                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
@@ -58,6 +58,37 @@ Personal data is handled with Tunisian law in mind (Loi organique n° 2004-63 on
 | Farming points                                    | Points are counted from the records themselves: each lesson, assignment and approved post counts once, and the best published mark per assignment is used; badges are stored once and announced once                                                                                           | `rewards.test.ts`                    |
 | Pending teachers reaching the platform            | Pending accounts can only use their application and profile routes                                                                                                                                                                                                                             | `onboarding.test.ts`, `auth.test.ts` |
 
+## OWASP ASVS 4.0 level 2 review (phase 8, December 2026)
+
+An internal review of every ASVS chapter against the code, with hand-made attacks on a running
+API. It does not replace an independent penetration test, which we recommend before a government
+launch.
+
+| Chapter                    | Result                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1 Architecture            | Threats and controls above; one permission matrix in `@kc/shared` used by API and web                                                                                      |
+| V2 Authentication          | Argon2id, 10+ character passwords checked against common ones, lockout, per-account and per-IP limits. Open: two-factor sign-in for admins and directors                   |
+| V3 Sessions                | 15-minute access token in memory, rotating httpOnly refresh cookie with reuse detection, sign-out and password reset end sessions                                          |
+| V4 Access control          | Checked on the server for every request; other people's ids answer 404 (tests in every module)                                                                             |
+| V5 Validation and encoding | Zod on every input; tried `$ne`/`$gt` operators, `__proto__` keys and `../` in file links: all refused (400)                                                               |
+| V6 Cryptography            | AES-256-GCM for parent keys and the mail password, HMAC-signed file links, secrets only from the environment                                                               |
+| V7 Errors and logging      | One error format with no stack traces in production; audit log; logs redact tokens, cookies, passwords and now signed file links                                           |
+| V8 Data protection         | API answers are now `Cache-Control: no-store` by default, so shared school computers do not keep pupils' data in the browser cache                                         |
+| V9 Communications          | HTTPS with HSTS in production (nginx), plain mail connections refused in production                                                                                        |
+| V10 Malicious code         | CodeQL, gitleaks, `npm audit`, Dependabot, Trivy on images                                                                                                                 |
+| V11 Business logic         | Server-side deadlines, one attempt at a time, points counted from records, rate limits on posting, messaging and key guessing                                              |
+| V12 Files                  | Type from the bytes, size limits, random keys, private storage, signed links, sandbox CSP. Open: antivirus scan (ClamAV)                                                   |
+| V13 API                    | JSON only, 100 kB body limit (tried 200 kB: 413), foreign `Origin` refused on changes (403)                                                                                |
+| V14 Configuration          | Helmet headers (CSP `default-src 'none'` on the API, HSTS, `nosniff`); framing now denied outright (`X-Frame-Options: DENY`); no `X-Powered-By`; non-root read-only images |
+
+Fixed in this phase (tested in `hardening.test.ts`): `no-store` on every API answer, framing
+denied, signed file links removed from request logs. Load tests also showed that the per-IP limits
+were too low for a whole school behind one address; they are now higher and configurable (see
+`load/README.md`).
+
+Still to do before launch: two-factor sign-in for admins and directors, antivirus scanning of
+uploads, an independent penetration test, and data export and deletion on request for parents.
+
 ## Accepted risks (to revisit)
 
 - None open. (Phase 1's `EMAIL_TAKEN` answer on sign-up was removed in phase 2: sign-up now answers
@@ -89,7 +120,7 @@ rejections and change requests, document purges, class changes, student account 
 
 ## Planned (later phases)
 
-- Penetration test pass against OWASP ASVS level 2 before launch (dedicated phase).
+- Independent penetration test before launch (the internal ASVS review is above).
 - Two-factor authentication for admins and directors.
 - Antivirus scanning of uploads (ClamAV) before launch.
 - Data export and deletion on request for parents.

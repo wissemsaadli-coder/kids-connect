@@ -2,7 +2,7 @@ import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 import { RedisStore, type RedisReply } from 'rate-limit-redis';
 import { AppError } from '../lib/errors.js';
 import { getRedis } from '../lib/redis.js';
-import { isTest } from '../config/env.js';
+import { env, isTest } from '../config/env.js';
 
 function store(prefix: string): Options['store'] | undefined {
   const redis = getRedis();
@@ -44,10 +44,10 @@ function limiter(
  * stopped by the per-identifier limit and by account lockout.
  */
 
-/** Whole API, per IP: generous, stops floods. */
-export const globalLimiter = limiter('global', 60_000, 1000);
-/** Sign-in and sign-up, per IP: high enough for a school behind one IP. */
-export const authLimiter = limiter('auth', 15 * 60_000, 300);
+/** Whole API, per IP: about 250 pupils of one school clicking every few seconds; stops floods. */
+export const globalLimiter = limiter('global', 60_000, env.RATE_LIMIT_API_PER_MINUTE);
+/** Sign-in and sign-up, per IP: high enough for a whole school signing in behind one IP. */
+export const authLimiter = limiter('auth', 15 * 60_000, env.RATE_LIMIT_SIGNIN_PER_15_MIN);
 /** Sign-in, per IP and identifier: stops password guessing on one account. */
 export const loginIdentifierLimiter = limiter('login-id', 15 * 60_000, 10, (req) => {
   const identifier =

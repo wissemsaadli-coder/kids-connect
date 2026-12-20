@@ -14,6 +14,8 @@ their school's teachers; administrators run the platform. Arabic (right-to-left)
 | `packages/shared` | Roles, permissions, Zod schemas, error codes and reference data shared by API & web |
 | `apps/api`        | REST API: Node 22, Express 5, MongoDB (Mongoose), TypeScript                        |
 | `apps/web`        | Web app: React 19, Vite, Tailwind CSS 4, TanStack Query, react-i18next              |
+| `e2e`             | Browser, phone-layout and accessibility tests (Playwright, axe)                     |
+| `load`            | Load test script and results                                                        |
 | `docs`            | Architecture, security model, roadmap, decision records                             |
 
 ## Quick start (development)
@@ -93,12 +95,22 @@ docker compose --profile app run --rm -e SEED_ADMIN_EMAIL=you@example.tn -e SEED
 | `npm run typecheck`    | `tsc` strict mode in every workspace                   |
 | `npm test`             | API integration tests (needs MongoDB) and web UI tests |
 | `npm run build`        | Production builds                                      |
+| `npm run test:e2e`     | Browser tests and accessibility checks (see below)     |
 
 CI runs all of these on every pull request, plus dependency audit, Docker image build with Trivy
 scan, CodeQL and secret scanning. See [.github/workflows](.github/workflows).
+
+`npm run test:e2e` builds nothing itself: run `npm run build` first, and have MongoDB running. It
+installs a fresh database with demo accounts, starts the API and the built web app, and drives a
+real Chromium through every role (teacher, pupil, parent, director, admin), on desktop and on a
+phone screen, checking each page for accessibility problems with axe. Install the browser once
+with `npx playwright install chromium` (inside `e2e`).
+
+Load tests are described in [load/README.md](load/README.md).
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security model](docs/SECURITY.md)
 - [Roadmap and phases](docs/ROADMAP.md)
+- [Load tests and results](load/README.md)

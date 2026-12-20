@@ -25,4 +25,9 @@ export default tseslint.config(
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  {
+    // The load test is a command-line tool: its report is printed.
+    files: ['load/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
 );

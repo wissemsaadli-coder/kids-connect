@@ -1,0 +1,68 @@
+name: Load test
+
+# Run by hand from the Actions tab (Run workflow). Shared runners have 4 cores
+# for the API, MongoDB, Redis and the load generator together, so treat the
+# numbers as a floor, not as production capacity.
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: Pupils browsing at once
+        default: '300'
+      duration:
+        description: Seconds of browsing
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    name: Year-one load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mirror.gcr.io/library/mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s --health-retries 10
+      redis:
+        image: mirror.gcr.io/library/redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      MONGODB_URI: mongodb://localhost:27017/kc_load
+      JWT_ACCESS_SECRET: load-test-only-secret-0123456789abcdefghijkl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npm run build --workspace @kc/api
+      - name: Create 10 schools and 2,000 pupils
+        run: npm run seed:load --workspace @kc/api
+        env: { NODE_ENV: development, LOG_LEVEL: warn }
+      - name: Start two API instances
+        working-directory: apps/api
+        env:
+          NODE_ENV: production
+          REDIS_URL: redis://localhost:6379
+          CORS_ORIGINS: http://localhost:5173
+          TRUST_PROXY: '1'
+          LOG_LEVEL: warn
+          APP_URL: https://kids-connect.example
+        run: |
+          export DATA_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
+          PORT=4200 nohup node dist/server.js > api1.log 2>&1 &
+          PORT=4201 nohup node dist/server.js > api2.log 2>&1 &
+          for port in 4200 4201; do
+            for i in $(seq 30); do curl -sf http://localhost:$port/health/live && break; sleep 1; done
+          done
+      - name: Run the load test
+        run: node load/run.mjs
+        env:
+          API_URL: http://localhost:4200,http://localhost:4201
+          LOGINS: ${{ inputs.users }}
+          USERS: ${{ inputs.users }}
+          DURATION: ${{ inputs.duration }}

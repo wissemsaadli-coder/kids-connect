@@ -12,3 +12,5 @@ test-results/
 
 # Local private uploads (teacher documents)
 storage/
+e2e/test-results/
+e2e/playwright-report/

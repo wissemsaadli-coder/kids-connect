@@ -95,17 +95,19 @@ export function lessonIds(course: Course): string[] {
 
 /** Lessons done per course for one student, counting only lessons still in the course. */
 export async function progressFor(studentId: string | Types.ObjectId, courses: Course[]) {
-  const done = await LessonProgressModel.find({
-    student: studentId,
-    course: { $in: courses.map((c) => c._id) },
-  })
-    .select('course lesson')
-    .lean();
+  const [done, work] = await Promise.all([
+    LessonProgressModel.find({
+      student: studentId,
+      course: { $in: courses.map((c) => c._id) },
+    })
+      .select('course lesson')
+      .lean(),
+    assignmentProgress(
+      studentId,
+      courses.map((c) => c._id),
+    ),
+  ]);
   const doneSet = new Set(done.map((p) => `${String(p.course)}:${String(p.lesson)}`));
-  const work = await assignmentProgress(
-    studentId,
-    courses.map((c) => c._id),
-  );
   return new Map(
     courses.map((c) => {
       const ids = lessonIds(c);

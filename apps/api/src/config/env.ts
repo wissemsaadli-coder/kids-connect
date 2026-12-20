@@ -22,6 +22,12 @@ const envSchema = z
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
     /**
+     * Per-IP limits. A whole school usually shares one public IP, so these
+     * must cover every pupil of the biggest school at once (see load/README.md).
+     */
+    RATE_LIMIT_API_PER_MINUTE: z.coerce.number().int().min(100).max(100_000).default(3000),
+    RATE_LIMIT_SIGNIN_PER_15_MIN: z.coerce.number().int().min(50).max(10_000).default(600),
+    /**
      * 32 random bytes, base64. Encrypts data that must be shown again, such
      * as parent linking keys. Required in production; derived from
      * JWT_ACCESS_SECRET in development and tests.
