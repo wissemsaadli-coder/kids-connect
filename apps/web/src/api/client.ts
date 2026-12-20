@@ -121,3 +121,48 @@ export async function apiBlob(path: string, retried = false): Promise<Blob> {
 export function mediaSrc(url: string): string {
   return url.startsWith('/api/v1/') ? `${BASE}${url.slice('/api/v1'.length)}` : url;
 }
+
+/**
+ * Reads a Server-Sent Events stream with fetch, so the access token goes in
+ * a header (EventSource cannot send one). Resolves when the stream ends;
+ * refreshes the session once if the token was refused.
+ */
+export async function readEventStream(
+  path: string,
+  onEvent: (event: string, data: string) => void,
+  signal: AbortSignal,
+  retried = false,
+): Promise<void> {
+  const res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
+    headers: {
+      Accept: 'text/event-stream',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    credentials: 'include',
+    signal,
+  });
+  if (res.status === 401 && !retried) {
+    if (await refreshSession()) return readEventStream(path, onEvent, signal, true);
+  }
+  if (!res.ok || !res.body) throw new ApiError(res.status, 'INTERNAL', 'stream failed');
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += decoder.decode(value, { stream: true });
+    let end: number;
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      let event = 'message';
+      const data: string[] = [];
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event: ')) event = line.slice(7);
+        else if (line.startsWith('data: ')) data.push(line.slice(6));
+      }
+      if (data.length) onEvent(event, data.join('\n'));
+    }
+  }
+}

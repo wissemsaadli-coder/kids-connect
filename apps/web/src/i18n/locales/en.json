@@ -20,7 +20,8 @@
     "children": "My children",
     "courses": "Courses",
     "assignments": "Assignments",
-    "gradebook": "Gradebook"
+    "gradebook": "Gradebook",
+    "announcements": "Announcements"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -760,5 +761,60 @@
     "voice_comment": "Voice comment",
     "remove_voice": "Remove the voice comment",
     "course_no_assignments": "No assignments linked to this course yet. They count in its progress."
+  },
+  "notif": {
+    "title": "Notifications",
+    "bell_one": "Notifications, {{count}} unread",
+    "bell_other": "Notifications, {{count}} unread",
+    "mark_all": "Mark all as read",
+    "empty": "Nothing new for now.",
+    "unread": "Unread",
+    "more": "Show more",
+    "email_title": "E-mails",
+    "email_hint": "Choose what we also send to your e-mail address. You always see everything here.",
+    "kinds": {
+      "course_published": "New courses",
+      "assignment_published": "New assignments",
+      "result_published": "Results",
+      "announcement": "Announcements",
+      "absence": "Absences and late arrivals",
+      "join_request": "Requests to join my classes",
+      "join_decided": "Answers to my join requests",
+      "submission_to_grade": "Work waiting for my marking"
+    },
+    "t": {
+      "course_published": "{{teacherName}} published the course “{{title}}”.",
+      "assignment_published": "New assignment: “{{title}}”.",
+      "assignment_published_child": "New assignment for {{childName}}: “{{title}}”.",
+      "result_published": "Your result for “{{title}}” is ready.",
+      "result_published_child": "{{childName}}’s result for “{{title}}” is ready.",
+      "announcement": "Announcement from {{teacherName}} ({{className}}): “{{title}}”.",
+      "announcement_child": "Announcement for {{childName}}’s class {{className}}: “{{title}}”.",
+      "absence": "{{childName}} was marked absent on {{date}} ({{className}}).",
+      "absence_late": "{{childName}} was marked late on {{date}} ({{className}}).",
+      "join_request": "{{studentName}} asks to join {{className}}.",
+      "join_accepted": "You are now in the class {{className}}.",
+      "join_refused": "Your request to join {{className}} was declined.",
+      "submission_to_grade": "{{studentName}} handed in “{{title}}”. It needs your marking.",
+      "teacher_application": "{{teacherName}} sent a teacher application."
+    }
+  },
+  "ann": {
+    "title": "Announcements",
+    "new": "New announcement",
+    "to": "Send to",
+    "no_classes": "Create a class first.",
+    "title_label": "Title",
+    "body_label": "Message",
+    "parents": "Also show it to the students’ parents",
+    "send": "Send",
+    "sent_one": "Sent to {{count}} student.",
+    "sent_other": "Sent to {{count}} students.",
+    "sent_list": "Latest announcements",
+    "empty": "No announcements yet.",
+    "students_only": "Students only",
+    "delete_confirm": "Delete this announcement for everyone?",
+    "child": "Child",
+    "all_children": "All my children"
   }
 }

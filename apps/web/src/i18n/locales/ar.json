@@ -20,7 +20,8 @@
     "children": "أطفالي",
     "courses": "الدروس",
     "assignments": "التمارين",
-    "gradebook": "الأعداد"
+    "gradebook": "الأعداد",
+    "announcements": "الإعلانات"
   },
   "landing": {
     "title": "المدرسة أقرب إلى كل طفل",
@@ -860,5 +861,68 @@
     "voice_comment": "ملاحظة صوتيّة",
     "remove_voice": "حذف الملاحظة الصوتيّة",
     "course_no_assignments": "لا أنشطة مرتبطة بهذا الدرس بعد. تُحتسب في تقدّمه."
+  },
+  "notif": {
+    "title": "الإشعارات",
+    "bell_zero": "الإشعارات، لا جديد",
+    "bell_one": "الإشعارات، إشعار واحد غير مقروء",
+    "bell_two": "الإشعارات، إشعاران غير مقروءين",
+    "bell_few": "الإشعارات، {{count}} إشعارات غير مقروءة",
+    "bell_many": "الإشعارات، {{count}} إشعارًا غير مقروء",
+    "bell_other": "الإشعارات، {{count}} إشعار غير مقروء",
+    "mark_all": "تعليم الكلّ كمقروء",
+    "empty": "لا جديد حاليًا.",
+    "unread": "غير مقروء",
+    "more": "عرض المزيد",
+    "email_title": "البريد الإلكتروني",
+    "email_hint": "اختر ما نرسله أيضًا إلى بريدك الإلكتروني. تجد دائمًا كلّ شيء هنا.",
+    "kinds": {
+      "course_published": "الدروس الجديدة",
+      "assignment_published": "الأنشطة الجديدة",
+      "result_published": "النتائج",
+      "announcement": "الإعلانات",
+      "absence": "الغيابات والتأخيرات",
+      "join_request": "طلبات الانضمام إلى أقسامي",
+      "join_decided": "الردود على طلبات انضمامي",
+      "submission_to_grade": "أعمال تنتظر تصحيحي"
+    },
+    "t": {
+      "course_published": "نشر {{teacherName}} الدرس «{{title}}».",
+      "assignment_published": "نشاط جديد: «{{title}}».",
+      "assignment_published_child": "نشاط جديد لـ{{childName}}: «{{title}}».",
+      "result_published": "نتيجتك في «{{title}}» متوفّرة.",
+      "result_published_child": "نتيجة {{childName}} في «{{title}}» متوفّرة.",
+      "announcement": "إعلان من {{teacherName}} ({{className}}): «{{title}}».",
+      "announcement_child": "إعلان لقسم {{childName}} ({{className}}): «{{title}}».",
+      "absence": "تمّ تسجيل {{childName}} غائبًا يوم {{date}} ({{className}}).",
+      "absence_late": "تمّ تسجيل {{childName}} متأخّرًا يوم {{date}} ({{className}}).",
+      "join_request": "يطلب {{studentName}} الانضمام إلى {{className}}.",
+      "join_accepted": "أصبحت الآن في القسم {{className}}.",
+      "join_refused": "لم يُقبل طلبك للانضمام إلى {{className}}.",
+      "submission_to_grade": "أرسل {{studentName}} «{{title}}». يحتاج إلى تصحيحك.",
+      "teacher_application": "أرسل {{teacherName}} طلب حساب معلّم."
+    }
+  },
+  "ann": {
+    "title": "الإعلانات",
+    "new": "إعلان جديد",
+    "to": "إرسال إلى",
+    "no_classes": "أنشئ قسمًا أوّلًا.",
+    "title_label": "العنوان",
+    "body_label": "الرسالة",
+    "parents": "إظهاره أيضًا لأولياء التلاميذ",
+    "send": "إرسال",
+    "sent_zero": "لم يُرسل إلى أيّ تلميذ.",
+    "sent_one": "أُرسل إلى تلميذ واحد.",
+    "sent_two": "أُرسل إلى تلميذين.",
+    "sent_few": "أُرسل إلى {{count}} تلاميذ.",
+    "sent_many": "أُرسل إلى {{count}} تلميذًا.",
+    "sent_other": "أُرسل إلى {{count}} تلميذ.",
+    "sent_list": "آخر الإعلانات",
+    "empty": "لا توجد إعلانات بعد.",
+    "students_only": "للتلاميذ فقط",
+    "delete_confirm": "حذف هذا الإعلان للجميع؟",
+    "child": "الطفل",
+    "all_children": "كلّ أطفالي"
   }
 }

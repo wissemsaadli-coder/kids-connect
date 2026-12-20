@@ -19,6 +19,7 @@ import {
   type TeacherDocument,
 } from '../../models/teacherDocument.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
+import { notify } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   listDocuments,
@@ -173,6 +174,14 @@ teacherApplicationRouter.post('/submit', async (req, res) => {
       });
     }
   }
+  await notify(
+    'teacher_application',
+    reviewers.map((r) => ({
+      userId: String(r._id),
+      params: { teacherName: `${user.firstName} ${user.lastName}` },
+      link: '/app/teachers',
+    })),
+  );
   await audit(req, {
     action: 'teacher.application_submitted',
     actorId: req.user!.id,

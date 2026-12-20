@@ -31,6 +31,8 @@ const assignmentSchema = new Schema(
     status: { type: String, enum: ASSIGNMENT_STATUSES, default: 'draft' },
     publishAt: Date,
     publishedAt: Date,
+    /** Set once students were told it is open (see notifications.service). */
+    notifiedAt: Date,
     dueAt: Date,
     /** Minutes per attempt. */
     timeLimit: Number,

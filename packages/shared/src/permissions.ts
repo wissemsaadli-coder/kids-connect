@@ -30,6 +30,9 @@ export const PERMISSIONS = [
   'assignments:manage:any',
   'assignments:read:own-school',
   'assignments:submit',
+  'announcements:manage:own',
+  'announcements:manage:any',
+  'notifications:read',
   'homes:manage:own',
   'homes:post',
   'homes:read',
@@ -38,7 +41,7 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
-const COMMON: Permission[] = ['profile:read', 'profile:update'];
+const COMMON: Permission[] = ['profile:read', 'profile:update', 'notifications:read'];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   admin: [
@@ -53,6 +56,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'classes:manage:any',
     'courses:manage:any',
     'assignments:manage:any',
+    'announcements:manage:any',
     'students:create',
   ],
   director: [
@@ -71,6 +75,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'students:create',
     'courses:manage:own',
     'assignments:manage:own',
+    'announcements:manage:own',
     'homes:manage:own',
     'homes:read',
   ],
