@@ -23,7 +23,8 @@
     "gradebook": "Gradebook",
     "announcements": "Announcements",
     "messages": "Messages",
-    "homes": "Homes"
+    "homes": "Homes",
+    "rewards": "Badges"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -131,7 +132,8 @@
     "active": "Active",
     "inactive": "Inactive",
     "search": "Search",
-    "s_messagingEnabled": "Turn on parent–teacher messaging"
+    "s_messagingEnabled": "Turn on parent–teacher messaging",
+    "s_rewardsEnabled": "Turn on badges and points for students"
   },
   "review": {
     "title": "Teacher requests",
@@ -805,7 +807,9 @@
       "post_pending": "{{studentName}} posted in «{{title}}». The post is waiting for your approval.",
       "post_accepted": "Your teacher approved your post in «{{title}}».",
       "post_refused": "Your teacher did not approve your post in «{{title}}».",
-      "home_comment": "{{senderName}} commented on your post in «{{title}}»."
+      "home_comment": "{{senderName}} commented on your post in «{{title}}».",
+      "badge_earned": "New badge: {{badge}}! Well done!",
+      "badge_earned_child": "{{childName}} earned a new badge: {{badge}}."
     }
   },
   "ann": {
@@ -962,5 +966,59 @@
     "role_teacher": "Teacher",
     "role_director": "Director",
     "role_admin": "Admin"
+  },
+  "rew": {
+    "title": "Badges and points",
+    "intro_student": "Every lesson, every piece of work and every good mark earns you points and badges. Keep going!",
+    "intro_parent": "Your children’s points and badges, earned from lessons, work handed in and good marks.",
+    "intro_staff": "Points and badges of the students in your classes. Only you, the student and their parents see them.",
+    "level": "Level {{level}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "next_level": "Progress to the next level",
+    "to_next_one": "{{count}} more point to reach level {{level}}",
+    "to_next_other": "{{count}} more points to reach level {{level}}",
+    "badges_n": "Badges: {{count}} of {{total}}",
+    "how_title": "How to earn points",
+    "earn_lesson": "Finish a lesson: 5 points",
+    "earn_work": "Hand in an assignment: 10 points",
+    "earn_good": "Get 80% or more: 10 points",
+    "earn_perfect": "Get full marks: 10 more points",
+    "earn_post": "A post approved on a Home: 3 points",
+    "no_children": "Link a child first to see their badges.",
+    "class": "Class",
+    "private_hint": "Students never see each other’s points.",
+    "student": "Student",
+    "level_col": "Level",
+    "points_col": "Points",
+    "badges_col": "Badges",
+    "b": {
+      "first_lesson": "First lesson",
+      "reader_10": "Keen reader",
+      "reader_50": "Wise owl",
+      "first_work": "First work",
+      "worker_10": "Busy bee",
+      "good_grade": "Good mark",
+      "star_5": "Shining star",
+      "perfect": "Perfect score",
+      "course_done": "Course finished",
+      "first_post": "First post",
+      "points_100": "Rocket",
+      "points_500": "Champion"
+    },
+    "how": {
+      "first_lesson": "Finish 1 lesson",
+      "reader_10": "Finish 10 lessons",
+      "reader_50": "Finish 50 lessons",
+      "first_work": "Hand in 1 assignment",
+      "worker_10": "Hand in 10 assignments",
+      "good_grade": "Get 80% or more once",
+      "star_5": "Get 80% or more 5 times",
+      "perfect": "Get full marks once",
+      "course_done": "Finish a whole course",
+      "first_post": "Have a post approved",
+      "points_100": "Reach 100 points",
+      "points_500": "Reach 500 points"
+    }
   }
 }

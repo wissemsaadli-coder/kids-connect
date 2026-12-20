@@ -45,6 +45,7 @@ const NAV: NavItem[] = [
     roles: ['teacher', 'director', 'admin', 'student'],
   },
   { to: '/app/homes', label: 'nav.homes', icon: '🏡' },
+  { to: '/app/rewards', label: 'nav.rewards', icon: '🏅' },
   { to: '/app/announcements', label: 'nav.announcements', icon: '📣' },
   { to: '/app/messages', label: 'nav.messages', icon: '💬', roles: ['parent', 'teacher'] },
   { to: '/app/discover', label: 'nav.discover', icon: '🔎', roles: ['student'] },

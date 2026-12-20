@@ -38,6 +38,7 @@ import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { assignmentSummary, assignmentsForStudent } from '../../services/assignments.service.js';
 import { announceLiveContent } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
+import { rewardsChanged } from '../../services/rewards.service.js';
 import {
   assertOwnClasses,
   courseSummary,
@@ -545,6 +546,7 @@ coursesRouter.post(
       { $setOnInsert: { course: course._id, completedAt: new Date() } },
       { upsert: true },
     );
+    rewardsChanged([req.user!.id]);
     res.json({ done: true, progress: await progressOf(req, course) });
   },
 );

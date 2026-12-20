@@ -18,6 +18,7 @@ export const SETTINGS_SCHEMA = z.object({
   homePostsRequireApproval: z.boolean(),
   teacherDocumentsRetentionDays: z.number().int().min(1).max(3650),
   messagingEnabled: z.boolean(),
+  rewardsEnabled: z.boolean(),
 });
 export type Settings = z.infer<typeof SETTINGS_SCHEMA>;
 export type SettingKey = keyof Settings;
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   homePostsRequireApproval: true,
   teacherDocumentsRetentionDays: 90,
   messagingEnabled: true,
+  rewardsEnabled: true,
 };
 
 export const settingsPatchSchema = SETTINGS_SCHEMA.partial().strict();

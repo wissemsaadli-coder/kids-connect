@@ -55,6 +55,7 @@ import { UserModel, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
 import { mediaUrl } from '../../services/courses.service.js';
 import { notify } from '../../services/notifications.service.js';
+import { rewardsChanged } from '../../services/rewards.service.js';
 
 /**
  * Homes (class walls). Who can do what is decided here for every request:
@@ -693,6 +694,7 @@ homesRouter.post(
       targetId: postId,
       meta: { approve },
     });
+    if (approve) rewardsChanged([String(post.author)]);
     void notify('post_decided', [
       {
         userId: String(post.author),

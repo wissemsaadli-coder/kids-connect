@@ -28,11 +28,14 @@ export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
   post_pending: '🏡',
   post_decided: '🏡',
   home_comment: '🗨️',
+  badge_earned: '🏅',
 };
 
 /** The sentence shown for a notification, in the reader's language. */
 export function notificationText(t: TFunction, n: NotificationItem) {
   const p = n.params;
+  // Names and titles are isolated so a Latin title reads correctly in an Arabic sentence.
+  const iso = (v: unknown) => (typeof v === 'string' ? `\u2068${v}\u2069` : v);
   let key: string = n.type;
   if ((n.type === 'assignment_published' || n.type === 'result_published') && p.childName)
     key = `${n.type}_child`;
@@ -40,8 +43,10 @@ export function notificationText(t: TFunction, n: NotificationItem) {
   if (n.type === 'absence') key = p.status === 'late' ? 'absence_late' : 'absence';
   if (n.type === 'join_decided') key = p.accepted ? 'join_accepted' : 'join_refused';
   if (n.type === 'post_decided') key = p.accepted ? 'post_accepted' : 'post_refused';
-  // Names and titles are isolated so a Latin title reads correctly in an Arabic sentence.
-  const iso = (v: unknown) => (typeof v === 'string' ? `\u2068${v}\u2069` : v);
+  if (n.type === 'badge_earned') {
+    key = p.childName ? 'badge_earned_child' : 'badge_earned';
+    return t(`notif.t.${key}`, { badge: t(`rew.b.${p.badge ?? ''}`), childName: iso(p.childName) });
+  }
   const vars = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, iso(v)]));
   return t(`notif.t.${key}`, { ...vars, date: iso(p.date ?? '') });
 }
