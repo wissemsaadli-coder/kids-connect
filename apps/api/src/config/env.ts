@@ -63,10 +63,8 @@ const envSchema = z
           message: 'Required in production',
         });
       }
-      // Without SMTP, links would be written to the log, which must never happen in production.
-      if (!env.SMTP_URL) {
-        ctx.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'Required in production' });
-      }
+      // SMTP_URL is optional: the mail server can also be set by an admin in the app.
+      // Without either, e-mails are not sent and links are never logged in production.
       if (/change-me/i.test(env.JWT_ACCESS_SECRET)) {
         ctx.addIssue({
           code: 'custom',

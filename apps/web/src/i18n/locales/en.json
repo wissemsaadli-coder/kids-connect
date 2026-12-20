@@ -816,5 +816,30 @@
     "delete_confirm": "Delete this announcement for everyone?",
     "child": "Child",
     "all_children": "All my children"
+  },
+  "mail": {
+    "title": "E-mail sending",
+    "hint": "The mail server that sends sign-up, password and notification e-mails. When turned on, it is used instead of the server’s SMTP_URL setting.",
+    "source_admin": "Using these settings",
+    "source_environment": "Using the server’s SMTP_URL",
+    "source_none": "No mail server: e-mails are not sent",
+    "enabled": "Use these settings",
+    "host": "Mail server",
+    "host_hint": "For example smtp.gmail.com or your provider’s SMTP server.",
+    "security": "Security",
+    "sec_tls": "TLS (SSL)",
+    "sec_starttls": "STARTTLS",
+    "sec_none": "None (testing only)",
+    "port": "Port",
+    "username": "User name",
+    "password": "Password",
+    "password_hint": "For Gmail, use an App Password, not your normal password.",
+    "password_saved": "A password is saved. Leave empty to keep it.",
+    "remove_password": "Remove the saved password",
+    "from_name": "Sender name",
+    "from_address": "Sender address",
+    "test": "Send a test e-mail",
+    "test_ok": "Test e-mail sent to {{to}}. Check that inbox (and the spam folder).",
+    "test_failed": "The test e-mail could not be sent. Server answer:"
   }
 }

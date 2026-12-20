@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import type { Language } from '@kc/shared';
 import { env } from '../config/env.js';
 import { logger } from '../lib/logger.js';
+import { activeMailConfig, type MailConfig } from '../services/mailSettings.service.js';
 import { renderEmail, type EmailKind, type EmailVars } from './templates.js';
 
 export interface SentEmail {
@@ -16,11 +17,45 @@ export interface SentEmail {
 /** In tests, e-mails are kept here instead of being sent. */
 export const testOutbox: SentEmail[] = [];
 
-let transporter: Transporter | undefined;
-function getTransporter(): Transporter | undefined {
-  if (!env.SMTP_URL) return undefined;
-  transporter ??= nodemailer.createTransport(env.SMTP_URL);
-  return transporter;
+type From = string | { name: string; address: string };
+let current: { version: string; transporter: Transporter; from: From } | undefined;
+
+/** Builds a transport from the admin's settings, or from SMTP_URL, or none. */
+async function getTransport(): Promise<{ transporter: Transporter; from: From } | undefined> {
+  const cfg = await activeMailConfig();
+  const version = cfg ? `admin:${cfg.version}` : env.SMTP_URL ? 'env' : 'none';
+  if (current?.version === version) return current;
+  current?.transporter.close();
+  current = undefined;
+  if (cfg) {
+    current = {
+      version,
+      transporter: createSmtpTransport(cfg),
+      from: { name: cfg.fromName, address: cfg.fromAddress },
+    };
+  } else if (env.SMTP_URL) {
+    current = {
+      version,
+      transporter: nodemailer.createTransport(env.SMTP_URL),
+      from: env.MAIL_FROM,
+    };
+  }
+  return current;
+}
+
+export function createSmtpTransport(cfg: Omit<MailConfig, 'version'>) {
+  return nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.security === 'tls',
+    requireTLS: cfg.security === 'starttls',
+    ignoreTLS: cfg.security === 'none',
+    ...(cfg.username ? { auth: { user: cfg.username, pass: cfg.password ?? '' } } : {}),
+    tls: { minVersion: 'TLSv1.2' },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
 }
 
 /**
@@ -35,15 +70,23 @@ export async function sendEmail(to: string, kind: EmailKind, lang: Language, var
     testOutbox.push(mail);
     return;
   }
-  const t = getTransporter();
+  const t = await getTransport().catch((err: unknown) => {
+    logger.error({ err }, 'mail settings could not be read');
+    return undefined;
+  });
   if (!t) {
-    // Development without SMTP: show the link so flows can be tested locally.
-    logger.info({ to, kind, link: vars.link }, 'e-mail (not sent: SMTP_URL not set)');
+    if (env.NODE_ENV === 'production') {
+      // Never write links (they hold tokens) to production logs.
+      logger.error({ kind }, 'e-mail not sent: no mail server is configured');
+    } else {
+      // Development without SMTP: show the link so flows can be tested locally.
+      logger.info({ to, kind, link: vars.link }, 'e-mail (not sent: no mail server configured)');
+    }
     return;
   }
   try {
-    await t.sendMail({
-      from: env.MAIL_FROM,
+    await t.transporter.sendMail({
+      from: t.from,
       to,
       subject: rendered.subject,
       text: rendered.text,
