@@ -22,6 +22,7 @@ import { UserModel, type User } from '../models/user.model.js';
 import { AssignmentModel, SubmissionModel } from '../models/assignment.model.js';
 import { liveAssignmentFilter } from './assignments.service.js';
 import { audit } from './audit.service.js';
+import { imageUrl, removeImage } from './images.service.js';
 
 /** How a caller reaches a course. Everyone else gets 404. */
 export type CourseAccess = 'owner' | 'school' | 'student' | 'parent';
@@ -198,6 +199,7 @@ export function courseSummary(c: Course) {
     publishAt: c.publishAt ?? undefined,
     live: isLive(c),
     lessonCount: lessonIds(c).length,
+    coverUrl: imageUrl(c.cover),
     chapterCount: c.chapters.length,
     updatedAt: c.updatedAt,
   };
@@ -291,7 +293,10 @@ export async function deleteCourseData(courseId: Types.ObjectId) {
     LessonModel.deleteMany({ course: courseId }),
     LessonProgressModel.deleteMany({ course: courseId }),
   ]);
-  await CourseModel.deleteOne({ _id: courseId });
+  const removed = await CourseModel.findOneAndDelete({ _id: courseId })
+    .select('cover')
+    .lean<Course>();
+  await removeImage(removed?.cover);
 }
 
 export type { Lesson };

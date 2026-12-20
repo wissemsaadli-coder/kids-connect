@@ -17,6 +17,8 @@ export interface EmailVars {
   link?: string;
   reason?: string;
   teacherName?: string;
+  /** Whose account request: a teacher's (default) or a school director's. */
+  role?: 'teacher' | 'director';
   /** For 'notification': text already built in the reader's language. */
   subject?: string;
   intro?: string;
@@ -63,21 +65,25 @@ const ar: Catalog = {
     outro: 'إذا لم تطلب ذلك، غيّر كلمة المرور فورًا واتصل بالمسؤول.',
   }),
   teacher_submitted: (v) => ({
-    subject: 'طلب معلّم جديد للمراجعة',
-    intro: `أرسل ${v.teacherName} طلب حساب معلّم لمدرستك مع الوثائق.`,
+    subject: v.role === 'director' ? 'طلب مدير مدرسة جديد للمراجعة' : 'طلب معلّم جديد للمراجعة',
+    intro:
+      v.role === 'director'
+        ? `أرسل ${v.teacherName} طلب حساب مدير مدرسة مع الوثائق.`
+        : `أرسل ${v.teacherName} طلب حساب معلّم لمدرستك مع الوثائق.`,
     action: 'مراجعة الطلب',
     outro: 'يرجى التثبّت من الوثائق قبل القبول.',
   }),
-  teacher_approved: () => ({
+  teacher_approved: (v) => ({
     subject: 'تمّ قبول حسابك',
-    intro: 'تمّت الموافقة على حساب المعلّم الخاص بك. يمكنك الآن استعمال Kids Connect.',
+    intro: `تمّت الموافقة على حساب ${v.role === 'director' ? 'مدير المدرسة' : 'المعلّم'} الخاص بك. يمكنك الآن استعمال Kids Connect.`,
     action: 'الدخول',
     outro: 'مرحبًا بك!',
   }),
   teacher_rejected: (v) => ({
     subject: 'تمّ رفض طلبك',
-    intro: `تمّ رفض طلب حساب المعلّم. السبب: ${v.reason ?? ''}`,
-    outro: 'للاستفسار، اتصل بمدير مدرستك.',
+    intro: `تمّ رفض طلب حساب ${v.role === 'director' ? 'مدير المدرسة' : 'المعلّم'}. السبب: ${v.reason ?? ''}`,
+    outro:
+      v.role === 'director' ? 'للاستفسار، اتصل بإدارة المنصّة.' : 'للاستفسار، اتصل بمدير مدرستك.',
   }),
   teacher_changes_requested: (v) => ({
     subject: 'طلبك يحتاج إلى تعديل',
@@ -131,21 +137,30 @@ const fr: Catalog = {
       "Si vous ne l'avez pas demandé, changez votre mot de passe tout de suite et contactez l'administrateur.",
   }),
   teacher_submitted: (v) => ({
-    subject: 'Nouvelle demande enseignant à examiner',
-    intro: `${v.teacherName} a envoyé une demande de compte enseignant pour votre école, avec ses documents.`,
+    subject:
+      v.role === 'director'
+        ? 'Nouvelle demande de directeur à examiner'
+        : 'Nouvelle demande enseignant à examiner',
+    intro:
+      v.role === 'director'
+        ? `${v.teacherName} a envoyé une demande de compte directeur d'école, avec ses documents.`
+        : `${v.teacherName} a envoyé une demande de compte enseignant pour votre école, avec ses documents.`,
     action: 'Examiner la demande',
     outro: "Merci de vérifier les documents avant d'approuver.",
   }),
-  teacher_approved: () => ({
+  teacher_approved: (v) => ({
     subject: 'Votre compte est approuvé',
-    intro: 'Votre compte enseignant a été approuvé. Vous pouvez maintenant utiliser Kids Connect.',
+    intro: `Votre compte ${v.role === 'director' ? 'directeur' : 'enseignant'} a été approuvé. Vous pouvez maintenant utiliser Kids Connect.`,
     action: 'Se connecter',
     outro: 'Bienvenue !',
   }),
   teacher_rejected: (v) => ({
     subject: 'Votre demande a été refusée',
-    intro: `Votre demande de compte enseignant a été refusée. Motif : ${v.reason ?? ''}`,
-    outro: 'Pour toute question, contactez le directeur de votre école.',
+    intro: `Votre demande de compte ${v.role === 'director' ? 'directeur' : 'enseignant'} a été refusée. Motif : ${v.reason ?? ''}`,
+    outro:
+      v.role === 'director'
+        ? "Pour toute question, contactez l'administration de la plateforme."
+        : 'Pour toute question, contactez le directeur de votre école.',
   }),
   teacher_changes_requested: (v) => ({
     subject: 'Votre demande doit être complétée',
@@ -196,21 +211,30 @@ const en: Catalog = {
     outro: 'If you did not ask for this, change your password now and contact the administrator.',
   }),
   teacher_submitted: (v) => ({
-    subject: 'New teacher request to review',
-    intro: `${v.teacherName} sent a teacher account request for your school, with their documents.`,
+    subject:
+      v.role === 'director'
+        ? 'New school director request to review'
+        : 'New teacher request to review',
+    intro:
+      v.role === 'director'
+        ? `${v.teacherName} sent a school director account request, with their documents.`
+        : `${v.teacherName} sent a teacher account request for your school, with their documents.`,
     action: 'Review the request',
     outro: 'Please check the documents before approving.',
   }),
-  teacher_approved: () => ({
+  teacher_approved: (v) => ({
     subject: 'Your account is approved',
-    intro: 'Your teacher account has been approved. You can now use Kids Connect.',
+    intro: `Your ${v.role === 'director' ? 'school director' : 'teacher'} account has been approved. You can now use Kids Connect.`,
     action: 'Sign in',
     outro: 'Welcome!',
   }),
   teacher_rejected: (v) => ({
     subject: 'Your request was rejected',
-    intro: `Your teacher account request was rejected. Reason: ${v.reason ?? ''}`,
-    outro: "If you have questions, contact your school's director.",
+    intro: `Your ${v.role === 'director' ? 'school director' : 'teacher'} account request was rejected. Reason: ${v.reason ?? ''}`,
+    outro:
+      v.role === 'director'
+        ? 'If you have questions, contact the platform administrators.'
+        : "If you have questions, contact your school's director.",
   }),
   teacher_changes_requested: (v) => ({
     subject: 'Your request needs changes',

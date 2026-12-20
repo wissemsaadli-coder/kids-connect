@@ -213,6 +213,32 @@ export async function canManageStudent(user: AuthUser, student: User): Promise<b
   return false;
 }
 
+/**
+ * May this user follow the pupil's work? The pupil, a linked parent, the
+ * pupil's teachers, the school's director and the admin.
+ */
+export async function canSeeStudent(u: AuthUser, studentId: string): Promise<boolean> {
+  const sid = new Types.ObjectId(studentId);
+  if (u.role === 'student') return u.id === studentId;
+  const student = await UserModel.findOne({ _id: sid, role: 'student' }).select('_id').lean<User>();
+  if (!student) return false;
+  if (u.role === 'admin') return true;
+  if (u.role === 'parent')
+    return !!(await ParentLinkModel.exists({ parent: new Types.ObjectId(u.id), student: sid }));
+  const classIds = await ClassMemberModel.find({ student: sid }).distinct('class');
+  if (u.role === 'teacher')
+    return !!(await ClassModel.exists({
+      _id: { $in: classIds },
+      teacher: new Types.ObjectId(u.id),
+    }));
+  if (u.role === 'director' && u.schoolId)
+    return !!(await ClassModel.exists({
+      _id: { $in: classIds },
+      school: new Types.ObjectId(u.schoolId),
+    }));
+  return false;
+}
+
 export function toObjectId(id: string) {
   return new Types.ObjectId(id);
 }

@@ -9,6 +9,7 @@ import {
   ROLES,
   SUBJECT_CODES,
 } from '@kc/shared';
+import { imageUrl } from '../services/images.service.js';
 
 const teacherProfileSchema = new Schema(
   {
@@ -23,12 +24,30 @@ const teacherProfileSchema = new Schema(
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     reviewedAt: Date,
     rejectionReason: { type: String, maxlength: 500 },
+    /** Set when the director removes a teacher who left the school. */
+    removedAt: Date,
+    removedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    removedReason: { type: String, maxlength: 300 },
+    /** A few words shown on the teacher's profile. */
+    bio: { type: String, maxlength: 500 },
   },
   { _id: false },
 );
 
 const directorProfileSchema = new Schema(
-  { school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true } },
+  {
+    school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true },
+    /**
+     * Directors who ask for an account go through the same review as
+     * teachers (decided by an admin). Directors an admin creates have none.
+     */
+    applicationStatus: { type: String, enum: APPLICATION_STATUSES },
+    submittedAt: Date,
+    changesReason: { type: String, maxlength: 500 },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    reviewedAt: Date,
+    rejectionReason: { type: String, maxlength: 500 },
+  },
   { _id: false },
 );
 
@@ -72,6 +91,8 @@ const userSchema = new Schema(
     emailVerifiedAt: Date,
     language: { type: String, enum: LANGUAGES, default: 'ar' },
     avatarUrl: String,
+    /** Profile photo (see images.service). */
+    avatar: { type: Schema.Types.ObjectId, ref: 'Image' },
     tokenVersion: { type: Number, default: 0 },
     failedLoginCount: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, select: false },
@@ -116,6 +137,13 @@ export type User = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
 export type UserDoc = HydratedDocument<InferSchemaType<typeof userSchema>>;
 export const UserModel = model('User', userSchema);
 
+/** The application part of a teacher's or director's profile. */
+export function applicantProfile(
+  u: Partial<Pick<User, 'role' | 'teacherProfile' | 'directorProfile'>>,
+) {
+  return u.role === 'director' ? u.directorProfile : u.teacherProfile;
+}
+
 /** The only shape of a user ever sent to a client. */
 export function toPublicUser(
   u: Pick<User, '_id' | 'role' | 'status' | 'firstName' | 'lastName' | 'language'> & Partial<User>,
@@ -130,7 +158,8 @@ export function toPublicUser(
     username: u.username ?? undefined,
     phone: u.phone ?? undefined,
     language: u.language,
-    avatarUrl: u.avatarUrl ?? undefined,
+    avatarUrl: imageUrl(u.avatar) ?? u.avatarUrl ?? undefined,
+    bio: u.teacherProfile?.bio ?? undefined,
     schoolId:
       u.teacherProfile?.school?.toString() ?? u.directorProfile?.school?.toString() ?? undefined,
     grades: u.teacherProfile?.grades ?? undefined,
@@ -138,10 +167,12 @@ export function toPublicUser(
     grade: u.studentProfile?.grade ?? undefined,
     emailVerified: u.email ? Boolean(u.emailVerifiedAt) : undefined,
     twoFactorEnabled: u.role === 'student' ? undefined : Boolean(u.twoFactorEnabledAt),
-    applicationStatus: u.teacherProfile?.applicationStatus ?? undefined,
-    submittedAt: u.teacherProfile?.submittedAt ?? undefined,
-    changesReason: u.teacherProfile?.changesReason ?? undefined,
-    rejectionReason: u.teacherProfile?.rejectionReason ?? undefined,
+    applicationStatus: applicantProfile(u)?.applicationStatus ?? undefined,
+    submittedAt: applicantProfile(u)?.submittedAt ?? undefined,
+    changesReason: applicantProfile(u)?.changesReason ?? undefined,
+    rejectionReason: applicantProfile(u)?.rejectionReason ?? undefined,
+    removedReason: u.teacherProfile?.removedReason ?? undefined,
+    removedAt: u.teacherProfile?.removedAt ?? undefined,
     createdAt: u.createdAt,
   };
 }

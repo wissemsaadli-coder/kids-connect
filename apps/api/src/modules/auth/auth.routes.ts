@@ -12,6 +12,8 @@ import {
   type TwoFactorLoginInput,
   parentRegisterSchema,
   teacherRegisterSchema,
+  directorRegisterSchema,
+  type DirectorRegisterInput,
   updateProfileSchema,
   type LoginInput,
   type ParentRegisterInput,
@@ -30,6 +32,8 @@ import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../lib/errors.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import * as auth from './auth.service.js';
+import multer from 'multer';
+import { IMAGE_MAX_BYTES, removeImage, storeImage } from '../../services/images.service.js';
 import * as twoFactor from './twoFactor.service.js';
 
 export const REFRESH_COOKIE = 'kc_rt';
@@ -89,6 +93,15 @@ authRouter.post(
   validate({ body: parentRegisterSchema }),
   async (req, res) => {
     res.status(202).json(await auth.registerParent(req, req.valid.body as ParentRegisterInput));
+  },
+);
+
+authRouter.post(
+  '/register/director',
+  authLimiter,
+  validate({ body: directorRegisterSchema }),
+  async (req, res) => {
+    res.status(202).json(await auth.registerDirector(req, req.valid.body as DirectorRegisterInput));
   },
 );
 
@@ -190,19 +203,64 @@ authRouter.patch(
     const body = req.valid.body as z.infer<typeof updateProfileSchema>;
     // Explicit allowlist of editable fields, each a validated string.
     const patch: Record<string, string> = {};
+    const unset: Record<string, 1> = {};
     for (const key of ['firstName', 'lastName', 'language', 'phone'] as const) {
       const v = body[key];
       if (typeof v === 'string') patch[key] = v;
     }
+    if (typeof body.bio === 'string') {
+      if (req.user!.role !== 'teacher')
+        throw new AppError('VALIDATION_FAILED', 'Only teachers have a profile text', [
+          { path: 'bio', message: 'Teachers only' },
+        ]);
+      if (body.bio) patch['teacherProfile.bio'] = body.bio;
+      else unset['teacherProfile.bio'] = 1;
+    }
     const user = await UserModel.findByIdAndUpdate(
       req.user!.id,
-      { $set: patch },
+      { $set: patch, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       { returnDocument: 'after' },
     ).lean<User>();
     if (!user) throw new AppError('NOT_FOUND');
     res.json({ user: toPublicUser(user) });
   },
 );
+
+/** Profile photo of adults (pupils have none: their accounts are run for them). */
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: IMAGE_MAX_BYTES, files: 1, fields: 0, parts: 1 },
+});
+
+authRouter.put(
+  '/me/avatar',
+  authenticateApplicant,
+  authLimiter,
+  photoUpload.single('file'),
+  async (req, res) => {
+    if (req.user!.role === 'student') throw new AppError('FORBIDDEN');
+    if (!req.file)
+      throw new AppError('VALIDATION_FAILED', 'No file', [{ path: 'file', message: 'Required' }]);
+    const img = await storeImage(req.file.buffer, 'avatar', req.user!.id);
+    const before = await UserModel.findByIdAndUpdate(req.user!.id, { $set: { avatar: img._id } })
+      .select('avatar')
+      .lean<User>();
+    await removeImage(before?.avatar);
+    const user = await UserModel.findById(req.user!.id).lean<User>();
+    res.json({ user: toPublicUser(user!) });
+  },
+);
+
+authRouter.delete('/me/avatar', authenticateApplicant, async (req, res) => {
+  const before = await UserModel.findByIdAndUpdate(req.user!.id, {
+    $unset: { avatar: 1, avatarUrl: 1 },
+  })
+    .select('avatar')
+    .lean<User>();
+  await removeImage(before?.avatar);
+  const user = await UserModel.findById(req.user!.id).lean<User>();
+  res.json({ user: toPublicUser(user!) });
+});
 
 authRouter.post(
   '/change-password',

@@ -38,6 +38,7 @@ import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { SchoolModel, type School } from '../../models/school.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
 import { notify, parentsOf } from '../../services/notifications.service.js';
+import { clearCover, imageUrl, imageUpload, replaceCover } from '../../services/images.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   createStudentAccount,
@@ -128,6 +129,7 @@ async function toPublicClasses(classes: Class[], access: Access | ((c: Class) =>
       teacher: t ? { id: String(t._id), firstName: t.firstName, lastName: t.lastName } : undefined,
       school: s ? { id: String(s._id), name: s.name, nameAr: s.nameAr ?? undefined } : undefined,
       studentCount: count.get(String(c._id)) ?? 0,
+      coverUrl: imageUrl(c.cover),
       access: a,
     };
   });
@@ -776,3 +778,17 @@ classesRouter.put(
     res.json({ date, saved: true, records: valid });
   },
 );
+
+/** The class's cover picture. */
+classesRouter.put('/:id/cover', imageUpload, validate({ params: idParams }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const cls = await owner(req, id);
+  res.json({ coverUrl: await replaceCover('class', cls._id, req.file, req.user!.id) });
+});
+
+classesRouter.delete('/:id/cover', validate({ params: idParams }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const cls = await owner(req, id);
+  await clearCover('class', cls._id);
+  res.status(204).end();
+});

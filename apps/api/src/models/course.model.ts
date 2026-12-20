@@ -27,6 +27,8 @@ const courseSchema = new Schema(
     /** Set once students were told it is open (see notifications.service). */
     notifiedAt: Date,
     chapters: { type: [chapterSchema], default: [] },
+    /** Cover picture (see images.service). */
+    cover: { type: Schema.Types.ObjectId, ref: 'Image' },
   },
   { timestamps: true },
 );

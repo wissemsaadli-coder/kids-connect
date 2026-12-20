@@ -34,6 +34,9 @@ const assignmentSchema = new Schema(
     /** Set once students were told it is open (see notifications.service). */
     notifiedAt: Date,
     dueAt: Date,
+    /** Set once the "due soon" and "missed" reminders were sent. */
+    dueSoonNotifiedAt: Date,
+    missedNotifiedAt: Date,
     /** Minutes per attempt. */
     timeLimit: Number,
     attempts: { type: Number, default: 1, min: 1 },
@@ -46,6 +49,7 @@ const assignmentSchema = new Schema(
   { timestamps: true },
 );
 assignmentSchema.index({ status: 1, publishAt: 1 });
+assignmentSchema.index({ status: 1, dueAt: 1 });
 
 export type Assignment = Omit<InferSchemaType<typeof assignmentSchema>, 'questions'> & {
   _id: Types.ObjectId;

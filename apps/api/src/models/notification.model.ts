@@ -35,10 +35,13 @@ const announcementSchema = new Schema(
     title: { type: String, required: true, maxlength: 120 },
     body: { type: String, required: true, maxlength: 2000 },
     parents: { type: Boolean, default: true },
+    /** From the director to the whole school (classes holds every class at that time). */
+    schoolWide: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 announcementSchema.index({ classes: 1, _id: -1 });
+announcementSchema.index({ school: 1, schoolWide: 1, _id: -1 });
 announcementSchema.index({ author: 1, _id: -1 });
 
 export type Announcement = InferSchemaType<typeof announcementSchema> & {

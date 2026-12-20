@@ -18,7 +18,7 @@ import {
   toPublicDocument,
   type TeacherDocument,
 } from '../../models/teacherDocument.model.js';
-import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
+import { UserModel, applicantProfile, toPublicUser, type User } from '../../models/user.model.js';
 import { notify } from '../../services/notifications.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
@@ -36,10 +36,13 @@ const upload = multer({
 
 const docParams = z.object({ id: objectIdSchema });
 
+/** Teachers and school directors who asked for an account. */
 async function loadContext(userId: string) {
   const user = await UserModel.findById(userId).lean<User>();
-  if (!user?.teacherProfile) throw notFound('Application');
-  const school = await SchoolModel.findById(user.teacherProfile.school).lean<School>();
+  const profile = user && applicantProfile(user);
+  // Directors an admin created have no application.
+  if (!user || !profile?.applicationStatus) throw notFound('Application');
+  const school = await SchoolModel.findById(profile.school).lean<School>();
   const docs = await listDocuments(userId);
   return { user, school, docs };
 }
@@ -47,7 +50,7 @@ async function loadContext(userId: string) {
 function editable(user: User) {
   return (
     user.status === 'pending' &&
-    ['draft', 'changes_requested'].includes(user.teacherProfile?.applicationStatus ?? 'draft')
+    ['draft', 'changes_requested'].includes(applicantProfile(user)?.applicationStatus ?? 'draft')
   );
 }
 
@@ -73,7 +76,7 @@ function summary(user: User, school: School | null, docs: TeacherDocument[]) {
 }
 
 export const teacherApplicationRouter = Router();
-teacherApplicationRouter.use(authenticateApplicant, requireRole('teacher'));
+teacherApplicationRouter.use(authenticateApplicant, requireRole('teacher', 'director'));
 
 teacherApplicationRouter.get('/', async (req, res) => {
   const { user, school, docs } = await loadContext(req.user!.id);
@@ -140,50 +143,58 @@ teacherApplicationRouter.post('/submit', async (req, res) => {
       missing,
     });
 
+  const director = user.role === 'director';
+  const key = director ? 'directorProfile' : 'teacherProfile';
   const updated = await UserModel.findOneAndUpdate(
     {
       _id: user._id,
       status: 'pending',
-      'teacherProfile.applicationStatus': { $in: ['draft', 'changes_requested'] },
+      [`${key}.applicationStatus`]: { $in: ['draft', 'changes_requested'] },
     },
     {
       $set: {
-        'teacherProfile.applicationStatus': 'submitted',
-        'teacherProfile.submittedAt': new Date(),
+        [`${key}.applicationStatus`]: 'submitted',
+        [`${key}.submittedAt`]: new Date(),
       },
-      $unset: { 'teacherProfile.changesReason': 1 },
+      $unset: { [`${key}.changesReason`]: 1 },
     },
     { returnDocument: 'after' },
   ).lean<User>();
   if (!updated)
     throw new AppError('APPLICATION_LOCKED', 'This application can no longer be changed');
 
-  let reviewers = await UserModel.find({
-    role: 'director',
-    status: 'active',
-    'directorProfile.school': user.teacherProfile!.school,
-  }).lean<User[]>();
+  // Admins decide on directors; a school's director (or else an admin) on teachers.
+  let reviewers = director
+    ? []
+    : await UserModel.find({
+        role: 'director',
+        status: 'active',
+        'directorProfile.school': user.teacherProfile!.school,
+      }).lean<User[]>();
   if (!reviewers.length)
     reviewers = await UserModel.find({ role: 'admin', status: 'active' }).lean<User[]>();
+  const link = director ? '/app/directors' : '/app/teachers';
+  const applicantName = `${user.firstName} ${user.lastName}`;
   for (const r of reviewers) {
     if (r.email) {
       await sendEmail(r.email, 'teacher_submitted', r.language, {
         name: r.firstName,
-        teacherName: `${user.firstName} ${user.lastName}`,
-        link: appLink('/app/teachers'),
+        teacherName: applicantName,
+        role: user.role === 'director' ? 'director' : 'teacher',
+        link: appLink(link),
       });
     }
   }
   await notify(
-    'teacher_application',
+    director ? 'director_application' : 'teacher_application',
     reviewers.map((r) => ({
       userId: String(r._id),
-      params: { teacherName: `${user.firstName} ${user.lastName}` },
-      link: '/app/teachers',
+      params: { teacherName: applicantName },
+      link,
     })),
   );
   await audit(req, {
-    action: 'teacher.application_submitted',
+    action: director ? 'director.application_submitted' : 'teacher.application_submitted',
     actorId: req.user!.id,
     targetType: 'user',
     targetId: req.user!.id,

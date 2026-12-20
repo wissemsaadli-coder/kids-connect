@@ -6,7 +6,7 @@ import { closeRealtime, endAllStreams } from './lib/realtime.js';
 import { closeRedis } from './lib/redis.js';
 import { runMigrations } from './services/migrations.js';
 import { ensureReferenceData } from './services/reference.service.js';
-import { announceLiveContent } from './services/notifications.service.js';
+import { announceLiveContent, remindDeadlines } from './services/notifications.service.js';
 import { purgeExpiredDocuments } from './services/teacherDocuments.service.js';
 
 async function main() {
@@ -26,7 +26,9 @@ async function main() {
 
   // Every minute: announce scheduled courses and assignments whose time came.
   const announce = () =>
-    announceLiveContent().catch((err) => logger.error({ err }, 'announce failed'));
+    announceLiveContent()
+      .then(() => remindDeadlines())
+      .catch((err) => logger.error({ err }, 'announce failed'));
   setInterval(announce, 60_000).unref();
 
   let closing = false;

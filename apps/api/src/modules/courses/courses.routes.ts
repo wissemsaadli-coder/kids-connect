@@ -52,6 +52,7 @@ import {
   teacherNames,
   type CourseAccess,
 } from '../../services/courses.service.js';
+import { clearCover, imageUpload, replaceCover } from '../../services/images.service.js';
 
 const idParams = z.object({ id: objectIdSchema });
 const chapterParams = z.object({ id: objectIdSchema, chapterId: objectIdSchema });
@@ -254,6 +255,19 @@ coursesRouter.delete('/:id', validate({ params: idParams }), async (req, res) =>
     targetId: id,
     meta: { title: course.title },
   });
+  res.status(204).end();
+});
+
+coursesRouter.put('/:id/cover', imageUpload, validate({ params: idParams }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const course = await owner(req, id);
+  res.json({ coverUrl: await replaceCover('course', course._id, req.file, req.user!.id) });
+});
+
+coursesRouter.delete('/:id/cover', validate({ params: idParams }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const course = await owner(req, id);
+  await clearCover('course', course._id);
   res.status(204).end();
 });
 

@@ -5,7 +5,9 @@ import {
   announcementCreateSchema,
   announcementListQuerySchema,
   objectIdSchema,
+  schoolAnnouncementSchema,
   type AnnouncementCreateInput,
+  type SchoolAnnouncementInput,
 } from '@kc/shared';
 import { AppError, notFound } from '../../lib/errors.js';
 import { authenticate } from '../../middleware/auth.js';
@@ -17,10 +19,12 @@ import {
   type Announcement,
 } from '../../models/notification.model.js';
 import { ParentLinkModel } from '../../models/parentLink.model.js';
+import { SchoolModel, type School } from '../../models/school.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
 import { notify, parentsOf, studentsOfClasses } from '../../services/notifications.service.js';
 import type { AuthUser } from '../../middleware/auth.js';
+import { ownSchool } from '../school/school.routes.js';
 
 export const announcementsRouter = Router();
 announcementsRouter.use(authenticate);
@@ -34,19 +38,21 @@ const linkOf = (id: unknown) => `/app/announcements?id=${String(id)}`;
 async function readableClasses(
   u: AuthUser,
   child?: string,
-): Promise<{ classes?: Types.ObjectId[]; parentsOnly?: boolean }> {
+): Promise<{ classes?: Types.ObjectId[]; parentsOnly?: boolean; school?: Types.ObjectId }> {
   switch (u.role) {
     case 'admin':
       return {};
     case 'director':
+      if (!u.schoolId) return { classes: [] };
       return {
-        classes: u.schoolId
-          ? await ClassModel.find({ school: new Types.ObjectId(u.schoolId) }).distinct('_id')
-          : [],
+        classes: await ClassModel.find({ school: new Types.ObjectId(u.schoolId) }).distinct('_id'),
+        school: new Types.ObjectId(u.schoolId),
       };
     case 'teacher':
       return {
         classes: await ClassModel.find({ teacher: new Types.ObjectId(u.id) }).distinct('_id'),
+        // Teachers also read what their director sends to the whole school.
+        ...(u.schoolId ? { school: new Types.ObjectId(u.schoolId) } : {}),
       };
     case 'student':
       return { classes: await ClassMemberModel.find({ student: u.id }).distinct('class') };
@@ -83,10 +89,12 @@ async function view(items: Announcement[], u: AuthUser, visible?: Types.ObjectId
     title: a.title,
     body: a.body,
     parents: a.parents,
+    schoolWide: Boolean(a.schoolWide),
     createdAt: a.createdAt.toISOString(),
     author: aName.get(String(a.author)) ?? '',
-    // A student or parent only sees the names of their own classes.
-    classes: a.classes
+    // A student or parent only sees the names of their own classes; a
+    // school-wide message names no class.
+    classes: (a.schoolWide ? [] : a.classes)
       .filter((c) => !seen || seen.has(String(c)))
       .map((c) => ({ id: String(c), name: cName.get(String(c)) ?? '' })),
     canDelete: u.role === 'admin' || String(a.author) === u.id,
@@ -96,14 +104,16 @@ async function view(items: Announcement[], u: AuthUser, visible?: Types.ObjectId
 announcementsRouter.get('/', validate({ query: announcementListQuerySchema }), async (req, res) => {
   const q = req.valid.query as { class?: string; child?: string; before?: string; limit: number };
   const u = req.user!;
-  const { classes, parentsOnly } = await readableClasses(u, q.child);
+  const { classes, parentsOnly, school } = await readableClasses(u, q.child);
   let scope = classes;
   if (q.class) {
     if (classes && !classes.some((c) => String(c) === q.class)) throw notFound('Class');
     scope = [new Types.ObjectId(q.class)];
   }
   const filter: Record<string, unknown> = {};
-  if (scope) filter.classes = { $in: scope };
+  if (scope && school && !q.class)
+    filter.$or = [{ classes: { $in: scope } }, { school, schoolWide: true }];
+  else if (scope) filter.classes = { $in: scope };
   if (parentsOnly) filter.parents = true;
   if (q.before) filter._id = { $lt: new Types.ObjectId(q.before) };
   const rows = await AnnouncementModel.find(filter)
@@ -177,6 +187,74 @@ announcementsRouter.post('/', validate({ body: announcementCreateSchema }), asyn
   const [item] = await view([a.toObject() as unknown as Announcement], u);
   res.status(201).json({ announcement: item, notified: students.length });
 });
+
+/**
+ * A director writes to the whole school: every teacher, every pupil in a
+ * class and, if asked, their parents.
+ */
+announcementsRouter.post(
+  '/school',
+  validate({ body: schoolAnnouncementSchema }),
+  async (req, res) => {
+    const u = req.user!;
+    if (u.role !== 'director' && u.role !== 'admin') throw new AppError('FORBIDDEN');
+    const input = req.valid.body as SchoolAnnouncementInput;
+    const schoolId = new Types.ObjectId(ownSchool(req, input.schoolId));
+    const [school, classes, teachers] = await Promise.all([
+      SchoolModel.findOne({ _id: schoolId }).select('name').lean<School>(),
+      ClassModel.find({ school: schoolId, archived: false }).distinct('_id'),
+      UserModel.find({ role: 'teacher', status: 'active', 'teacherProfile.school': schoolId })
+        .select('_id')
+        .lean<User[]>(),
+    ]);
+    if (!school) throw notFound('School');
+    const a = await AnnouncementModel.create({
+      author: u.id,
+      school: schoolId,
+      classes,
+      title: input.title,
+      body: input.body,
+      parents: input.parents,
+      schoolWide: true,
+    });
+    await audit(req, {
+      action: 'announcement.created',
+      actorId: u.id,
+      targetType: 'announcement',
+      targetId: String(a._id),
+      meta: { schoolWide: true, school: String(schoolId), parents: input.parents },
+    });
+    const link = linkOf(a._id);
+    const params = {
+      title: input.title,
+      teacherName: `${u.doc.firstName} ${u.doc.lastName}`,
+      className: school.name,
+    };
+    const students = await studentsOfClasses(classes);
+    await notify(
+      'announcement',
+      [...teachers.map((t) => String(t._id)), ...students].map((userId) => ({
+        userId,
+        params,
+        link,
+      })),
+      u.id,
+    );
+    if (input.parents) {
+      const parents = await parentsOf(students);
+      await notify(
+        'announcement',
+        parents.map((p) => ({
+          userId: p.parent,
+          params: { ...params, childName: p.childName },
+          link,
+        })),
+      );
+    }
+    const [item] = await view([a.toObject() as unknown as Announcement], u);
+    res.status(201).json({ announcement: item, notified: students.length + teachers.length });
+  },
+);
 
 announcementsRouter.delete(
   '/:id',

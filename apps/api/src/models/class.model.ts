@@ -15,6 +15,8 @@ const classSchema = new Schema(
     /** Set only for public classes in "code" mode. */
     joinCode: { type: String },
     archived: { type: Boolean, default: false },
+    /** Cover picture (see images.service). */
+    cover: { type: Schema.Types.ObjectId, ref: 'Image' },
   },
   { timestamps: true },
 );

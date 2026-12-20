@@ -116,11 +116,15 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+export const TEACHER_BIO_MAX = 500;
+
 export const updateProfileSchema = z.object({
   firstName: nameSchema.optional(),
   lastName: nameSchema.optional(),
   language: languageSchema.optional(),
   phone: phoneSchema.optional(),
+  /** Teachers only: a few words shown on their profile. Empty removes it. */
+  bio: z.string().trim().max(TEACHER_BIO_MAX).optional(),
 });
 
 /** Single-use tokens sent by e-mail (verification, password reset). */

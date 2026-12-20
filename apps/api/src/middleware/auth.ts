@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import jwt from 'jsonwebtoken';
-import { hasPermission, type Permission, type Role } from '@kc/shared';
+import { hasPermission, isApplicantRole, type Permission, type Role } from '@kc/shared';
 import { AppError } from '../lib/errors.js';
 import { verifyAccessToken } from '../lib/tokens.js';
 import { UserModel, type User } from '../models/user.model.js';
@@ -45,7 +45,7 @@ function makeAuthenticate(allowPendingTeacher: boolean): RequestHandler {
     if (!user || user.tokenVersion !== claims.tv || user.role !== claims.role) {
       return next(new AppError('UNAUTHENTICATED', 'Session is no longer valid'));
     }
-    const pendingTeacher = user.status === 'pending' && user.role === 'teacher';
+    const pendingTeacher = user.status === 'pending' && isApplicantRole(user.role);
     if (user.status !== 'active' && !(allowPendingTeacher && pendingTeacher)) {
       return next(
         new AppError(
