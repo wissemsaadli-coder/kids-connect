@@ -39,6 +39,7 @@ const Announcements = lazy(() => import('./pages/notifications/Announcements'));
 const Messages = lazy(() => import('./pages/messages/Messages'));
 const Homes = lazy(() => import('./pages/homes/Homes'));
 const HomeWall = lazy(() => import('./pages/homes/HomeWall'));
+const Rewards = lazy(() => import('./pages/rewards/Rewards'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -110,6 +111,7 @@ export const routes = [
           { path: 'assignments/:id', element: s(<AssignmentDetail />) },
           { path: 'homes', element: s(<Homes />) },
           { path: 'homes/:id', element: s(<HomeWall />) },
+          { path: 'rewards', element: s(<Rewards />) },
           { path: 'assignments/:id/attempts/:sid', element: s(<Attempt />) },
           {
             element: <RequireAuth roles={['parent']} />,

@@ -23,7 +23,8 @@
     "gradebook": "Notes",
     "announcements": "Annonces",
     "messages": "Messages",
-    "homes": "Espaces de classe"
+    "homes": "Espaces de classe",
+    "rewards": "Badges"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -131,7 +132,8 @@
     "active": "Active",
     "inactive": "Inactive",
     "search": "Rechercher",
-    "s_messagingEnabled": "Activer la messagerie parents–enseignants"
+    "s_messagingEnabled": "Activer la messagerie parents–enseignants",
+    "s_rewardsEnabled": "Activer les badges et points des élèves"
   },
   "review": {
     "title": "Demandes des enseignants",
@@ -805,7 +807,9 @@
       "post_pending": "{{studentName}} a publié dans « {{title}} ». La publication attend votre accord.",
       "post_accepted": "Ton enseignant a accepté ta publication dans « {{title}} ».",
       "post_refused": "Ton enseignant n’a pas accepté ta publication dans « {{title}} ».",
-      "home_comment": "{{senderName}} a commenté ta publication dans « {{title}} »."
+      "home_comment": "{{senderName}} a commenté ta publication dans « {{title}} ».",
+      "badge_earned": "Nouveau badge : {{badge}} ! Bravo !",
+      "badge_earned_child": "{{childName}} a gagné un nouveau badge : {{badge}}."
     }
   },
   "ann": {
@@ -962,5 +966,59 @@
     "role_teacher": "Enseignant",
     "role_director": "Directeur",
     "role_admin": "Admin"
+  },
+  "rew": {
+    "title": "Badges et points",
+    "intro_student": "Chaque leçon, chaque travail et chaque bonne note te rapportent des points et des badges. Continue !",
+    "intro_parent": "Les points et badges de vos enfants, gagnés avec les leçons, les travaux rendus et les bonnes notes.",
+    "intro_staff": "Points et badges des élèves de vos classes. Seuls vous, l’élève et ses parents les voient.",
+    "level": "Niveau {{level}}",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "next_level": "Progression vers le niveau suivant",
+    "to_next_one": "Encore {{count}} point pour atteindre le niveau {{level}}",
+    "to_next_other": "Encore {{count}} points pour atteindre le niveau {{level}}",
+    "badges_n": "Badges : {{count}} sur {{total}}",
+    "how_title": "Comment gagner des points",
+    "earn_lesson": "Terminer une leçon : 5 points",
+    "earn_work": "Rendre un travail : 10 points",
+    "earn_good": "Obtenir 80 % ou plus : 10 points",
+    "earn_perfect": "Obtenir la note maximale : 10 points de plus",
+    "earn_post": "Une publication acceptée dans un espace : 3 points",
+    "no_children": "Liez d’abord un enfant pour voir ses badges.",
+    "class": "Classe",
+    "private_hint": "Les élèves ne voient jamais les points des autres.",
+    "student": "Élève",
+    "level_col": "Niveau",
+    "points_col": "Points",
+    "badges_col": "Badges",
+    "b": {
+      "first_lesson": "Première leçon",
+      "reader_10": "Lecteur assidu",
+      "reader_50": "Sage hibou",
+      "first_work": "Premier travail",
+      "worker_10": "Petite abeille",
+      "good_grade": "Bonne note",
+      "star_5": "Étoile brillante",
+      "perfect": "Sans faute",
+      "course_done": "Cours terminé",
+      "first_post": "Première publication",
+      "points_100": "Fusée",
+      "points_500": "Champion"
+    },
+    "how": {
+      "first_lesson": "Terminer 1 leçon",
+      "reader_10": "Terminer 10 leçons",
+      "reader_50": "Terminer 50 leçons",
+      "first_work": "Rendre 1 travail",
+      "worker_10": "Rendre 10 travaux",
+      "good_grade": "Obtenir 80 % ou plus une fois",
+      "star_5": "Obtenir 80 % ou plus 5 fois",
+      "perfect": "Obtenir la note maximale une fois",
+      "course_done": "Terminer un cours entier",
+      "first_post": "Avoir une publication acceptée",
+      "points_100": "Atteindre 100 points",
+      "points_500": "Atteindre 500 points"
+    }
   }
 }

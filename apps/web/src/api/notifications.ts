@@ -35,6 +35,7 @@ const REFRESH: Partial<Record<NotificationItem['type'], string[]>> = {
   post_pending: ['homes'],
   post_decided: ['homes'],
   home_comment: ['homes'],
+  badge_earned: ['rewards'],
 };
 
 /**

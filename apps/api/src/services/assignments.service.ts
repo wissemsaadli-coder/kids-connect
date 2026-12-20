@@ -33,6 +33,7 @@ import { ParentLinkModel } from '../models/parentLink.model.js';
 import { UserModel, type User } from '../models/user.model.js';
 import { audit } from './audit.service.js';
 import { notify, resultsPublished } from './notifications.service.js';
+import { rewardsChanged } from './rewards.service.js';
 
 /** How a caller reaches an assignment. Everyone else gets 404. */
 export type AssignmentAccess = 'owner' | 'school' | 'student' | 'parent';
@@ -237,6 +238,7 @@ export async function finalizeAttempt(
 /** Tells parents about an instant result, or the teacher about work to mark. */
 async function afterSubmit(a: Assignment, s: Submission, auto: boolean) {
   const student = String(s.student);
+  if (!s.publishedAt) rewardsChanged([student]);
   // A student who pressed "submit" sees the result on screen already.
   if (s.publishedAt) await resultsPublished(a, [student], { skipStudent: !auto });
   if (s.pending) {

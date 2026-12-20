@@ -69,6 +69,10 @@ const ar: Record<NotificationType, Text> = {
     subject: `تعليق جديد على منشورك`,
     intro: `علّق ${p.senderName} على منشورك في ${q(p.title)}.`,
   }),
+  badge_earned: (p) => ({
+    subject: 'شارة جديدة!',
+    intro: p.childName ? `حصل ${p.childName} على شارة جديدة.` : 'حصلت على شارة جديدة. أحسنت!',
+  }),
 };
 
 const fr: Record<NotificationType, Text> = {
@@ -134,6 +138,12 @@ const fr: Record<NotificationType, Text> = {
     subject: 'Nouveau commentaire sur votre publication',
     intro: `${p.senderName} a commenté votre publication dans ${q(p.title)}.`,
   }),
+  badge_earned: (p) => ({
+    subject: 'Nouveau badge !',
+    intro: p.childName
+      ? `${p.childName} a gagné un nouveau badge.`
+      : 'Tu as gagné un nouveau badge. Bravo !',
+  }),
 };
 
 const en: Record<NotificationType, Text> = {
@@ -196,6 +206,12 @@ const en: Record<NotificationType, Text> = {
   home_comment: (p) => ({
     subject: 'New comment on your post',
     intro: `${p.senderName} commented on your post in ${q(p.title)}.`,
+  }),
+  badge_earned: (p) => ({
+    subject: 'New badge!',
+    intro: p.childName
+      ? `${p.childName} earned a new badge.`
+      : 'You earned a new badge. Well done!',
   }),
 };
 

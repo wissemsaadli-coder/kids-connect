@@ -21,6 +21,7 @@ export const NOTIFICATION_TYPES = [
   'post_pending', // teacher: a student's Home post waits for approval
   'post_decided', // student: their Home post was approved or refused
   'home_comment', // post author: someone commented on their Home post
+  'badge_earned', // student and parents: a new badge
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -58,6 +59,7 @@ export const NOTIFICATION_ROLES: Record<NotificationType, readonly Role[]> = {
   post_pending: ['teacher'],
   post_decided: ['student'],
   home_comment: ['student', 'teacher'],
+  badge_earned: ['student', 'parent'],
 };
 
 /** Plain values used to build the text. Titles and names only, never secrets. */
@@ -72,6 +74,8 @@ export interface NotificationParams {
   date?: string;
   /** For messages: who wrote (the text itself is never copied into notices or e-mails). */
   senderName?: string;
+  /** For badges: the badge code (its name is translated on the client). */
+  badge?: string;
 }
 
 export interface NotificationItem {

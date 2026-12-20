@@ -10,4 +10,5 @@ export interface Settings {
   homePostsRequireApproval: boolean;
   teacherDocumentsRetentionDays: number;
   messagingEnabled: boolean;
+  rewardsEnabled: boolean;
 }

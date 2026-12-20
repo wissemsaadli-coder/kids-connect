@@ -17,6 +17,7 @@ import { CourseModel, type Course } from '../models/course.model.js';
 import { NotificationModel, type Notification } from '../models/notification.model.js';
 import { ParentLinkModel } from '../models/parentLink.model.js';
 import { UserModel, type User } from '../models/user.model.js';
+import { rewardsChanged } from './rewards.service.js';
 
 export interface Recipient {
   userId: string;
@@ -263,6 +264,7 @@ export async function resultsPublished(
   opts: { skipStudent?: boolean } = {},
 ) {
   if (!studentIds.length) return;
+  rewardsChanged(studentIds);
   const params = { title: a.title };
   if (!opts.skipStudent)
     await notify(
