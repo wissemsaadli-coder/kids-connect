@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Logo } from '../components/Logo';
 import { api } from '../api/client';
 import { useNotificationStream, useUnreadCount } from '../api/notifications';
+import { useMessageUnread } from '../api/messages';
 import { cn } from '../lib/cn';
 
 interface NavItem {
@@ -44,6 +45,7 @@ const NAV: NavItem[] = [
     roles: ['teacher', 'director', 'admin', 'student'],
   },
   { to: '/app/announcements', label: 'nav.announcements', icon: '📣' },
+  { to: '/app/messages', label: 'nav.messages', icon: '💬', roles: ['parent', 'teacher'] },
   { to: '/app/discover', label: 'nav.discover', icon: '🔎', roles: ['student'] },
   { to: '/app/children', label: 'nav.children', icon: '👧', roles: ['parent'] },
   { to: '/app/schools', label: 'nav.schools', icon: '🏫', roles: ['admin'] },
@@ -70,6 +72,8 @@ export function AppLayout() {
   const live = !!user && !pending;
   useNotificationStream(live);
   const unread = useUnreadCount(live).data ?? 0;
+  const talks = live && (user.role === 'parent' || user.role === 'teacher');
+  const unreadMessages = useMessageUnread(!!talks).data ?? 0;
   const bell = live && (
     <NavLink
       to="/app/notifications"
@@ -112,7 +116,13 @@ export function AppLayout() {
         <span aria-hidden="true" className="text-xl">
           {item.icon}
         </span>
-        {t(item.label)}
+        <span className="flex-1">{t(item.label)}</span>
+        {item.to === '/app/messages' && unreadMessages > 0 && (
+          <span className="grid min-w-6 place-items-center rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white">
+            {unreadMessages}
+            <span className="sr-only"> {t('msg.unread')}</span>
+          </span>
+        )}
       </NavLink>
     ));
 

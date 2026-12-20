@@ -51,6 +51,10 @@ const ar: Record<NotificationType, Text> = {
     subject: 'طلب معلّم جديد',
     intro: `أرسل ${p.teacherName} طلب حساب معلّم.`,
   }),
+  message: (p) => ({
+    subject: `رسالة جديدة من ${p.senderName}`,
+    intro: `أرسل لك ${p.senderName} رسالة بخصوص ${p.childName}. ادخل إلى Kids Connect لقراءتها.`,
+  }),
 };
 
 const fr: Record<NotificationType, Text> = {
@@ -96,6 +100,10 @@ const fr: Record<NotificationType, Text> = {
     subject: 'Nouvelle demande enseignant',
     intro: `${p.teacherName} a envoyé une demande de compte enseignant.`,
   }),
+  message: (p) => ({
+    subject: `Nouveau message de ${p.senderName}`,
+    intro: `${p.senderName} vous a écrit au sujet de ${p.childName}. Connectez-vous à Kids Connect pour le lire.`,
+  }),
 };
 
 const en: Record<NotificationType, Text> = {
@@ -140,6 +148,10 @@ const en: Record<NotificationType, Text> = {
   teacher_application: (p) => ({
     subject: 'New teacher application',
     intro: `${p.teacherName} sent a teacher account application.`,
+  }),
+  message: (p) => ({
+    subject: `New message from ${p.senderName}`,
+    intro: `${p.senderName} wrote to you about ${p.childName}. Sign in to Kids Connect to read it.`,
   }),
 };
 

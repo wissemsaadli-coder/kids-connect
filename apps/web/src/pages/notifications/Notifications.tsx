@@ -24,6 +24,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
   join_decided: '🚪',
   submission_to_grade: '✍️',
   teacher_application: '📋',
+  message: '💬',
 };
 
 /** The sentence shown for a notification, in the reader's language. */

@@ -21,7 +21,8 @@
     "courses": "Cours",
     "assignments": "Devoirs",
     "gradebook": "Notes",
-    "announcements": "Annonces"
+    "announcements": "Annonces",
+    "messages": "Messages"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -128,7 +129,8 @@
     "s_teacherDocumentsRetentionDays": "Conservation des documents (jours)",
     "active": "Active",
     "inactive": "Inactive",
-    "search": "Rechercher"
+    "search": "Rechercher",
+    "s_messagingEnabled": "Activer la messagerie parents–enseignants"
   },
   "review": {
     "title": "Demandes des enseignants",
@@ -780,7 +782,8 @@
       "absence": "Absences et retards",
       "join_request": "Demandes pour rejoindre mes classes",
       "join_decided": "Réponses à mes demandes",
-      "submission_to_grade": "Travaux à corriger"
+      "submission_to_grade": "Travaux à corriger",
+      "message": "Messages"
     },
     "t": {
       "course_published": "{{teacherName}} a publié le cours « {{title}} ».",
@@ -796,7 +799,8 @@
       "join_accepted": "Vous faites maintenant partie de la classe {{className}}.",
       "join_refused": "Votre demande pour rejoindre {{className}} a été refusée.",
       "submission_to_grade": "{{studentName}} a rendu « {{title}} ». À corriger.",
-      "teacher_application": "{{teacherName}} a envoyé une demande de compte enseignant."
+      "teacher_application": "{{teacherName}} a envoyé une demande de compte enseignant.",
+      "message": "{{senderName}} vous a écrit au sujet de {{childName}}."
     }
   },
   "ann": {
@@ -841,5 +845,21 @@
     "test": "Envoyer un e-mail de test",
     "test_ok": "E-mail de test envoyé à {{to}}. Vérifiez cette boîte (et les spams).",
     "test_failed": "L’e-mail de test n’a pas pu partir. Réponse du serveur :"
+  },
+  "msg": {
+    "title": "Messages",
+    "hint": "Écrivez aux enseignants de votre enfant, ou aux parents de vos élèves. Chaque conversation concerne un enfant.",
+    "new": "Nouveau message",
+    "no_contacts": "Personne à qui écrire pour le moment. Enseignants et parents apparaissent ici dès qu’un enfant est relié et inscrit dans une classe.",
+    "about": "au sujet de {{child}}",
+    "older": "Voir les messages plus anciens",
+    "empty_thread": "Aucun message pour le moment. Dites bonjour !",
+    "closed": "Cette conversation est fermée : l’enfant n’est plus relié ou n’est plus dans la classe de cet enseignant. Vous pouvez toujours la lire.",
+    "write": "Écrire un message…",
+    "send": "Envoyer",
+    "none": "Aucune conversation pour le moment.",
+    "pick": "Choisissez une conversation ou commencez-en une.",
+    "you": "Vous",
+    "unread": "non lus"
   }
 }

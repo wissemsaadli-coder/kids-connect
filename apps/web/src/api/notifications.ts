@@ -31,6 +31,7 @@ const REFRESH: Partial<Record<NotificationItem['type'], string[]>> = {
   join_decided: ['classes'],
   submission_to_grade: ['assignments'],
   teacher_application: ['teachers'],
+  message: ['messages'],
 };
 
 /**
@@ -45,6 +46,10 @@ export function useNotificationStream(enabled: boolean) {
     let delay = 2_000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onEvent = (event: string, raw: string) => {
+      if (event === 'message') {
+        void qc.invalidateQueries({ queryKey: ['messages'] });
+        return;
+      }
       if (event !== 'notification') return;
       try {
         const data = JSON.parse(raw) as { unread: number; notification?: NotificationItem };

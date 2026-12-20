@@ -10,11 +10,9 @@ import { getRedis } from './redis.js';
  * it works behind a load balancer. Without Redis (one instance) events are
  * delivered directly.
  */
-export interface RealtimeEvent {
-  type: 'notification';
-  unread: number;
-  notification?: unknown;
-}
+export type RealtimeEvent =
+  | { type: 'notification'; unread: number; notification?: unknown }
+  | { type: 'message'; conversation: string };
 
 type Listener = (event: RealtimeEvent) => void;
 

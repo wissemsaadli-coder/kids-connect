@@ -21,7 +21,8 @@
     "courses": "Courses",
     "assignments": "Assignments",
     "gradebook": "Gradebook",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "messages": "Messages"
   },
   "landing": {
     "title": "School, closer to every child",
@@ -128,7 +129,8 @@
     "s_teacherDocumentsRetentionDays": "Keep teacher documents (days)",
     "active": "Active",
     "inactive": "Inactive",
-    "search": "Search"
+    "search": "Search",
+    "s_messagingEnabled": "Turn on parent–teacher messaging"
   },
   "review": {
     "title": "Teacher requests",
@@ -780,7 +782,8 @@
       "absence": "Absences and late arrivals",
       "join_request": "Requests to join my classes",
       "join_decided": "Answers to my join requests",
-      "submission_to_grade": "Work waiting for my marking"
+      "submission_to_grade": "Work waiting for my marking",
+      "message": "Messages"
     },
     "t": {
       "course_published": "{{teacherName}} published the course “{{title}}”.",
@@ -796,7 +799,8 @@
       "join_accepted": "You are now in the class {{className}}.",
       "join_refused": "Your request to join {{className}} was declined.",
       "submission_to_grade": "{{studentName}} handed in “{{title}}”. It needs your marking.",
-      "teacher_application": "{{teacherName}} sent a teacher application."
+      "teacher_application": "{{teacherName}} sent a teacher application.",
+      "message": "{{senderName}} sent you a message about {{childName}}."
     }
   },
   "ann": {
@@ -841,5 +845,21 @@
     "test": "Send a test e-mail",
     "test_ok": "Test e-mail sent to {{to}}. Check that inbox (and the spam folder).",
     "test_failed": "The test e-mail could not be sent. Server answer:"
+  },
+  "msg": {
+    "title": "Messages",
+    "hint": "Write to your child’s teachers, or to your students’ parents. Each conversation is about one child.",
+    "new": "New message",
+    "no_contacts": "Nobody to write to yet. Teachers and parents appear here once a child is linked and in a class.",
+    "about": "about {{child}}",
+    "older": "Show older messages",
+    "empty_thread": "No messages yet. Say hello!",
+    "closed": "This conversation is closed: the child is no longer linked or no longer in this teacher’s class. You can still read it.",
+    "write": "Write a message…",
+    "send": "Send",
+    "none": "No conversations yet.",
+    "pick": "Choose a conversation, or start a new one.",
+    "you": "You",
+    "unread": "unread"
   }
 }

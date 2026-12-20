@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = [
   'join_decided', // student: their request was accepted or refused
   'submission_to_grade', // teacher: an attempt needs manual marking
   'teacher_application', // director: a teacher sent an application
+  'message', // parent or teacher: a new message (first unread one only)
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -33,6 +34,7 @@ export const EMAIL_NOTIFICATION_DEFAULTS: Partial<Record<NotificationType, boole
   join_request: true,
   join_decided: false,
   submission_to_grade: false,
+  message: true,
 };
 export const EMAIL_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter(
   (t) => EMAIL_NOTIFICATION_DEFAULTS[t] !== undefined,
@@ -49,6 +51,7 @@ export const NOTIFICATION_ROLES: Record<NotificationType, readonly Role[]> = {
   join_decided: ['student'],
   submission_to_grade: ['teacher'],
   teacher_application: ['director', 'admin'],
+  message: ['parent', 'teacher'],
 };
 
 /** Plain values used to build the text. Titles and names only, never secrets. */
@@ -61,6 +64,8 @@ export interface NotificationParams {
   accepted?: boolean;
   status?: 'absent' | 'late';
   date?: string;
+  /** For messages: who wrote (the text itself is never copied into notices or e-mails). */
+  senderName?: string;
 }
 
 export interface NotificationItem {

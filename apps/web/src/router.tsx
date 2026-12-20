@@ -36,6 +36,7 @@ const Attempt = lazy(() => import('./pages/assignments/Attempt'));
 const Gradebook = lazy(() => import('./pages/gradebook/Gradebook'));
 const Notifications = lazy(() => import('./pages/notifications/Notifications'));
 const Announcements = lazy(() => import('./pages/notifications/Announcements'));
+const Messages = lazy(() => import('./pages/messages/Messages'));
 
 const s = (node: ReactNode) => <Suspense fallback={<PageLoader />}>{node}</Suspense>;
 
@@ -112,6 +113,10 @@ export const routes = [
               { path: 'children', element: s(<Children />) },
               { path: 'children/:id', element: s(<ChildDetail />) },
             ],
+          },
+          {
+            element: <RequireAuth roles={['parent', 'teacher']} />,
+            children: [{ path: 'messages', element: s(<Messages />) }],
           },
           {
             element: <RequireAuth roles={['admin']} />,

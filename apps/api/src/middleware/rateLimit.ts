@@ -86,3 +86,6 @@ export const joinCodeLimiter = limiter(
   (req) => `user:${req.user?.id ?? ipKeyGenerator(req.ip ?? 'unknown')}`,
   { skipSuccessfulRequests: true },
 );
+
+/** Messages, per signed-in user: plenty for a real conversation, stops floods. */
+export const messageLimiter = limiter('msg', 60_000, 20, (req) => `u:${req.user?.id ?? 'anon'}`);
