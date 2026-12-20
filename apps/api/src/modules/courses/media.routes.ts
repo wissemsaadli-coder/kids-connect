@@ -6,6 +6,7 @@ import { getStorage } from '../../lib/storage.js';
 import { validate } from '../../middleware/validate.js';
 import { AssignmentMediaModel, type AssignmentMedia } from '../../models/assignment.model.js';
 import { CourseMediaModel, type CourseMedia } from '../../models/course.model.js';
+import { HomeMediaModel, type HomeMedia } from '../../models/home.model.js';
 
 /**
  * Serves lesson files from short-lived signed URLs (see mediaUrl), so <img>
@@ -24,12 +25,21 @@ const tokenParams = z.object({
 mediaRouter.get('/:token', validate({ params: tokenParams }), async (req, res) => {
   const { token } = req.valid.params as { token: string };
   const id = verifyUrlToken(token);
-  // Assignment files are signed as "a" + id; lesson files as the bare id.
-  const m = id ? /^(a?)([0-9a-f]{24})$/.exec(id) : null;
+  // Assignment files are signed as "a" + id, Home post files as "h" + id,
+  // lesson files as the bare id.
+  const m = id ? /^([ah]?)([0-9a-f]{24})$/.exec(id) : null;
   if (!m) throw notFound('File');
-  const media = m[1]
-    ? await AssignmentMediaModel.findOne({ _id: { $eq: m[2] } }).lean<AssignmentMedia>()
-    : await CourseMediaModel.findOne({ _id: { $eq: m[2] } }).lean<CourseMedia>();
+  const media: {
+    mimeType: string;
+    storageKey: string;
+    kind: string;
+    originalName?: string | null;
+  } | null =
+    m[1] === 'a'
+      ? await AssignmentMediaModel.findOne({ _id: { $eq: m[2] } }).lean<AssignmentMedia>()
+      : m[1] === 'h'
+        ? await HomeMediaModel.findOne({ _id: { $eq: m[2] } }).lean<HomeMedia>()
+        : await CourseMediaModel.findOne({ _id: { $eq: m[2] } }).lean<CourseMedia>();
   if (!media) throw notFound('File');
   const data = await getStorage().get(media.storageKey);
   const total = data.length;

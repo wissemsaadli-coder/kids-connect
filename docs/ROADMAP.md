@@ -12,8 +12,9 @@ CI, and a security review of its own changes.
 | 5a  | Assignments ✅            | 17 question types, targeting classes or students, student player with autosave and timer, auto and manual grading, results                                                                  |
 | 5b  | Gradebook ✅              | Gradebook with averages, Excel/PDF export, voice feedback, assignments in course progress                                                                                                   |
 | 6a  | Notifications ✅          | Live in-app notifications (Server-Sent Events, Redis fan-out), e-mail notifications with per-person switches, class announcements to students and parents                                   |
-| 6b  | **Messaging** (this PR)   | Parent–teacher messaging                                                                                                                                                                    |
-| 7   | Homes                     | Walls, post approval, reactions, comments, moderation, reports, badges and points                                                                                                           |
+| 6b  | Messaging ✅              | Parent–teacher messaging                                                                                                                                                                    |
+| 7a  | **Homes** (this PR)       | Class walls: posts with teacher approval, photos and videos, reactions, comments, pinning, muting, reports                                                                                  |
+| 7b  | Badges and points         | Badges and points for finished lessons and good grades                                                                                                                                      |
 | 8   | Hardening & launch        | End-to-end tests (Playwright), load tests, accessibility audit, OWASP ASVS pentest pass, production deploy                                                                                  |
 
 ## Decisions recorded (December 2026)

@@ -18,6 +18,9 @@ export const NOTIFICATION_TYPES = [
   'submission_to_grade', // teacher: an attempt needs manual marking
   'teacher_application', // director: a teacher sent an application
   'message', // parent or teacher: a new message (first unread one only)
+  'post_pending', // teacher: a student's Home post waits for approval
+  'post_decided', // student: their Home post was approved or refused
+  'home_comment', // post author: someone commented on their Home post
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -52,6 +55,9 @@ export const NOTIFICATION_ROLES: Record<NotificationType, readonly Role[]> = {
   submission_to_grade: ['teacher'],
   teacher_application: ['director', 'admin'],
   message: ['parent', 'teacher'],
+  post_pending: ['teacher'],
+  post_decided: ['student'],
+  home_comment: ['student', 'teacher'],
 };
 
 /** Plain values used to build the text. Titles and names only, never secrets. */

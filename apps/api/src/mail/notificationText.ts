@@ -55,6 +55,20 @@ const ar: Record<NotificationType, Text> = {
     subject: `رسالة جديدة من ${p.senderName}`,
     intro: `أرسل لك ${p.senderName} رسالة بخصوص ${p.childName}. ادخل إلى Kids Connect لقراءتها.`,
   }),
+  post_pending: (p) => ({
+    subject: `منشور ينتظر موافقتك: ${p.title}`,
+    intro: `كتب ${p.studentName} منشورًا في ${q(p.title)} ينتظر موافقتك.`,
+  }),
+  post_decided: (p) => ({
+    subject: p.accepted ? 'تمّ نشر منشورك' : 'لم يُنشر منشورك',
+    intro: p.accepted
+      ? `وافق المعلّم على منشورك في ${q(p.title)}.`
+      : `لم يوافق المعلّم على منشورك في ${q(p.title)}.`,
+  }),
+  home_comment: (p) => ({
+    subject: `تعليق جديد على منشورك`,
+    intro: `علّق ${p.senderName} على منشورك في ${q(p.title)}.`,
+  }),
 };
 
 const fr: Record<NotificationType, Text> = {
@@ -104,6 +118,22 @@ const fr: Record<NotificationType, Text> = {
     subject: `Nouveau message de ${p.senderName}`,
     intro: `${p.senderName} vous a écrit au sujet de ${p.childName}. Connectez-vous à Kids Connect pour le lire.`,
   }),
+  post_pending: (p) => ({
+    subject: `Publication à valider : ${p.title}`,
+    intro: `${p.studentName} a publié dans ${q(p.title)} ; la publication attend votre accord.`,
+  }),
+  post_decided: (p) => ({
+    subject: p.accepted
+      ? 'Votre publication est en ligne'
+      : 'Votre publication n’a pas été acceptée',
+    intro: p.accepted
+      ? `L’enseignant a accepté votre publication dans ${q(p.title)}.`
+      : `L’enseignant n’a pas accepté votre publication dans ${q(p.title)}.`,
+  }),
+  home_comment: (p) => ({
+    subject: 'Nouveau commentaire sur votre publication',
+    intro: `${p.senderName} a commenté votre publication dans ${q(p.title)}.`,
+  }),
 };
 
 const en: Record<NotificationType, Text> = {
@@ -152,6 +182,20 @@ const en: Record<NotificationType, Text> = {
   message: (p) => ({
     subject: `New message from ${p.senderName}`,
     intro: `${p.senderName} wrote to you about ${p.childName}. Sign in to Kids Connect to read it.`,
+  }),
+  post_pending: (p) => ({
+    subject: `Post waiting for approval: ${p.title}`,
+    intro: `${p.studentName} posted in ${q(p.title)}; the post is waiting for your approval.`,
+  }),
+  post_decided: (p) => ({
+    subject: p.accepted ? 'Your post is live' : 'Your post was not accepted',
+    intro: p.accepted
+      ? `Your teacher approved your post in ${q(p.title)}.`
+      : `Your teacher did not approve your post in ${q(p.title)}.`,
+  }),
+  home_comment: (p) => ({
+    subject: 'New comment on your post',
+    intro: `${p.senderName} commented on your post in ${q(p.title)}.`,
   }),
 };
 

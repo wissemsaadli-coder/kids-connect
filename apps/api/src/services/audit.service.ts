@@ -62,7 +62,15 @@ export type AuditAction =
   | 'assignment.results_published'
   | 'announcement.created'
   | 'announcement.deleted'
-  | 'message.conversation_started';
+  | 'message.conversation_started'
+  | 'home.created'
+  | 'home.updated'
+  | 'home.deleted'
+  | 'home.post_decided'
+  | 'home.post_removed'
+  | 'home.comment_removed'
+  | 'home.muted'
+  | 'home.report_resolved';
 
 interface AuditInput {
   action: AuditAction;

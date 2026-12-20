@@ -25,6 +25,9 @@ export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
   submission_to_grade: '✍️',
   teacher_application: '📋',
   message: '💬',
+  post_pending: '🏡',
+  post_decided: '🏡',
+  home_comment: '🗨️',
 };
 
 /** The sentence shown for a notification, in the reader's language. */
@@ -36,6 +39,7 @@ export function notificationText(t: TFunction, n: NotificationItem) {
   if (n.type === 'announcement' && p.childName) key = 'announcement_child';
   if (n.type === 'absence') key = p.status === 'late' ? 'absence_late' : 'absence';
   if (n.type === 'join_decided') key = p.accepted ? 'join_accepted' : 'join_refused';
+  if (n.type === 'post_decided') key = p.accepted ? 'post_accepted' : 'post_refused';
   // Names and titles are isolated so a Latin title reads correctly in an Arabic sentence.
   const iso = (v: unknown) => (typeof v === 'string' ? `\u2068${v}\u2069` : v);
   const vars = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, iso(v)]));
