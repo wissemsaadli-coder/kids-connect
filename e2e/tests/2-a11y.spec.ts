@@ -30,7 +30,7 @@ async function audit(page: Page, name: string) {
   expect(blocking, `${name}: accessibility problems`).toEqual([]);
 }
 
-const PUBLIC = ['/', '/login', '/register/parent', '/register/teacher'];
+const PUBLIC = ['/', '/login', '/register/parent', '/register/teacher', '/register/director'];
 
 for (const lang of ['ar', 'fr'] as const) {
   test(`public pages (${lang})`, async ({ page }) => {
@@ -66,13 +66,24 @@ const ROLES: { id: string; pages: string[] }[] = [
       '/app/homes',
       '/app/rewards',
       '/app/discover',
+      '/app/progress/me',
     ],
   },
   {
     id: 'parent@demo.tn',
     pages: ['/app', '/app/children', '/app/homes', '/app/rewards', '/app/messages'],
   },
-  { id: 'director@demo.tn', pages: ['/app', '/app/teachers', '/app/homes', '/app/security'] },
+  {
+    id: 'director@demo.tn',
+    pages: [
+      '/app',
+      '/app/school',
+      '/app/teachers',
+      '/app/announcements',
+      '/app/homes',
+      '/app/security',
+    ],
+  },
   {
     id: 'admin@e2e.tn',
     pages: [
@@ -81,6 +92,10 @@ const ROLES: { id: string; pages: string[] }[] = [
       '/app/settings',
       '/app/users',
       '/app/teachers',
+      '/app/directors',
+      '/app/audit',
+      '/app/subjects',
+      '/app/content',
       '/app/security',
     ],
   },
@@ -104,6 +119,17 @@ for (const role of ROLES) {
         await wall.click();
         await audit(page, `${role.id} home wall`);
       }
+    }
+    // A child's progress page and their teacher's profile, seen by a parent.
+    if (role.id === 'parent@demo.tn') {
+      await page.goto('/app/children');
+      await page.locator('a[href^="/app/children/"]').first().click();
+      await page.locator('a[href^="/app/teacher/"]').first().click();
+      await audit(page, 'parent teacher profile');
+      await page.goto('/app/children');
+      await page.locator('a[href^="/app/children/"]').first().click();
+      await page.locator('a[href^="/app/progress/"]').first().click();
+      await audit(page, 'parent child progress');
     }
   });
 }

@@ -115,6 +115,23 @@ request for parents.
   that uploads go unscanned. ClamAV needs about 3 GB of memory. Tests: `antivirus.test.ts`,
   including a real clamd when `CLAMAV_TEST_URL` is set.
 
+## Pictures (profile photos and covers)
+
+- Profile photos and class or course covers are checked from their bytes, then decoded and
+  re-encoded by sharp to WebP at a fixed size (256×256 or 1200×400). Metadata (EXIF, GPS) is
+  dropped, oversized images (over 40 megapixels) and broken files are refused, and only the
+  re-encoded copy is stored. Pupils cannot set a photo.
+- Pictures are served through short-lived signed links (2 hours), like lesson files.
+
+## Account deletion
+
+- Admins can delete an account. It is anonymised rather than removed, so marks, audit entries and
+  messages keep their links: names become "Deleted account", e-mail, phone, two-step secrets,
+  photo, teacher documents, sessions, notifications, parent links and class memberships are
+  removed. A deleted account cannot sign in (it answers like a wrong password).
+- An admin cannot delete themselves or the last active admin, and a teacher who still has open
+  classes cannot be deleted until the classes are archived. Every deletion is audited.
+
 ## Accepted risks (to revisit)
 
 - None open. (Phase 1's `EMAIL_TAKEN` answer on sign-up was removed in phase 2: sign-up now answers
@@ -142,7 +159,9 @@ Single findings reviewed as safe are accepted per rule and file, never for the w
 Sign-ins, failed sign-ins, lockouts, refresh-token reuse, registrations, e-mail verification,
 password resets, document uploads, views and deletions, application submissions, teacher approvals,
 rejections and change requests, document purges, class changes, student account creation, student password and parent-key resets, parent linking (including wrong keys), attendance, course creation, publishing, deletion and file uploads, assignment creation, publishing, submissions, grading, voice comments and result publishing, announcements, school and director changes, user status changes and settings changes are written to
-`auditlogs` with actor, target, IP and request id. Admins read it at `GET /api/v1/admin/audit`.
+`auditlogs` with actor, target, IP and request id. Admins read it on the Audit log screen (`GET /api/v1/admin/audit`), filtered by action family,
+person, target and dates. Account edits, deletions, password resets, teacher removals, director
+applications and subject changes are audited too.
 
 ## Planned (later phases)
 
