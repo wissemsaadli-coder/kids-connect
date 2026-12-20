@@ -89,3 +89,12 @@ export const joinCodeLimiter = limiter(
 
 /** Messages, per signed-in user: plenty for a real conversation, stops floods. */
 export const messageLimiter = limiter('msg', 60_000, 20, (req) => `u:${req.user?.id ?? 'anon'}`);
+
+/** Home posts, comments, uploads and reports: per user. */
+export const homeWriteLimiter = limiter('home', 60_000, 30, (req) => `u:${req.user?.id ?? 'anon'}`);
+export const homeUploadLimiter = limiter(
+  'home-up',
+  60 * 60_000,
+  40,
+  (req) => `u:${req.user?.id ?? 'anon'}`,
+);

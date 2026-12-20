@@ -32,6 +32,9 @@ const REFRESH: Partial<Record<NotificationItem['type'], string[]>> = {
   submission_to_grade: ['assignments'],
   teacher_application: ['teachers'],
   message: ['messages'],
+  post_pending: ['homes'],
+  post_decided: ['homes'],
+  home_comment: ['homes'],
 };
 
 /**
