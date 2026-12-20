@@ -61,7 +61,8 @@ export type AuditAction =
   | 'assignment.voice_comment_removed'
   | 'assignment.results_published'
   | 'announcement.created'
-  | 'announcement.deleted';
+  | 'announcement.deleted'
+  | 'message.conversation_started';
 
 interface AuditInput {
   action: AuditAction;

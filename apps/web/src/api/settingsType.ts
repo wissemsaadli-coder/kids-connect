@@ -9,4 +9,5 @@ export interface Settings {
   defaultMaxScore: number;
   homePostsRequireApproval: boolean;
   teacherDocumentsRetentionDays: number;
+  messagingEnabled: boolean;
 }

@@ -17,6 +17,7 @@ import { classesRouter } from './modules/classes/classes.routes.js';
 import { coursesRouter } from './modules/courses/courses.routes.js';
 import { assignmentsRouter } from './modules/assignments/assignments.routes.js';
 import { gradebookRouter } from './modules/gradebook/gradebook.routes.js';
+import { messagesRouter } from './modules/messages/messages.routes.js';
 import { announcementsRouter } from './modules/notifications/announcements.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { mediaRouter } from './modules/courses/media.routes.js';
@@ -109,6 +110,7 @@ export function createApp() {
   api.use('/gradebook', gradebookRouter);
   api.use('/notifications', notificationsRouter);
   api.use('/announcements', announcementsRouter);
+  api.use('/messages', messagesRouter);
   api.use('/media', mediaRouter);
   app.use('/api/v1', api);
 
