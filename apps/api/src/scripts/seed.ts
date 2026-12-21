@@ -6,7 +6,9 @@ import { SchoolModel } from '../models/school.model.js';
 import { UserModel } from '../models/user.model.js';
 import { ensureReferenceData } from '../services/reference.service.js';
 import { runMigrations } from '../services/migrations.js';
-import { passwordSchema, type Role } from '@kc/shared';
+import { ClassMemberModel, ClassModel } from '../models/class.model.js';
+import { ParentLinkModel } from '../models/parentLink.model.js';
+import { currentSchoolYear, passwordSchema, type Role } from '@kc/shared';
 
 /**
  * Idempotent seed: reference data, the first admin, and (outside
@@ -97,6 +99,37 @@ async function seed() {
         emailVerifiedAt: d.email ? new Date() : undefined,
         ...d,
       });
+    }
+    // A demo class, so messages, gradebook and Homes can be tried at once:
+    // student.demo is in it and parent@demo.tn is linked to that student.
+    const [teacher, parent, student] = await Promise.all([
+      UserModel.findOne({ email: 'teacher@demo.tn' }).select('_id'),
+      UserModel.findOne({ email: 'parent@demo.tn' }).select('_id'),
+      UserModel.findOne({ username: 'student.demo' }).select('_id'),
+    ]);
+    if (teacher && parent && student) {
+      const cls =
+        (await ClassModel.findOne({ teacher: teacher._id, name: 'Demo class 3A' })) ??
+        (await ClassModel.create({
+          teacher: teacher._id,
+          school: school._id,
+          name: 'Demo class 3A',
+          grade: 3,
+          subjects: ['arabic', 'mathematics'],
+          schoolYear: currentSchoolYear(),
+          visibility: 'private',
+          joinMode: 'request',
+        }));
+      await ClassMemberModel.updateOne(
+        { class: cls._id, student: student._id },
+        { $setOnInsert: { addedBy: teacher._id, via: 'teacher' } },
+        { upsert: true },
+      );
+      await ParentLinkModel.updateOne(
+        { parent: parent._id, student: student._id },
+        { $setOnInsert: { via: 'created' } },
+        { upsert: true },
+      );
     }
     logger.info('demo accounts ready (password: KidsConnect#2026)');
   }

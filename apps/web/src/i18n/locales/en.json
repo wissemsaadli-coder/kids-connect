@@ -909,6 +909,8 @@
     "hint": "Write to your child’s teachers, or to your students’ parents. Each conversation is about one child.",
     "new": "New message",
     "no_contacts": "Nobody to write to yet. Teachers and parents appear here once a child is linked and in a class.",
+    "no_contacts_teacher": "You can write to the parents of the students in your classes. Nobody is here yet because no parent has linked one of your students. Give each parent their child’s parent key (on the student’s card in the class) so they can link the child.",
+    "no_contacts_parent": "Your child’s teachers appear here once your child is linked to your account and is in a class.",
     "about": "about {{child}}",
     "older": "Show older messages",
     "empty_thread": "No messages yet. Say hello!",
