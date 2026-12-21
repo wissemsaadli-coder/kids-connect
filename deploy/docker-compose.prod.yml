@@ -1,0 +1,95 @@
+# Production on one server (an AWS EC2 or Lightsail machine, or any Linux host
+# with Docker). See docs/DEPLOY.md. From the repository root:
+#
+#   cp deploy/.env.example deploy/.env      # then fill it in
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+#
+# The database is MongoDB Atlas (managed, backed up) and files go to S3, so this
+# server holds no data that cannot be rebuilt. Caddy gets the HTTPS certificate.
+name: kids-connect
+
+x-api: &api
+  build: { context: .., dockerfile: apps/api/Dockerfile }
+  image: kids-connect-api:${RELEASE:-local}
+  restart: unless-stopped
+  depends_on:
+    redis: { condition: service_healthy }
+    clamav: { condition: service_healthy }
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    PORT: 4000
+    REDIS_URL: redis://redis:6379
+    CLAMAV_URL: tcp://clamav:3310
+    CORS_ORIGINS: https://${DOMAIN:?Set DOMAIN in deploy/.env}
+    APP_URL: https://${DOMAIN}
+    # Caddy, then the web server: two proxies in front of the API.
+    TRUST_PROXY: 2
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ['no-new-privileges:true']
+  cap_drop: [ALL]
+  mem_limit: 768m
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+services:
+  # Two API instances: one can restart while the other serves.
+  api:
+    <<: *api
+  api-2:
+    <<: *api
+
+  web:
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    image: kids-connect-web:${RELEASE:-local}
+    restart: unless-stopped
+    depends_on: [api, api-2]
+    volumes:
+      - ./nginx-upstream.conf:/etc/nginx/conf.d/00-upstream.conf:ro
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '256mb']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      retries: 5
+    logging: *logging
+
+  # Virus scanner for uploads. Needs about 3 GB of memory.
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes: [clamav-db:/var/lib/clamav]
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      start_period: 180s
+      retries: 5
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  clamav-db:

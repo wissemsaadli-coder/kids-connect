@@ -163,6 +163,19 @@ rejections and change requests, document purges, class changes, student account 
 person, target and dates. Account edits, deletions, password resets, teacher removals, director
 applications and subject changes are audited too.
 
+## Operations
+
+- Files on S3 go to a private bucket, encrypted at rest (S3-managed AES-256 or a KMS key), written
+  only if the key is new, and read only by the API. On AWS the server uses an IAM role limited to
+  the bucket's prefix, so no long-lived keys sit on the server.
+- `/metrics` exists only when `METRICS_TOKEN` is set and needs that bearer token (compared in
+  constant time). Metrics carry route patterns, never ids, e-mails or tokens. `/health/*` and
+  `/metrics` are not under `/api`, so the web server never exposes them.
+- Database backups (`deploy/backup.sh`) are encrypted with AES-256 (PBKDF2, 600,000 rounds)
+  before they leave the server; the passphrase is kept apart from the backups.
+- The production compose file runs the API read-only, without Linux capabilities, with
+  `no-new-privileges` and a memory limit.
+
 ## Planned (later phases)
 
 - Independent penetration test before launch (the internal ASVS review is above).

@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDb, disconnectDb } from './db/connect.js';
 import { logger } from './lib/logger.js';
+import { trackJob } from './lib/metrics.js';
 import { closeRealtime, endAllStreams } from './lib/realtime.js';
 import { closeRedis } from './lib/redis.js';
 import { runMigrations } from './services/migrations.js';
@@ -20,14 +21,17 @@ async function main() {
 
   // Hourly clean-up of teacher documents past their retention period. Safe to
   // run on every instance: each document is deleted at most once.
-  const purge = () => purgeExpiredDocuments().catch((err) => logger.error({ err }, 'purge failed'));
+  const purge = () =>
+    trackJob('purge_documents', purgeExpiredDocuments).catch((err) =>
+      logger.error({ err }, 'purge failed'),
+    );
   setTimeout(purge, 60_000).unref();
   setInterval(purge, 3_600_000).unref();
 
   // Every minute: announce scheduled courses and assignments whose time came.
   const announce = () =>
-    announceLiveContent()
-      .then(() => remindDeadlines())
+    trackJob('announce_content', announceLiveContent)
+      .then(() => trackJob('deadline_reminders', () => remindDeadlines()))
       .catch((err) => logger.error({ err }, 'announce failed'));
   setInterval(announce, 60_000).unref();
 

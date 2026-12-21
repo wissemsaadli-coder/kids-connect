@@ -24,6 +24,7 @@ import { announcementsRouter } from './modules/notifications/announcements.route
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { mediaRouter } from './modules/courses/media.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { httpMetrics, metricsHandler } from './lib/metrics.js';
 import { referenceRouter } from './modules/reference/reference.routes.js';
 import { adminSchoolsRouter, publicSchoolsRouter } from './modules/schools/schools.routes.js';
 import { teachersRouter } from './modules/teachers/teachers.routes.js';
@@ -102,6 +103,8 @@ export function createApp() {
   );
 
   app.use('/health', healthRouter);
+  app.get('/metrics', metricsHandler);
+  app.use(httpMetrics);
 
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

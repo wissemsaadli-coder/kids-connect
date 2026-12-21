@@ -38,14 +38,23 @@ jobs:
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
           --health-interval 5s --health-retries 10
+      s3:
+        # S3-compatible test server, to check the S3 storage driver against a real API.
+        image: mirror.gcr.io/adobe/s3mock
+        ports: ['9090:9090']
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/kc_test
+      S3_TEST_URL: http://127.0.0.1:9090
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
       - run: npm run test:coverage --workspace @kc/api
+      - name: Backup and restore round trip
+        run: ./deploy/test-backup.sh
+        env:
+          MONGO_IMAGE: mirror.gcr.io/library/mongo:7
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: api-coverage, path: apps/api/coverage, retention-days: 7 }

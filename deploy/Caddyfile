@@ -1,0 +1,18 @@
+# HTTPS in front of the web server. Caddy gets and renews the certificate itself
+# (Let's Encrypt); the domain's DNS must point at this server first.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	# Health and metrics stay inside the server; only the app and /api are public.
+	reverse_proxy web:8080 {
+		flush_interval -1
+	}
+}
+
+# Redirect www to the main name.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

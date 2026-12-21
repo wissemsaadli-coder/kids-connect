@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  type S3ClientConfig,
+} from '@aws-sdk/client-s3';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env.js';
 import { assertClean } from './antivirus.js';
@@ -97,6 +104,107 @@ class CloudinaryStorage implements PrivateStorage {
   }
 }
 
+export interface S3Options {
+  bucket: string;
+  region: string;
+  /** Prefix inside the bucket, so one bucket can hold several environments. */
+  prefix?: string;
+  /** For S3-compatible services other than AWS (MinIO, Scaleway, OVH, R2...). */
+  endpoint?: string;
+  forcePathStyle?: boolean;
+  /** Without these, the AWS default chain is used (an IAM role on ECS or EC2). */
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  /** SSE-KMS key id; without it, objects are encrypted with S3-managed keys (AES-256). */
+  kmsKeyId?: string;
+}
+
+/**
+ * Amazon S3, or any S3-compatible service. The bucket stays private: files are
+ * read by the API and streamed to authorised users, never linked directly.
+ * Every object is encrypted at rest and written only if the key is new.
+ */
+export class S3Storage implements PrivateStorage {
+  private readonly client: S3Client;
+
+  constructor(
+    private readonly opts: S3Options,
+    client?: S3Client,
+  ) {
+    const config: S3ClientConfig = {
+      region: opts.region,
+      ...(opts.endpoint ? { endpoint: opts.endpoint } : {}),
+      ...(opts.forcePathStyle ? { forcePathStyle: true } : {}),
+      ...(opts.accessKeyId && opts.secretAccessKey
+        ? {
+            credentials: {
+              accessKeyId: opts.accessKeyId,
+              secretAccessKey: opts.secretAccessKey,
+            },
+          }
+        : {}),
+    };
+    this.client = client ?? new S3Client(config);
+  }
+
+  private objectKey(key: string) {
+    assertKey(key);
+    return `${this.opts.prefix ? `${this.opts.prefix.replace(/\/+$/, '')}/` : ''}${key}`;
+  }
+
+  async put(buffer: Buffer, mimeType: string, folder: string) {
+    const key = `${folder}/${randomUUID()}`;
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.opts.bucket,
+        Key: this.objectKey(key),
+        Body: buffer,
+        ContentType: mimeType,
+        // Refuse to overwrite: keys are random, so an existing object means a bug.
+        IfNoneMatch: '*',
+        ...(this.opts.kmsKeyId
+          ? { ServerSideEncryption: 'aws:kms', SSEKMSKeyId: this.opts.kmsKeyId }
+          : { ServerSideEncryption: 'AES256' }),
+      }),
+    );
+    return key;
+  }
+
+  async get(key: string) {
+    const res = await this.client.send(
+      new GetObjectCommand({ Bucket: this.opts.bucket, Key: this.objectKey(key) }),
+    );
+    if (!res.Body) throw new Error('Storage read failed: empty body');
+    return Buffer.from(await res.Body.transformToByteArray());
+  }
+
+  async remove(key: string) {
+    await this.client.send(
+      new DeleteObjectCommand({ Bucket: this.opts.bucket, Key: this.objectKey(key) }),
+    );
+  }
+}
+
+function createStorage(): PrivateStorage {
+  switch (env.STORAGE_DRIVER) {
+    case 'cloudinary':
+      return new CloudinaryStorage();
+    case 's3':
+      return new S3Storage({
+        bucket: env.S3_BUCKET!,
+        region: env.S3_REGION,
+        prefix: env.S3_PREFIX,
+        endpoint: env.S3_ENDPOINT,
+        forcePathStyle: env.S3_FORCE_PATH_STYLE,
+        accessKeyId: env.S3_ACCESS_KEY_ID,
+        secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        kmsKeyId: env.S3_KMS_KEY_ID,
+      });
+    default:
+      return new LocalStorage(path.resolve(env.LOCAL_STORAGE_DIR));
+  }
+}
+
 let instance: PrivateStorage | undefined;
 
 /** Every file is checked for viruses before it is stored, whatever the backend. */
@@ -110,10 +218,7 @@ const scanned = (inner: PrivateStorage): PrivateStorage => ({
 });
 
 export function getStorage(): PrivateStorage {
-  instance ??=
-    env.STORAGE_DRIVER === 'cloudinary'
-      ? new CloudinaryStorage()
-      : new LocalStorage(path.resolve(env.LOCAL_STORAGE_DIR));
+  instance ??= createStorage();
   return scanned(instance);
 }
 
