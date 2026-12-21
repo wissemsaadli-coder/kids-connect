@@ -8,6 +8,8 @@ export const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     MONGODB_URI: z.string().min(1),
     REDIS_URL: z.string().optional(),
+    /** Bearer token for GET /metrics (Prometheus). Without it, /metrics is off. */
+    METRICS_TOKEN: z.string().min(32, 'METRICS_TOKEN must be at least 32 characters').optional(),
     CORS_ORIGINS: z
       .string()
       .default('http://localhost:5173')
@@ -44,10 +46,27 @@ export const envSchema = z
     SMTP_URL: z.string().optional(),
     MAIL_FROM: z.string().default('Kids Connect <no-reply@kids-connect.tn>'),
     /** Where private files (teacher documents) are kept. */
-    STORAGE_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
+    STORAGE_DRIVER: z.enum(['local', 'cloudinary', 's3']).default('local'),
     LOCAL_STORAGE_DIR: z.string().default('./storage'),
     /** cloudinary://api_key:api_secret@cloud_name */
     CLOUDINARY_URL: z.string().optional(),
+    /** Amazon S3 or an S3-compatible service (STORAGE_DRIVER=s3). The bucket must be private. */
+    S3_BUCKET: z.string().optional(),
+    S3_REGION: z.string().default('eu-west-3'),
+    S3_PREFIX: z
+      .string()
+      .regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*\/?$/, 'S3_PREFIX: lowercase letters, digits, - and /')
+      .optional(),
+    /** Only for S3-compatible services that are not AWS, e.g. https://s3.fr-par.scw.cloud */
+    S3_ENDPOINT: z.url().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    /** Leave empty on AWS to use the server's IAM role. */
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_KMS_KEY_ID: z.string().optional(),
     /** clamd address for virus scanning of uploads, e.g. tcp://clamav:3310. */
     CLAMAV_URL: z
       .string()
@@ -68,6 +87,20 @@ export const envSchema = z
         code: 'custom',
         path: ['CLOUDINARY_URL'],
         message: 'Required when STORAGE_DRIVER=cloudinary',
+      });
+    }
+    if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['S3_BUCKET'],
+        message: 'Required when STORAGE_DRIVER=s3',
+      });
+    }
+    if (!env.S3_ACCESS_KEY_ID !== !env.S3_SECRET_ACCESS_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['S3_SECRET_ACCESS_KEY'],
+        message: 'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY go together',
       });
     }
     if (env.NODE_ENV === 'production') {

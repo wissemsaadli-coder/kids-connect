@@ -53,7 +53,9 @@ Then edit `apps/api/.env`:
 | `REDIS_URL`           | Keep `redis://localhost:6379`, or leave empty to keep rate limits in memory                                                                                                                                                              |
 | `SMTP_URL`            | Optional. Admins can also set the mail server in the app (Settings, E-mail sending), which then takes precedence. With neither, development prints e-mails and their links in the API log; production sends nothing and never logs links |
 | `CLAMAV_URL`          | Optional in development: `tcp://localhost:3310` scans uploads with ClamAV (`docker compose --profile app up clamav`). Production needs it, or `CLAMAV_DISABLED=true` to run without scanning on purpose                                  |
-| `STORAGE_DRIVER`      | `local` keeps teacher documents in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`                                                                                                                        |
+| `STORAGE_DRIVER`      | `local` keeps files in `LOCAL_STORAGE_DIR` (default `./storage`); `cloudinary` needs `CLOUDINARY_URL`; `s3` needs `S3_BUCKET` (see `docs/DEPLOY.md`)                                                                                     |
+
+| `METRICS_TOKEN` | Optional. Turns on `GET /metrics` (Prometheus) for monitoring, with this bearer token |
 
 ```bash
 # 4. Create reference data and the first admin (safe to run again)
@@ -115,3 +117,7 @@ Load tests are described in [load/README.md](load/README.md).
 - [Security model](docs/SECURITY.md)
 - [Roadmap and phases](docs/ROADMAP.md)
 - [Load tests and results](load/README.md)
+
+## Going live
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): production compose file, AWS setup, backups and monitoring.

@@ -1,6 +1,7 @@
 import type { Redis } from 'ioredis';
 import { logger } from './logger.js';
 import { getRedis } from './redis.js';
+import { liveStreams } from './metrics.js';
 
 /**
  * Pushes small events to the browsers of signed-in users.
@@ -58,9 +59,10 @@ export function subscribe(userId: string, fn: Listener): (() => void) | undefine
   if (set.size >= MAX_STREAMS_PER_USER) return undefined;
   set.add(fn);
   listeners.set(userId, set);
+  liveStreams.inc();
   ensureSubscriber();
   return () => {
-    set.delete(fn);
+    if (set.delete(fn)) liveStreams.dec();
     if (!set.size) listeners.delete(userId);
   };
 }
