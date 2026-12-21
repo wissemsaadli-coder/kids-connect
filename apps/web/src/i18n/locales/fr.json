@@ -909,6 +909,8 @@
     "hint": "Écrivez aux enseignants de votre enfant, ou aux parents de vos élèves. Chaque conversation concerne un enfant.",
     "new": "Nouveau message",
     "no_contacts": "Personne à qui écrire pour le moment. Enseignants et parents apparaissent ici dès qu’un enfant est relié et inscrit dans une classe.",
+    "no_contacts_teacher": "Vous pouvez écrire aux parents des élèves de vos classes. Personne n’apparaît encore car aucun parent n’a relié l’un de vos élèves. Donnez à chaque parent la clé parent de son enfant (sur la fiche de l’élève dans la classe) pour qu’il puisse le relier.",
+    "no_contacts_parent": "Les enseignants de votre enfant apparaissent ici dès que l’enfant est relié à votre compte et inscrit dans une classe.",
     "about": "au sujet de {{child}}",
     "older": "Voir les messages plus anciens",
     "empty_thread": "Aucun message pour le moment. Dites bonjour !",

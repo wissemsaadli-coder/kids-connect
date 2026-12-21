@@ -100,3 +100,27 @@ test('a parent links the child with the key and can only read', async ({ browser
   // Classmates' last names are shortened for other families.
   await expect(parent.getByText('Yasmine T.')).toBeVisible();
 });
+
+test('the teacher writes to the parent and the parent replies', async ({ browser }) => {
+  const teacher = await asUser(browser, 'teacher@demo.tn');
+  await teacher.goto('/app/messages');
+  await teacher.getByRole('button', { name: /new message/i }).click();
+  await teacher
+    .getByRole('button', { name: /about Yasmine/i })
+    .first()
+    .click();
+  await teacher.getByLabel(/write a message/i).fill('Yasmine did very well today.');
+  await teacher.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(teacher.getByText('Yasmine did very well today.')).toBeVisible();
+
+  const parent = await asUser(browser, 'parent@demo.tn');
+  await parent.goto('/app/messages');
+  await parent
+    .getByRole('button', { name: /about Yasmine/i })
+    .first()
+    .click();
+  await expect(parent.getByText('Yasmine did very well today.')).toBeVisible();
+  await parent.getByLabel(/write a message/i).fill('Thank you, teacher!');
+  await parent.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(parent.getByText('Thank you, teacher!')).toBeVisible();
+});

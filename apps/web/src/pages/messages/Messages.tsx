@@ -9,6 +9,7 @@ import {
   type MessageItem,
 } from '@kc/shared';
 import { api } from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
 import type { ConversationList } from '../../api/messages';
 import { Alert, Badge, Button, Card, PageLoader } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
@@ -31,6 +32,7 @@ function useTime() {
 function NewConversation({ onOpen }: { onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const { user } = useAuth();
   const contacts = useQuery({
     queryKey: ['messages', 'contacts'],
     queryFn: () => api<{ items: MessageContact[] }>('/messages/contacts'),
@@ -52,7 +54,15 @@ function NewConversation({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="flex flex-col gap-3">
       <h2 className="text-lg font-extrabold">{t('msg.new')}</h2>
       {items.length === 0 ? (
-        <p className="text-slate-600">{t('msg.no_contacts')}</p>
+        <p className="text-slate-600">
+          {t(
+            user?.role === 'teacher'
+              ? 'msg.no_contacts_teacher'
+              : user?.role === 'parent'
+                ? 'msg.no_contacts_parent'
+                : 'msg.no_contacts',
+          )}
+        </p>
       ) : (
         <ul className="flex flex-col gap-1">
           {items.map((c) => (
