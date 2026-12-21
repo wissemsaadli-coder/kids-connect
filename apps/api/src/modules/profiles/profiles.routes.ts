@@ -72,6 +72,10 @@ profilesRouter.get(
         bio: teacher.teacherProfile?.bio ?? undefined,
         subjects: teacher.teacherProfile?.subjects ?? [],
         grades: teacher.teacherProfile?.grades ?? [],
+        yearsOfExperience: teacher.teacherProfile?.yearsOfExperience ?? undefined,
+        // Approved by the school's director or an admin after checking documents.
+        verified:
+          teacher.status === 'active' && teacher.teacherProfile?.applicationStatus === 'decided',
         school: school
           ? { id: String(school._id), name: school.name, nameAr: school.nameAr ?? undefined }
           : undefined,

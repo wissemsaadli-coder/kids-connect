@@ -19,7 +19,12 @@ const reference = {
   governorates: [],
   grades: [{ value: 4, label: { ar: 'السنة الرابعة', fr: '4e année', en: 'Grade 4' } }],
   subjects: [
-    { code: 'mathematics', name: { ar: 'رياضيات', fr: 'Mathématiques', en: 'Maths' }, grades: [4] },
+    {
+      code: 'mathematics',
+      name: { ar: 'رياضيات', fr: 'Mathématiques', en: 'Maths' },
+      grades: [4],
+      active: true,
+    },
   ],
 };
 

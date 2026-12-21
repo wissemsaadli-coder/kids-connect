@@ -17,6 +17,8 @@ import {
   objectIdSchema,
   saveAttendanceSchema,
   updateClassSchema,
+  handoverSchema,
+  type HandoverInput,
   type CreateClassInput,
   type SaveAttendanceInput,
   type UpdateClassInput,
@@ -39,7 +41,13 @@ import { SchoolModel, type School } from '../../models/school.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
 import { notify, parentsOf } from '../../services/notifications.service.js';
 import { clearCover, imageUrl, imageUpload, replaceCover } from '../../services/images.service.js';
+import { assertSubjects } from '../../services/reference.service.js';
 import { audit } from '../../services/audit.service.js';
+import {
+  announceHandover,
+  findReceivingTeacher,
+  handOverClasses,
+} from '../../services/handover.service.js';
 import {
   createStudentAccount,
   readParentKey,
@@ -283,6 +291,7 @@ classesRouter.post(
   async (req, res) => {
     const input = req.valid.body as CreateClassInput;
     if (!req.user!.schoolId) throw forbidden('No school assigned');
+    await assertSubjects(input.subjects, true);
     const cls = await ClassModel.create({
       ...input,
       teacher: req.user!.id,
@@ -315,6 +324,10 @@ classesRouter.patch(
     const { id } = req.valid.params as { id: string };
     const input = req.valid.body as UpdateClassInput;
     const cls = await owner(req, id);
+    await assertSubjects(
+      input.subjects?.filter((s) => !cls.subjects.includes(s)),
+      true,
+    );
     const next = { ...cls, ...input };
     const needsCode = next.visibility === 'public' && next.joinMode === 'code';
     // Copy only known, schema-checked fields (never spread request data into an update).
@@ -371,6 +384,61 @@ classesRouter.post(
       meta: { archived },
     });
     res.json({ class: (await toPublicClasses([updated!], 'owner'))[0] });
+  },
+);
+
+/** Teachers of the class's school who could take it over (names only). */
+classesRouter.get('/:id/colleagues', validate({ params: idParams }), async (req, res) => {
+  const { id } = req.valid.params as { id: string };
+  const { cls } = await loadClass(req, id, ['owner', 'school']);
+  const teachers = await UserModel.find({
+    role: 'teacher',
+    status: 'active',
+    'teacherProfile.school': cls.school,
+    _id: { $ne: cls.teacher },
+  })
+    .select('firstName lastName')
+    .sort({ lastName: 1, firstName: 1 })
+    .limit(500)
+    .lean();
+  res.json({
+    teachers: teachers.map((t) => ({ id: String(t._id), name: `${t.firstName} ${t.lastName}` })),
+  });
+});
+
+/**
+ * Gives one class to another teacher of the same school (its teacher, the
+ * school's director or an admin decides). Courses, assignments and Homes
+ * used only by this class go with it.
+ */
+classesRouter.post(
+  '/:id/transfer',
+  validate({ params: idParams, body: handoverSchema }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    const { teacherId } = req.valid.body as HandoverInput;
+    const { cls } = await loadClass(req, id, ['owner', 'school']);
+    const to = await findReceivingTeacher(teacherId, String(cls.school));
+    const previous = await UserModel.findById(cls.teacher).select('firstName lastName').lean();
+    const moved = await handOverClasses({
+      fromId: String(cls.teacher),
+      toId: String(to._id),
+      classIds: [id],
+    });
+    await audit(req, {
+      action: 'class.transferred',
+      actorId: req.user!.id,
+      targetType: 'class',
+      targetId: id,
+      meta: { from: String(cls.teacher), to: String(to._id), ...moved },
+    });
+    if (String(to._id) !== req.user!.id)
+      await announceHandover(
+        String(to._id),
+        previous ? `${previous.firstName} ${previous.lastName}` : '',
+        [id],
+      );
+    res.json({ moved });
   },
 );
 

@@ -185,7 +185,11 @@
     "current_password": "Mot de passe actuel",
     "new_password": "Nouveau mot de passe",
     "logout_all": "Se déconnecter de tous les appareils",
-    "logout_all_text": "À utiliser après une connexion sur un appareil partagé ou perdu."
+    "logout_all_text": "À utiliser après une connexion sur un appareil partagé ou perdu.",
+    "close_title": "Fermer mon compte",
+    "close_text": "Votre nom, votre e-mail et votre téléphone sont effacés et vous ne pourrez plus vous connecter. Les comptes de vos enfants restent avec leur école, et l’autre parent peut toujours les suivre avec la clé de l’enfant.",
+    "close_password": "Votre mot de passe, pour confirmer",
+    "close_confirm": "Fermer mon compte définitivement"
   },
   "common": {
     "loading": "Chargement…",
@@ -821,7 +825,8 @@
       "submission_to_grade": "Travaux à corriger",
       "message": "Messages",
       "assignment_due_soon": "Rappels avant une date limite",
-      "assignment_missed": "Dates limites dépassées"
+      "assignment_missed": "Dates limites dépassées",
+      "classes_received": "Classes qui me sont confiées"
     },
     "t": {
       "course_published": "{{teacherName}} a publié le cours « {{title}} ».",
@@ -849,7 +854,8 @@
       "assignment_due_soon": "Rappel : « {{title}} » est à rendre le {{date}} et n’est pas encore rendu.",
       "assignment_due_soon_child": "Rappel : {{childName}} n’a pas encore rendu « {{title}} », à rendre le {{date}}.",
       "assignment_missed": "La date limite de « {{title}} » est passée et il n’a pas été rendu.",
-      "assignment_missed_child": "{{childName}} n’a pas rendu « {{title}} » avant la date limite."
+      "assignment_missed_child": "{{childName}} n’a pas rendu « {{title}} » avant la date limite.",
+      "classes_received": "Les classes de {{teacherName}} vous ont été confiées : {{title}}."
     }
   },
   "ann": {
@@ -1153,14 +1159,18 @@
   },
   "content": {
     "title": "Contenus",
-    "intro": "Retrouvez n’importe quel cours ou devoir de la plateforme et supprimez ce qui ne respecte pas les règles. La suppression est définitive et inscrite au journal d’audit.",
+    "intro": "Retrouvez n’importe quel cours, devoir ou classe de la plateforme et retirez ce qui enfreint les règles. Les classes sont archivées ; les cours et devoirs sont supprimés définitivement. Chaque retrait est inscrit au journal d’audit.",
     "search": "Rechercher par titre",
     "empty": "Aucun résultat.",
     "delete_confirm": "Supprimer définitivement, avec le travail des élèves ?",
     "courses": "Cours",
     "assignments": "Devoirs",
     "s_draft": "Brouillon",
-    "s_published": "Publié"
+    "s_published": "Publié",
+    "classes": "Classes",
+    "archive_confirm": "Archiver cette classe ? Son enseignant et ses élèves la verront archivée.",
+    "s_active": "Active",
+    "s_archived": "Archivée"
   },
   "pictures": {
     "photo": "Photo de profil",
@@ -1221,11 +1231,20 @@
     "teacher": "Enseignant",
     "manage_teachers": "Gérer les enseignants",
     "no_teachers": "Pas encore d’enseignant.",
-    "left": "Parti"
+    "left": "Parti",
+    "profile_title": "Fiche de l’école",
+    "logo_of": "Logo de {{name}}",
+    "type_public": "École publique",
+    "type_private": "École privée",
+    "name_ar": "Nom en arabe",
+    "delegation": "Délégation",
+    "regional_directorate": "Commissariat régional de l’éducation",
+    "phone": "Téléphone",
+    "address": "Adresse"
   },
   "subjects": {
     "title": "Matières",
-    "intro": "Corrigez les noms et les niveaux où chaque matière est enseignée, changez leur ordre ou masquez une matière des formulaires. Les codes ne changent pas : classes et notes existantes sont conservées.",
+    "intro": "Renommez les matières dans les trois langues, changez les niveaux où chacune est enseignée et leur ordre, ajoutez une matière, ou masquez-en une dans les formulaires. Les classes et les notes gardent leur matière quand vous la renommez ou la masquez.",
     "hidden": "Masquée",
     "hide": "Masquer",
     "show": "Afficher à nouveau",
@@ -1235,7 +1254,8 @@
     "grades": "Enseignée en",
     "name_ar": "Nom en arabe",
     "name_fr": "Nom en français",
-    "name_en": "Nom en anglais"
+    "name_en": "Nom en anglais",
+    "add": "Ajouter une matière"
   },
   "tprofile": {
     "see_mine": "Voir ma page enseignant",
@@ -1243,6 +1263,26 @@
     "bio_hint": "Quelques mots affichés sur votre page enseignant (500 caractères au plus).",
     "about": "À propos",
     "no_bio": "Pas encore de présentation.",
-    "since": "Sur Kids Connect depuis {{date}}"
+    "since": "Sur Kids Connect depuis {{date}}",
+    "verified": "Enseignant vérifié",
+    "experience_one": "{{count}} an d’enseignement",
+    "experience_other": "{{count}} ans d’enseignement",
+    "years": "Années d’enseignement",
+    "years_hint": "Facultatif. Laissez vide pour ne pas l’afficher."
+  },
+  "handover": {
+    "nobody": "Aucun autre enseignant de cette école n’a encore de compte actif.",
+    "to": "Confier à",
+    "choose": "Choisir un enseignant",
+    "go": "Confier",
+    "done": "C’est fait. Le nouvel enseignant a été prévenu.",
+    "class_title": "Confier cette classe à un collègue",
+    "class_hint": "Pour un enseignant qui part ou change de classe. Les élèves, les notes, les présences et les messages restent. Les cours, devoirs et espaces de classe utilisés seulement par cette classe la suivent.",
+    "class_confirm": "Confier {{cls}} à {{name}} ?",
+    "teacher_button": "Confier ses classes",
+    "teacher_title": "Confier les classes de {{name}}",
+    "teacher_hint": "Toutes ses classes passent à un collègue de l’école, avec les élèves, les cours, les devoirs, les notes et les espaces de classe. Les classes archivées aussi, pour que leur historique reste à l’école.",
+    "teacher_confirm": "Confier toutes les classes de {{name}} à {{to}} ?",
+    "teacher_done": "C’est fait : {{classes}} classes, {{courses}} cours, {{assignments}} devoirs et {{homes}} espaces de classe ont été confiés."
   }
 }

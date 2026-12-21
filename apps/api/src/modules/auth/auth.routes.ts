@@ -1,4 +1,7 @@
 import { Router, type CookieOptions, type Response } from 'express';
+import { verifyPassword } from '../../lib/password.js';
+import { deleteAccount } from '../../services/accountDeletion.service.js';
+import { assertSubjects } from '../../services/reference.service.js';
 import {
   changePasswordSchema,
   emailOnlySchema,
@@ -21,7 +24,7 @@ import {
 } from '@kc/shared';
 import { z } from 'zod';
 import { isProd } from '../../config/env.js';
-import { authenticateApplicant } from '../../middleware/auth.js';
+import { authenticate, authenticateApplicant } from '../../middleware/auth.js';
 import {
   authLimiter,
   emailLimiter,
@@ -202,20 +205,33 @@ authRouter.patch(
   async (req, res) => {
     const body = req.valid.body as z.infer<typeof updateProfileSchema>;
     // Explicit allowlist of editable fields, each a validated string.
-    const patch: Record<string, string> = {};
+    const patch: Record<string, unknown> = {};
     const unset: Record<string, 1> = {};
     for (const key of ['firstName', 'lastName', 'language', 'phone'] as const) {
       const v = body[key];
       if (typeof v === 'string') patch[key] = v;
     }
+    const teacherOnly = (['bio', 'subjects', 'grades', 'yearsOfExperience'] as const).filter(
+      (k) => body[k] !== undefined,
+    );
+    if (teacherOnly.length && req.user!.role !== 'teacher')
+      throw new AppError(
+        'VALIDATION_FAILED',
+        'Only teachers have these profile fields',
+        teacherOnly.map((path) => ({ path, message: 'Teachers only' })),
+      );
     if (typeof body.bio === 'string') {
-      if (req.user!.role !== 'teacher')
-        throw new AppError('VALIDATION_FAILED', 'Only teachers have a profile text', [
-          { path: 'bio', message: 'Teachers only' },
-        ]);
       if (body.bio) patch['teacherProfile.bio'] = body.bio;
       else unset['teacherProfile.bio'] = 1;
     }
+    if (body.subjects) {
+      await assertSubjects(body.subjects, true);
+      patch['teacherProfile.subjects'] = [...new Set(body.subjects)];
+    }
+    if (body.grades) patch['teacherProfile.grades'] = [...new Set(body.grades)].sort();
+    if (body.yearsOfExperience === null) unset['teacherProfile.yearsOfExperience'] = 1;
+    else if (body.yearsOfExperience !== undefined)
+      patch['teacherProfile.yearsOfExperience'] = body.yearsOfExperience;
     const user = await UserModel.findByIdAndUpdate(
       req.user!.id,
       { $set: patch, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
@@ -314,5 +330,28 @@ authRouter.post(
     await auth.resetPassword(req, token, password);
     res.clearCookie(REFRESH_COOKIE, cookieOptions());
     res.json({ reset: true });
+  },
+);
+
+/**
+ * A parent closes their own account (Loi organique 2004-63). The password is
+ * asked again. Their children's accounts stay: teachers still run them, and
+ * another parent can still link with the child's key.
+ */
+authRouter.post(
+  '/me/delete',
+  authenticate,
+  authLimiter,
+  validate({ body: z.object({ password: z.string().min(1).max(200) }).strict() }),
+  async (req, res) => {
+    if (req.user!.role !== 'parent')
+      throw new AppError('FORBIDDEN', 'Ask the school or an admin to close this account');
+    const me = await UserModel.findById(req.user!.id).select('passwordHash').lean<User>();
+    const { password } = req.valid.body as { password: string };
+    if (!me?.passwordHash || !(await verifyPassword(me.passwordHash, password)))
+      throw new AppError('INVALID_CREDENTIALS', 'Wrong password');
+    await deleteAccount(req, req.user!.id, { self: true });
+    res.clearCookie(REFRESH_COOKIE, cookieOptions());
+    res.status(204).end();
   },
 );

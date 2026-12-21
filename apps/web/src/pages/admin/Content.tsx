@@ -10,7 +10,12 @@ import { cn } from '../../lib/cn';
 import { errorMessage } from '../../lib/errors';
 import { ConfirmButton } from '../courses/CourseDetail';
 
-type Kind = 'course' | 'assignment';
+type Kind = 'course' | 'assignment' | 'class';
+const PATH: Record<Kind, string> = {
+  course: 'courses',
+  assignment: 'assignments',
+  class: 'classes',
+};
 interface Item {
   id: string;
   type: Kind;
@@ -43,8 +48,11 @@ export default function Content() {
     placeholderData: keepPreviousData,
   });
   const remove = useMutation({
+    // Classes are archived (pupils, marks and history are kept); the rest is deleted.
     mutationFn: (i: Item) =>
-      api(`/${i.type === 'course' ? 'courses' : 'assignments'}/${i.id}`, { method: 'DELETE' }),
+      i.type === 'class'
+        ? api(`/classes/${i.id}/archive`, { method: 'POST', body: { archived: true } })
+        : api(`/${PATH[i.type]}/${i.id}`, { method: 'DELETE' }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'content'] }),
   });
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / LIMIT)) : 1;
@@ -55,7 +63,7 @@ export default function Content() {
       <h1 className="text-3xl font-black">🧹 {t('content.title')}</h1>
       <p className="text-slate-600">{t('content.intro')}</p>
       <div role="tablist" className="flex gap-2">
-        {(['course', 'assignment'] as const).map((k) => (
+        {(['course', 'assignment', 'class'] as const).map((k) => (
           <button
             key={k}
             role="tab"
@@ -104,7 +112,7 @@ export default function Content() {
                 >
                   <div className="flex flex-col gap-1">
                     <Link
-                      to={`/app/${i.type === 'course' ? 'courses' : 'assignments'}/${i.id}`}
+                      to={`/app/${PATH[i.type]}/${i.id}`}
                       className="font-bold text-brand-700 hover:underline"
                     >
                       {i.title}
@@ -118,12 +126,23 @@ export default function Content() {
                       <Badge>{t(`content.s_${i.status}`, { defaultValue: i.status })}</Badge>
                     </div>
                   </div>
-                  <ConfirmButton
-                    label={`🗑️ ${t('common.delete')}`}
-                    question={t('content.delete_confirm')}
-                    loading={remove.isPending && remove.variables?.id === i.id}
-                    onConfirm={() => remove.mutate(i)}
-                  />
+                  {i.type === 'class' ? (
+                    i.status !== 'archived' && (
+                      <ConfirmButton
+                        label={`📦 ${t('classes.archive')}`}
+                        question={t('content.archive_confirm')}
+                        loading={remove.isPending && remove.variables?.id === i.id}
+                        onConfirm={() => remove.mutate(i)}
+                      />
+                    )
+                  ) : (
+                    <ConfirmButton
+                      label={`🗑️ ${t('common.delete')}`}
+                      question={t('content.delete_confirm')}
+                      loading={remove.isPending && remove.variables?.id === i.id}
+                      onConfirm={() => remove.mutate(i)}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

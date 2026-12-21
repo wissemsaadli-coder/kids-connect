@@ -16,6 +16,8 @@ interface TeacherProfileData {
     bio?: string;
     subjects: string[];
     grades: number[];
+    yearsOfExperience?: number;
+    verified?: boolean;
     school?: { id: string; name: string; nameAr?: string };
     since: string;
   };
@@ -59,7 +61,10 @@ export default function TeacherProfile() {
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-black">{name}</h1>
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <h1 className="text-3xl font-black">{name}</h1>
+            {p.verified && <Badge tone="green">✔ {t('tprofile.verified')}</Badge>}
+          </div>
           {p.school && (
             <p className="font-semibold text-brand-900">
               🏫 {lang === 'ar' && p.school.nameAr ? p.school.nameAr : p.school.name}
@@ -87,6 +92,11 @@ export default function TeacherProfile() {
           </p>
         ) : (
           <p className="text-slate-500">{t('tprofile.no_bio')}</p>
+        )}
+        {p.yearsOfExperience !== undefined && (
+          <p className="mt-3 font-semibold text-slate-700">
+            {t('tprofile.experience', { count: p.yearsOfExperience })}
+          </p>
         )}
         <p className="mt-3 text-sm text-slate-500">
           {t('tprofile.since', {

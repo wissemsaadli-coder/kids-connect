@@ -20,8 +20,10 @@ import { removeImage } from './images.service.js';
  * breaking. Their sign-in, links to children or parents, class places,
  * notifications and identity documents are removed.
  */
-export async function deleteAccount(req: Request, id: string) {
-  if (id === req.user!.id) throw new AppError('FORBIDDEN', 'You cannot delete your own account');
+export async function deleteAccount(req: Request, id: string, opts: { self?: boolean } = {}) {
+  // Admins cannot erase themselves; parents may close their own account.
+  if (id === req.user!.id && !(opts.self && req.user!.role === 'parent'))
+    throw new AppError('FORBIDDEN', 'You cannot delete your own account');
   const user = await UserModel.findOne({ _id: { $eq: id } }).lean<User>();
   if (!user || user.status === 'deleted') throw notFound('User');
   if (user.role === 'admin') {

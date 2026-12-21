@@ -130,7 +130,17 @@ request for parents.
   photo, teacher documents, sessions, notifications, parent links and class memberships are
   removed. A deleted account cannot sign in (it answers like a wrong password).
 - An admin cannot delete themselves or the last active admin, and a teacher who still has open
-  classes cannot be deleted until the classes are archived. Every deletion is audited.
+  classes cannot be deleted until the classes are archived or handed over. Every deletion is
+  audited.
+- Parents can close their own account from their profile, after typing their password again. Their
+  children's accounts stay with the school.
+
+## Handing classes over
+
+- A class goes to another teacher only within its school: the receiving teacher must have an
+  active account at the class's school. The class's teacher, the school's director or an admin
+  decides; a teacher cannot take a class from someone else. A director hands over all classes of a
+  teacher of their own school only. Every hand-over is audited with what moved.
 
 ## Accepted risks (to revisit)
 
@@ -179,7 +189,7 @@ applications and subject changes are audited too.
 ## Planned (later phases)
 
 - Independent penetration test before launch (the internal ASVS review is above).
-- Data export and deletion on request for parents.
+- Data export on request for parents (deletion is done: see Account deletion).
 
 ## Reporting a vulnerability
 

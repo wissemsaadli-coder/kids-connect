@@ -302,7 +302,7 @@ describe('pupil progress', () => {
     expect(res.body.bySubject).toEqual({ mathematics: 20 });
     expect(res.body.work).toEqual({ done: 1, toDo: 1, missed: 1, total: 3 });
     expect(res.body.trend).toHaveLength(1);
-    expect(res.body.recentMarks[0]).toMatchObject({ title: 'Quiz mathematics', score: 10 });
+    expect(res.body.recentMarks[0]).toMatchObject({ title: 'Quiz mathematics', score: 20 });
     expect(res.body.attendance).toMatchObject({ late: 1, absent: 0, present: 0 });
 
     // Who may look.

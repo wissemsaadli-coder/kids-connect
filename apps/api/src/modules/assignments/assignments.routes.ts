@@ -41,6 +41,8 @@ import { CourseModel } from '../../models/course.model.js';
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { UserModel, type User } from '../../models/user.model.js';
 import { announceLiveContent, resultsPublished } from '../../services/notifications.service.js';
+import { getSettings } from '../../services/settings.service.js';
+import { assertSubjects } from '../../services/reference.service.js';
 import { audit } from '../../services/audit.service.js';
 import {
   answerMedia,
@@ -227,6 +229,7 @@ assignmentsRouter.post(
   validate({ body: createAssignmentSchema }),
   async (req, res) => {
     const input = req.valid.body as CreateAssignmentInput;
+    await assertSubjects([input.subject], true);
     const { classes, students } = await assertTargets(req, input.classes, input.students);
     const course = input.course ? await assertOwnCourse(req, input.course) : undefined;
     const kind = KIND_DEFAULTS[input.kind] ? input.kind : 'exercise';
@@ -245,7 +248,8 @@ assignmentsRouter.post(
       questions: [],
       status: 'draft',
       attempts: d.attempts,
-      maxScore: d.maxScore,
+      // The admin's default scale ("defaultMaxScore"); the teacher can change it.
+      maxScore: (await getSettings()).defaultMaxScore,
       showAnswers: d.showAnswers,
       lateAllowed: d.lateAllowed,
       autoRelease: d.autoRelease,
@@ -287,6 +291,7 @@ assignmentsRouter.patch(
     const { id } = req.valid.params as { id: string };
     const input = req.valid.body as UpdateAssignmentInput;
     const a = await owner(req, id);
+    if (input.subject && input.subject !== a.subject) await assertSubjects([input.subject], true);
     const set: Record<string, unknown> = {};
     const unset: Record<string, 1> = {};
     if (input.title !== undefined) set.title = String(input.title);

@@ -19,7 +19,7 @@ export function PictureUpload<T>({
   label,
   onChange,
 }: {
-  kind: 'avatar' | 'cover';
+  kind: 'avatar' | 'cover' | 'logo';
   url: string | undefined;
   endpoint: string;
   label: string;
@@ -64,14 +64,22 @@ export function PictureUpload<T>({
       <div
         className={cn(
           'overflow-hidden bg-slate-100',
-          kind === 'avatar' ? 'size-28 rounded-full' : 'aspect-[3/1] w-full rounded-3xl',
+          kind === 'avatar'
+            ? 'size-28 rounded-full'
+            : kind === 'logo'
+              ? 'size-28 rounded-2xl bg-white ring-1 ring-slate-200'
+              : 'aspect-[3/1] w-full rounded-3xl',
         )}
       >
         {url ? (
-          <img src={mediaSrc(url)} alt={label} className="size-full object-cover" />
+          <img
+            src={mediaSrc(url)}
+            alt={label}
+            className={cn('size-full', kind === 'logo' ? 'object-contain' : 'object-cover')}
+          />
         ) : (
           <span className="grid size-full place-items-center text-4xl" aria-hidden="true">
-            {kind === 'avatar' ? '🙂' : '🖼️'}
+            {kind === 'avatar' ? '🙂' : kind === 'logo' ? '🏫' : '🖼️'}
           </span>
         )}
       </div>

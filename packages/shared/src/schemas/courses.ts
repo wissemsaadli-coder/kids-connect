@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SUBJECT_CODES } from '../reference/subjects.js';
+import { subjectCodeSchema } from '../reference/subjects.js';
 import { gradeSchema } from './classes.js';
 import { objectIdSchema } from './common.js';
 
@@ -112,7 +112,7 @@ const title = z.string().trim().min(1).max(120);
 const courseFields = {
   title: z.string().trim().min(2).max(120),
   description: z.string().trim().max(1000).optional(),
-  subject: z.enum(SUBJECT_CODES as [string, ...string[]]),
+  subject: subjectCodeSchema,
   grade: gradeSchema,
   classes: z.array(objectIdSchema).min(1).max(MAX_CLASSES_PER_COURSE),
 };

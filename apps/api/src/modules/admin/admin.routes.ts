@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { ClassModel } from '../../models/class.model.js';
 import { z } from 'zod';
 import {
   ACCOUNT_STATUSES,
@@ -418,9 +419,72 @@ adminRouter.get('/subjects', requirePermission('platform:settings:manage'), asyn
   });
 });
 
+const newSubject = z
+  .object({
+    name: z
+      .object({
+        ar: z.string().trim().min(2).max(60),
+        fr: z.string().trim().min(2).max(60),
+        en: z.string().trim().min(2).max(60),
+      })
+      .strict(),
+    grades: z
+      .array(z.union(GRADES.map((g) => z.literal(g))))
+      .min(1)
+      .max(6),
+  })
+  .strict();
+
+/** A code made from the English name ("Computer science" -> computer_science), unique. */
+async function subjectCode(name: string) {
+  const base =
+    name
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join('_')
+      .replace(/^(\d)/, 's_$1')
+      .slice(0, 30) || 'subject';
+  for (let n = 1; n < 100; n++) {
+    const code = n === 1 ? base : `${base}_${n}`;
+    if (!(await SubjectModel.exists({ code }))) return code;
+  }
+  throw new AppError('CONFLICT', 'Choose another name');
+}
+
+/** Admins add a subject (a new school subject, or one the defaults miss). */
+adminRouter.post(
+  '/subjects',
+  requirePermission('platform:settings:manage'),
+  validate({ body: newSubject }),
+  async (req, res) => {
+    const body = req.valid.body as z.infer<typeof newSubject>;
+    const last = await SubjectModel.findOne().sort({ order: -1 }).select('order').lean();
+    const s = await SubjectModel.create({
+      code: await subjectCode(body.name.en),
+      name: body.name,
+      grades: [...new Set(body.grades)].sort(),
+      active: true,
+      order: (last?.order ?? 0) + 1,
+    });
+    await audit(req, {
+      action: 'subject.created',
+      actorId: req.user!.id,
+      targetType: 'subject',
+      targetId: s.code,
+    });
+    res.status(201).json({
+      subject: { code: s.code, name: s.name, grades: s.grades, active: s.active, order: s.order },
+    });
+  },
+);
+
 /**
- * Admins correct names and grade ranges, reorder, or hide a subject. Codes
- * are fixed: existing classes, courses and marks refer to them.
+ * Admins rename a subject (in all three languages), change its grades,
+ * reorder or hide it. The code is an internal id that nobody sees; it stays
+ * so existing classes, courses and marks keep pointing at the subject.
  */
 adminRouter.patch(
   '/subjects/:code',
@@ -459,7 +523,7 @@ adminRouter.patch(
 /* ------------------------------ Content ------------------------------ */
 
 const contentQuery = z.object({
-  type: z.enum(['course', 'assignment']),
+  type: z.enum(['course', 'assignment', 'class']),
   q: z.string().trim().max(100).optional(),
   schoolId: objectIdSchema.optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -477,31 +541,57 @@ adminRouter.get(
   async (req, res) => {
     const q = req.valid.query as z.infer<typeof contentQuery>;
     const filter: Record<string, unknown> = {};
-    if (q.q) filter.title = new RegExp(q.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const search = q.q ? new RegExp(q.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : undefined;
+    if (search) filter[q.type === 'class' ? 'name' : 'title'] = search;
     if (q.schoolId) filter.school = { $eq: q.schoolId };
     const { skip, limit } = paginate(q.page, q.limit);
-    const model = (q.type === 'course' ? CourseModel : AssignmentModel) as typeof CourseModel;
-    const [rows, total] = await Promise.all([
-      model
-        .find(filter)
-        .select('title subject grade status teacher school createdAt updatedAt')
-        .sort({ updatedAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean<
-          {
-            _id: unknown;
-            title: string;
-            subject: string;
-            grade: number;
-            status: string;
-            teacher: unknown;
-            school?: unknown;
-            updatedAt: Date;
-          }[]
-        >(),
-      model.countDocuments(filter),
-    ]);
+    type Row = {
+      _id: unknown;
+      title: string;
+      subject: string;
+      grade: number;
+      status: string;
+      teacher: unknown;
+      school?: unknown;
+      updatedAt: Date;
+    };
+    let rows: Row[];
+    let total: number;
+    if (q.type === 'class') {
+      // Classes are removed by archiving them (marks and history are kept).
+      const [classes, count] = await Promise.all([
+        ClassModel.find(filter)
+          .select('name subjects grade archived teacher school updatedAt')
+          .sort({ updatedAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        ClassModel.countDocuments(filter),
+      ]);
+      rows = classes.map((c) => ({
+        _id: c._id,
+        title: c.name,
+        subject: c.subjects[0] ?? '',
+        grade: c.grade,
+        status: c.archived ? 'archived' : 'active',
+        teacher: c.teacher,
+        school: c.school,
+        updatedAt: (c as { updatedAt: Date }).updatedAt,
+      }));
+      total = count;
+    } else {
+      const model = (q.type === 'course' ? CourseModel : AssignmentModel) as typeof CourseModel;
+      [rows, total] = await Promise.all([
+        model
+          .find(filter)
+          .select('title subject grade status teacher school createdAt updatedAt')
+          .sort({ updatedAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean<Row[]>(),
+        model.countDocuments(filter),
+      ]);
+    }
     const [teachers, schools] = await Promise.all([
       UserModel.find({ _id: { $in: rows.map((r) => r.teacher) } })
         .select('firstName lastName')

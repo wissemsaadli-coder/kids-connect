@@ -17,6 +17,7 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
 const SIZES = {
   avatar: { width: 256, height: 256 },
   cover: { width: 1200, height: 400 },
+  logo: { width: 256, height: 256 },
 } as const;
 export type ImageKind = keyof typeof SIZES;
 
@@ -40,7 +41,14 @@ export async function storeImage(
   try {
     out = await sharp(buffer, { limitInputPixels: 40_000_000, failOn: 'error' })
       .rotate()
-      .resize(width, height, { fit: 'cover', position: 'attention' })
+      // Logos are never cropped: they are fitted on a transparent square.
+      .resize(
+        width,
+        height,
+        kind === 'logo'
+          ? { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }
+          : { fit: 'cover', position: 'attention' },
+      )
       .webp({ quality: 80 })
       .toBuffer();
   } catch (err) {

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { assertSubjects } from '../../services/reference.service.js';
 import type { Request } from 'express';
 import {
   isApplicantRole,
@@ -350,6 +351,7 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
     throw new AppError('VALIDATION_FAILED', 'Unknown school', [
       { path: 'schoolId', message: 'Unknown school' },
     ]);
+  await assertSubjects(input.subjects, true);
   if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
   const user = await UserModel.create({
     role: 'teacher',

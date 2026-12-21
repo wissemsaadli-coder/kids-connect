@@ -25,6 +25,7 @@ export const NOTIFICATION_TYPES = [
   'badge_earned', // student and parents: a new badge
   'assignment_due_soon', // student and parents: work not handed in, due within a day
   'assignment_missed', // student and parents: the deadline passed without a hand-in
+  'classes_received', // teacher: classes were handed over to them
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -44,6 +45,7 @@ export const EMAIL_NOTIFICATION_DEFAULTS: Partial<Record<NotificationType, boole
   message: true,
   assignment_due_soon: false,
   assignment_missed: true,
+  classes_received: true,
 };
 export const EMAIL_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter(
   (t) => EMAIL_NOTIFICATION_DEFAULTS[t] !== undefined,
@@ -68,6 +70,7 @@ export const NOTIFICATION_ROLES: Record<NotificationType, readonly Role[]> = {
   badge_earned: ['student', 'parent'],
   assignment_due_soon: ['student', 'parent'],
   assignment_missed: ['student', 'parent'],
+  classes_received: ['teacher'],
 };
 
 /** Plain values used to build the text. Titles and names only, never secrets. */

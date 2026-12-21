@@ -32,6 +32,7 @@ export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
   director_application: '🗂️',
   assignment_due_soon: '⏰',
   assignment_missed: '⚠️',
+  classes_received: '🤝',
 };
 
 /** The sentence shown for a notification, in the reader's language. */

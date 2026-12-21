@@ -9,6 +9,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { BarTable } from '../../components/BarTable';
 import { Alert, Badge, Card, PageLoader } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
+import { SchoolProfile } from './SchoolProfile';
 
 interface Measure {
   average?: number;
@@ -250,7 +251,10 @@ export default function SchoolPage() {
           </Link>
         </Alert>
       ) : (
-        <SchoolOverview schoolId={schoolId} />
+        <>
+          <SchoolOverview schoolId={schoolId} />
+          <SchoolProfile schoolId={schoolId} />
+        </>
       )}
     </div>
   );

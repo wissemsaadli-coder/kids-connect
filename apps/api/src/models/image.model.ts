@@ -7,7 +7,7 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
  */
 const imageSchema = new Schema(
   {
-    kind: { type: String, enum: ['avatar', 'cover'], required: true },
+    kind: { type: String, enum: ['avatar', 'cover', 'logo'], required: true },
     storageKey: { type: String, required: true },
     mimeType: { type: String, enum: ['image/webp'], required: true },
     size: { type: Number, required: true },
