@@ -45,6 +45,9 @@ schoolRouter.get('/', validate({ query: schoolScopeQuerySchema }), async (req, r
   res.json({ school: toPublicSchool(school) });
 });
 
+const SCHOOL_FIELDS = ['nameAr', 'delegation', 'regionalDirectorate', 'phone', 'address'] as const;
+type SchoolField = (typeof SCHOOL_FIELDS)[number];
+
 schoolRouter.patch(
   '/',
   validate({ query: schoolScopeQuerySchema, body: directorSchoolSchema }),
@@ -52,11 +55,14 @@ schoolRouter.patch(
     const { schoolId } = req.valid.query as { schoolId?: string };
     const id = ownSchool(req, schoolId);
     const body = req.valid.body as DirectorSchoolInput;
-    const set: Record<string, unknown> = {};
-    const unset: Record<string, 1> = {};
-    for (const [k, v] of Object.entries(body)) {
-      if (v === null) unset[k] = 1;
-      else set[k] = v;
+    // Only these fields can change; each is written by its literal name.
+    const set: Partial<Record<SchoolField, string>> = {};
+    const unset: Partial<Record<SchoolField, 1>> = {};
+    for (const field of SCHOOL_FIELDS) {
+      const value = body[field];
+      if (value === undefined) continue;
+      if (value === null) unset[field] = 1;
+      else set[field] = value;
     }
     const school = await SchoolModel.findOneAndUpdate(
       { _id: { $eq: id } },
