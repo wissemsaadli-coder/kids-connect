@@ -7,8 +7,9 @@ import { TWO_FACTOR_PATH, useTwoFactorGate } from './twoFactor';
 
 const PENDING_TEACHER_PATHS = ['/app/application', '/app/profile'];
 
+/** Teachers and school directors waiting for their account to be approved. */
 export function isPendingTeacher(user: Pick<User, 'role' | 'status'>) {
-  return user.role === 'teacher' && user.status === 'pending';
+  return (user.role === 'teacher' || user.role === 'director') && user.status === 'pending';
 }
 
 /** UI guard only: the API enforces every permission on its side. */

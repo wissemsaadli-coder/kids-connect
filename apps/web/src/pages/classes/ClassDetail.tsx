@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MAX_STUDENTS_PER_CLASS, studentInputSchema } from '@kc/shared';
-import { api } from '../../api/client';
+import { api, mediaSrc } from '../../api/client';
+import { PictureUpload } from '../../components/PictureUpload';
 import type {
   ClassSummary,
   JoinRequestRow,
@@ -53,6 +54,13 @@ export default function ClassDetail() {
 
   return (
     <div className="flex flex-col gap-6">
+      {c.coverUrl && (
+        <img
+          src={mediaSrc(c.coverUrl)}
+          alt=""
+          className="aspect-[3/1] max-h-56 w-full rounded-3xl object-cover"
+        />
+      )}
       <div>
         <Link to="/app/classes" className="font-bold text-brand-700 hover:underline">
           ← {t('classes.title')}
@@ -70,9 +78,11 @@ export default function ClassDetail() {
         </p>
         {!isOwner && c.teacher && (
           <p className="text-slate-600">
-            {t('classes.teacher_name', {
-              name: isolate(`${c.teacher.firstName} ${c.teacher.lastName}`),
-            })}
+            <Link to={`/app/teacher/${c.teacher.id}`} className="hover:underline">
+              {t('classes.teacher_name', {
+                name: isolate(`${c.teacher.firstName} ${c.teacher.lastName}`),
+              })}
+            </Link>
           </p>
         )}
       </div>
@@ -222,7 +232,9 @@ function StudentsTab({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-lg font-black">
-                    {s.firstName} {s.lastName}
+                    <Link to={`/app/progress/${s.id}`} className="hover:underline">
+                      {s.firstName} {s.lastName}
+                    </Link>
                   </p>
                   <p className="text-sm text-slate-500">
                     <bdi dir="ltr">{s.username}</bdi> ·{' '}
@@ -772,6 +784,16 @@ function SettingsTab({ c }: { c: ClassSummary }) {
   });
   return (
     <section className="flex flex-col gap-4">
+      <Card>
+        <h2 className="mb-3 text-lg font-black">{t('pictures.cover')}</h2>
+        <PictureUpload<{ coverUrl: string }>
+          kind="cover"
+          url={c.coverUrl}
+          endpoint={`/classes/${c.id}/cover`}
+          label={t('pictures.cover_of', { name: c.name })}
+          onChange={() => void qc.invalidateQueries({ queryKey: ['classes'] })}
+        />
+      </Card>
       <Card>
         {saved && (
           <div className="mb-4">

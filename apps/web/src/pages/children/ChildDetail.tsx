@@ -76,6 +76,12 @@ export default function ChildDetail() {
         <p className="text-slate-600">
           {labels.grade(child.grade)} · <bdi dir="ltr">{child.username}</bdi>
         </p>
+        <Link
+          to={`/app/progress/${child.id}`}
+          className="mt-3 inline-flex min-h-11 items-center rounded-2xl bg-brand-700 px-4 font-bold text-white hover:bg-brand-900"
+        >
+          📈 {t('progress.open')}
+        </Link>
       </div>
       {(reset.error ?? newKey.error ?? unlink.error) && (
         <Alert>{errorMessage(t, reset.error ?? newKey.error ?? unlink.error)}</Alert>
@@ -98,9 +104,11 @@ export default function ChildDetail() {
                 <p className="text-slate-600">{c.subjects.map(labels.subject).join(', ')}</p>
                 {c.teacher && (
                   <p className="text-sm text-slate-500">
-                    {t('classes.teacher_name', {
-                      name: `${c.teacher.firstName} ${c.teacher.lastName}`,
-                    })}
+                    <Link to={`/app/teacher/${c.teacher.id}`} className="hover:underline">
+                      {t('classes.teacher_name', {
+                        name: `${c.teacher.firstName} ${c.teacher.lastName}`,
+                      })}
+                    </Link>
                   </p>
                 )}
               </Card>

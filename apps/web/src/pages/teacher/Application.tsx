@@ -104,11 +104,13 @@ export default function Application() {
   );
 
   const status = user.applicationStatus ?? 'draft';
+  // School directors apply the same way; an admin reviews them.
+  const v = user.role === 'director' ? '_director' : '';
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-black">{t('application.title')}</h1>
+        <h1 className="text-3xl font-black">{t(`application.title${v}`)}</h1>
         <Badge
           tone={
             user.status === 'active'
@@ -128,7 +130,7 @@ export default function Application() {
         <Alert tone="success">{t('application.approved_text')}</Alert>
       ) : status === 'submitted' ? (
         <Alert tone="success">
-          {t('application.submitted_text', {
+          {t(`application.submitted_text${v}`, {
             date: user.submittedAt
               ? new Date(user.submittedAt).toLocaleDateString(lang === 'ar' ? 'ar-TN' : lang)
               : '',
@@ -136,13 +138,13 @@ export default function Application() {
         </Alert>
       ) : status === 'changes_requested' ? (
         <Alert tone="error">
-          <p className="font-bold">{t('application.changes_title')}</p>
+          <p className="font-bold">{t(`application.changes_title${v}`)}</p>
           <p className="mt-1" dir="auto">
             {user.changesReason}
           </p>
         </Alert>
       ) : (
-        <Alert tone="info">{t('application.intro')}</Alert>
+        <Alert tone="info">{t(`application.intro${v}`)}</Alert>
       )}
 
       {school && (

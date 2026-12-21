@@ -10,6 +10,7 @@ export const PERMISSIONS = [
   'platform:audit:read',
   'schools:manage',
   'schools:read',
+  'schools:stats:own',
   'directors:manage',
   'users:manage',
   'teachers:review:any',
@@ -62,6 +63,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   director: [
     ...COMMON,
     'schools:read',
+    'schools:stats:own',
+    'announcements:manage:own',
     'teachers:review:own-school',
     'teachers:read:own-school',
     'classes:read:own-school',

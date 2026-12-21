@@ -27,6 +27,10 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { referenceRouter } from './modules/reference/reference.routes.js';
 import { adminSchoolsRouter, publicSchoolsRouter } from './modules/schools/schools.routes.js';
 import { teachersRouter } from './modules/teachers/teachers.routes.js';
+import { schoolRouter } from './modules/school/school.routes.js';
+import { directorsRouter } from './modules/directors/directors.routes.js';
+import { progressRouter } from './modules/progress/progress.routes.js';
+import { profilesRouter } from './modules/profiles/profiles.routes.js';
 import { teacherApplicationRouter } from './modules/teacherApplication/teacherApplication.routes.js';
 
 /**
@@ -119,6 +123,10 @@ export function createApp() {
   api.use('/admin/schools', adminSchoolsRouter);
   api.use('/admin', adminRouter);
   api.use('/teachers', teachersRouter);
+  api.use('/school', schoolRouter);
+  api.use('/directors', directorsRouter);
+  api.use('/progress', progressRouter);
+  api.use('/profiles', profilesRouter);
   api.use('/teacher-application', teacherApplicationRouter);
   api.use('/classes', classesRouter);
   api.use('/children', childrenRouter);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../api/client';
+import { api, mediaSrc } from '../../api/client';
 import type { ClassSummary, Page } from '../../api/types';
 import { useLabels } from '../../api/useClassNames';
 import { useAuth } from '../../auth/AuthContext';
@@ -17,6 +17,14 @@ export function ClassCard({ c, to }: { c: ClassSummary; to?: string }) {
   const labels = useLabels();
   const body = (
     <Card className="flex h-full flex-col gap-2 transition hover:ring-brand-500">
+      {c.coverUrl && (
+        <img
+          src={mediaSrc(c.coverUrl)}
+          alt=""
+          loading="lazy"
+          className="-mx-1 -mt-1 aspect-[3/1] w-[calc(100%+0.5rem)] rounded-2xl object-cover"
+        />
+      )}
       <div className="flex items-start justify-between gap-2">
         <p className="text-xl font-black">{c.name}</p>
         <Badge tone={c.visibility === 'public' ? 'green' : 'slate'}>

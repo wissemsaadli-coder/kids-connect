@@ -51,6 +51,10 @@ const ar: Record<NotificationType, Text> = {
     subject: 'طلب معلّم جديد',
     intro: `أرسل ${p.teacherName} طلب حساب معلّم.`,
   }),
+  director_application: (p) => ({
+    subject: 'طلب مدير مدرسة جديد',
+    intro: `أرسل ${p.teacherName} طلب حساب مدير مدرسة.`,
+  }),
   message: (p) => ({
     subject: `رسالة جديدة من ${p.senderName}`,
     intro: `أرسل لك ${p.senderName} رسالة بخصوص ${p.childName}. ادخل إلى Kids Connect لقراءتها.`,
@@ -72,6 +76,18 @@ const ar: Record<NotificationType, Text> = {
   badge_earned: (p) => ({
     subject: 'شارة جديدة!',
     intro: p.childName ? `حصل ${p.childName} على شارة جديدة.` : 'حصلت على شارة جديدة. أحسنت!',
+  }),
+  assignment_due_soon: (p) => ({
+    subject: `تذكير: ${p.title}`,
+    intro: p.childName
+      ? `لم يسلّم ${p.childName} بعدُ ${q(p.title)}، وآخر أجل ${p.date}.`
+      : `لم تسلّم بعدُ ${q(p.title)}، وآخر أجل ${p.date}.`,
+  }),
+  assignment_missed: (p) => ({
+    subject: `فات الأجل: ${p.title}`,
+    intro: p.childName
+      ? `انتهى أجل ${q(p.title)} ولم يسلّمه ${p.childName}.`
+      : `انتهى أجل ${q(p.title)} ولم تسلّمه.`,
   }),
 };
 
@@ -118,6 +134,10 @@ const fr: Record<NotificationType, Text> = {
     subject: 'Nouvelle demande enseignant',
     intro: `${p.teacherName} a envoyé une demande de compte enseignant.`,
   }),
+  director_application: (p) => ({
+    subject: 'Nouvelle demande de directeur',
+    intro: `${p.teacherName} a envoyé une demande de compte directeur d'école.`,
+  }),
   message: (p) => ({
     subject: `Nouveau message de ${p.senderName}`,
     intro: `${p.senderName} vous a écrit au sujet de ${p.childName}. Connectez-vous à Kids Connect pour le lire.`,
@@ -143,6 +163,18 @@ const fr: Record<NotificationType, Text> = {
     intro: p.childName
       ? `${p.childName} a gagné un nouveau badge.`
       : 'Tu as gagné un nouveau badge. Bravo !',
+  }),
+  assignment_due_soon: (p) => ({
+    subject: `Rappel : ${p.title}`,
+    intro: p.childName
+      ? `${p.childName} n'a pas encore rendu ${q(p.title)}, à rendre avant le ${p.date}.`
+      : `Tu n'as pas encore rendu ${q(p.title)}, à rendre avant le ${p.date}.`,
+  }),
+  assignment_missed: (p) => ({
+    subject: `Délai dépassé : ${p.title}`,
+    intro: p.childName
+      ? `Le délai de ${q(p.title)} est passé et ${p.childName} ne l'a pas rendu.`
+      : `Le délai de ${q(p.title)} est passé et tu ne l'as pas rendu.`,
   }),
 };
 
@@ -189,6 +221,10 @@ const en: Record<NotificationType, Text> = {
     subject: 'New teacher application',
     intro: `${p.teacherName} sent a teacher account application.`,
   }),
+  director_application: (p) => ({
+    subject: 'New school director application',
+    intro: `${p.teacherName} sent a school director account request.`,
+  }),
   message: (p) => ({
     subject: `New message from ${p.senderName}`,
     intro: `${p.senderName} wrote to you about ${p.childName}. Sign in to Kids Connect to read it.`,
@@ -212,6 +248,18 @@ const en: Record<NotificationType, Text> = {
     intro: p.childName
       ? `${p.childName} earned a new badge.`
       : 'You earned a new badge. Well done!',
+  }),
+  assignment_due_soon: (p) => ({
+    subject: `Reminder: ${p.title}`,
+    intro: p.childName
+      ? `${p.childName} has not handed in ${q(p.title)} yet. It is due ${p.date}.`
+      : `You have not handed in ${q(p.title)} yet. It is due ${p.date}.`,
+  }),
+  assignment_missed: (p) => ({
+    subject: `Missed: ${p.title}`,
+    intro: p.childName
+      ? `The deadline for ${q(p.title)} has passed and ${p.childName} did not hand it in.`
+      : `The deadline for ${q(p.title)} has passed and you did not hand it in.`,
   }),
 };
 

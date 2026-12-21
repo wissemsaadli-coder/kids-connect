@@ -168,7 +168,9 @@ childrenRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
         name: c.name,
         grade: c.grade,
         subjects: c.subjects,
-        teacher: t ? { firstName: t.firstName, lastName: t.lastName } : undefined,
+        teacher: t
+          ? { id: String(t._id), firstName: t.firstName, lastName: t.lastName }
+          : undefined,
       };
     }),
     // Days the child was not marked present (last 60 sheets).

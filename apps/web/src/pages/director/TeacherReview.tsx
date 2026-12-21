@@ -10,14 +10,22 @@ import { Alert, Badge, Button, Card, Field, Input, PageLoader } from '../../comp
 import { cn } from '../../lib/cn';
 import { errorMessage } from '../../lib/errors';
 
-const STATUSES = ['pending', 'active', 'rejected'] as const;
+const STATUSES = ['pending', 'active', 'suspended', 'rejected'] as const;
 
-/** Used by directors (own school, enforced by the API) and admins (all schools). */
-export default function TeacherReview() {
+type Kind = 'teachers' | 'directors';
+type Row = User & { schoolName?: string };
+
+/**
+ * Teachers: used by directors (own school, enforced by the API) and admins
+ * (all schools). Directors: admins review school directors who asked for
+ * an account.
+ */
+export default function TeacherReview({ kind = 'teachers' }: { kind?: Kind }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
   const qc = useQueryClient();
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('pending');
+  const [removing, setRemoving] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   // Which teacher has a reason form open, and for which decision.
   const [action, setAction] = useState<{
@@ -29,8 +37,8 @@ export default function TeacherReview() {
   const reference = useReference();
 
   const list = useQuery({
-    queryKey: ['teachers', status, page],
-    queryFn: () => api<Page<User>>('/teachers', { query: { status, page, limit: 10 } }),
+    queryKey: [kind, status, page],
+    queryFn: () => api<Page<Row>>(`/${kind}`, { query: { status, page, limit: 10 } }),
     placeholderData: keepPreviousData,
   });
 
@@ -40,7 +48,7 @@ export default function TeacherReview() {
       decision: 'approve' | 'reject' | 'request_changes';
       reason?: string;
     }) =>
-      api(`/teachers/${v.id}/review`, {
+      api(`/${kind}/${v.id}/review`, {
         method: 'POST',
         body:
           v.decision === 'approve'
@@ -51,19 +59,37 @@ export default function TeacherReview() {
       setAction(null);
       setOpenId(null);
       setReason('');
-      void qc.invalidateQueries({ queryKey: ['teachers'] });
+      void qc.invalidateQueries({ queryKey: [kind] });
       void qc.invalidateQueries({ queryKey: ['admin', 'stats'] });
     },
   });
+
+  // A teacher who left the school is removed (suspended), and can be taken back.
+  const changeStatus = useMutation({
+    mutationFn: (v: { id: string; status: 'active' | 'suspended'; reason?: string }) =>
+      api(`/teachers/${v.id}/status`, {
+        method: 'POST',
+        body: v.status === 'active' ? { status: 'active' } : { status: v.status, reason: v.reason },
+      }),
+    onSuccess: () => {
+      setRemoving(null);
+      setReason('');
+      void qc.invalidateQueries({ queryKey: [kind] });
+      void qc.invalidateQueries({ queryKey: ['school', 'stats'] });
+    },
+  });
+  const statuses = kind === 'directors' ? STATUSES.filter((s) => s !== 'suspended') : STATUSES;
 
   const subjectName = (code: string) =>
     reference.data?.subjects.find((s) => s.code === code)?.name[lang] ?? code;
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-3xl font-black">{t('review.title')}</h1>
+      <h1 className="text-3xl font-black">
+        {kind === 'directors' ? t('review.directors_title') : t('review.title')}
+      </h1>
       <div role="tablist" className="flex flex-wrap gap-2">
-        {STATUSES.map((s) => (
+        {statuses.map((s) => (
           <button
             key={s}
             role="tab"
@@ -82,6 +108,7 @@ export default function TeacherReview() {
         ))}
       </div>
       {review.error && <Alert>{errorMessage(t, review.error)}</Alert>}
+      {changeStatus.error && <Alert>{errorMessage(t, changeStatus.error)}</Alert>}
       {list.isLoading && <PageLoader />}
       {list.error && <Alert>{errorMessage(t, list.error)}</Alert>}
       {list.data?.items.length === 0 && (
@@ -111,6 +138,14 @@ export default function TeacherReview() {
                       })}
                     </p>
                   )}
+                  {u.schoolName && (
+                    <p className="font-semibold text-brand-900">🏫 {u.schoolName}</p>
+                  )}
+                  {u.removedReason && (
+                    <p className="text-sm text-slate-600">
+                      {t('review.removed_reason', { reason: u.removedReason })}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
                     {u.grades?.map((g) => (
                       <Badge key={g} tone="blue">
@@ -130,6 +165,24 @@ export default function TeacherReview() {
                   >
                     {openId === u.id ? t('review.hide_documents') : t('review.documents')}
                   </Button>
+                  {kind === 'teachers' && status === 'active' && removing !== u.id && (
+                    <Button
+                      variant="ghost"
+                      className="text-rose-700"
+                      onClick={() => setRemoving(u.id)}
+                    >
+                      {t('review.remove')}
+                    </Button>
+                  )}
+                  {kind === 'teachers' && status === 'suspended' && (
+                    <Button
+                      variant="secondary"
+                      loading={changeStatus.isPending && changeStatus.variables?.id === u.id}
+                      onClick={() => changeStatus.mutate({ id: u.id, status: 'active' })}
+                    >
+                      {t('review.take_back')}
+                    </Button>
+                  )}
                   {status === 'pending' && action?.id !== u.id && (
                     <>
                       <Button
@@ -196,8 +249,44 @@ export default function TeacherReview() {
                     </div>
                   </form>
                 )}
+                {removing === u.id && (
+                  <form
+                    className="flex w-full flex-col gap-2 md:max-w-sm"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      changeStatus.mutate({ id: u.id, status: 'suspended', reason });
+                    }}
+                  >
+                    <p className="text-sm text-slate-700">{t('review.remove_help')}</p>
+                    <Field label={t('review.remove_reason')}>
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                          minLength={3}
+                          maxLength={300}
+                          required
+                        />
+                      )}
+                    </Field>
+                    <div className="flex gap-2">
+                      <Button
+                        type="submit"
+                        variant="danger"
+                        disabled={reason.trim().length < 3}
+                        loading={changeStatus.isPending}
+                      >
+                        {t('review.confirm_remove')}
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={() => setRemoving(null)}>
+                        {t('admin.cancel')}
+                      </Button>
+                    </div>
+                  </form>
+                )}
               </div>
-              {openId === u.id && <TeacherDocuments id={u.id} />}
+              {openId === u.id && <TeacherDocuments id={u.id} kind={kind} />}
             </Card>
           </li>
         ))}
@@ -222,12 +311,15 @@ export default function TeacherReview() {
 }
 
 /** The proof documents of one teacher, fetched only when a reviewer opens them. */
-function TeacherDocuments({ id }: { id: string }) {
+function TeacherDocuments({ id, kind }: { id: string; kind: Kind }) {
   const { t } = useTranslation();
   const viewer = useDocumentViewer();
   const detail = useQuery({
-    queryKey: ['teachers', 'detail', id],
-    queryFn: () => api<{ user: User; documents: TeacherDocument[] }>(`/teachers/${id}`),
+    queryKey: [kind, 'detail', id],
+    queryFn: () =>
+      api<{ user: User; documents: TeacherDocument[]; otherActiveDirectors?: number }>(
+        `/${kind}/${id}`,
+      ),
   });
   if (detail.isLoading) return <PageLoader />;
   if (detail.error) return <Alert>{errorMessage(t, detail.error)}</Alert>;
@@ -235,6 +327,11 @@ function TeacherDocuments({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-2 border-t border-slate-100 pt-4">
       {viewer.viewer}
+      {!!detail.data?.otherActiveDirectors && (
+        <Alert tone="info">
+          {t('review.other_directors', { count: detail.data.otherActiveDirectors })}
+        </Alert>
+      )}
       {docs.length === 0 && <p className="text-slate-500">{t('review.no_documents')}</p>}
       <ul className="grid gap-2 sm:grid-cols-2">
         {docs.map((d) => (
@@ -256,7 +353,7 @@ function TeacherDocuments({ id }: { id: string }) {
               <Button
                 variant="secondary"
                 loading={viewer.loadingId === d.id}
-                onClick={() => void viewer.open(`/teachers/${id}/documents/${d.id}/file`, d)}
+                onClick={() => void viewer.open(`/${kind}/${id}/documents/${d.id}/file`, d)}
               >
                 {t('application.view')}
               </Button>

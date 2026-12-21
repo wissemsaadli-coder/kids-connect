@@ -17,11 +17,14 @@ export const NOTIFICATION_TYPES = [
   'join_decided', // student: their request was accepted or refused
   'submission_to_grade', // teacher: an attempt needs manual marking
   'teacher_application', // director: a teacher sent an application
+  'director_application', // admin: a school director sent an application
   'message', // parent or teacher: a new message (first unread one only)
   'post_pending', // teacher: a student's Home post waits for approval
   'post_decided', // student: their Home post was approved or refused
   'home_comment', // post author: someone commented on their Home post
   'badge_earned', // student and parents: a new badge
+  'assignment_due_soon', // student and parents: work not handed in, due within a day
+  'assignment_missed', // student and parents: the deadline passed without a hand-in
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -39,6 +42,8 @@ export const EMAIL_NOTIFICATION_DEFAULTS: Partial<Record<NotificationType, boole
   join_decided: false,
   submission_to_grade: false,
   message: true,
+  assignment_due_soon: false,
+  assignment_missed: true,
 };
 export const EMAIL_NOTIFICATION_TYPES = NOTIFICATION_TYPES.filter(
   (t) => EMAIL_NOTIFICATION_DEFAULTS[t] !== undefined,
@@ -49,17 +54,20 @@ export const NOTIFICATION_ROLES: Record<NotificationType, readonly Role[]> = {
   course_published: ['student'],
   assignment_published: ['student', 'parent'],
   result_published: ['student', 'parent'],
-  announcement: ['student', 'parent'],
+  announcement: ['student', 'parent', 'teacher'],
   absence: ['parent'],
   join_request: ['teacher'],
   join_decided: ['student'],
   submission_to_grade: ['teacher'],
   teacher_application: ['director', 'admin'],
+  director_application: ['admin'],
   message: ['parent', 'teacher'],
   post_pending: ['teacher'],
   post_decided: ['student'],
   home_comment: ['student', 'teacher'],
   badge_earned: ['student', 'parent'],
+  assignment_due_soon: ['student', 'parent'],
+  assignment_missed: ['student', 'parent'],
 };
 
 /** Plain values used to build the text. Titles and names only, never secrets. */

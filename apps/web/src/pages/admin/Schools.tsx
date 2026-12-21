@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -261,6 +262,12 @@ export default function Schools() {
               >
                 {t('admin.directors')} {open === s.id ? '▲' : '▼'}
               </Button>
+              <Link
+                to={`/app/school?schoolId=${s.id}`}
+                className="ms-2 inline-flex min-h-11 items-center rounded-2xl px-4 font-bold text-brand-700 hover:bg-slate-100"
+              >
+                📈 {t('school.title')}
+              </Link>
               {open === s.id && <Directors school={s} />}
             </Card>
           </li>

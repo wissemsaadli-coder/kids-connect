@@ -3,8 +3,11 @@ import { z } from 'zod';
 import {
   ACCOUNT_STATUSES,
   ROLES,
+  GRADES,
+  adminUserUpdateSchema,
   mailSettingsSchema,
   objectIdSchema,
+  type AdminUserUpdateInput,
   type MailSettingsInput,
 } from '@kc/shared';
 import { env } from '../../config/env.js';
@@ -23,6 +26,13 @@ import { AuditLogModel } from '../../models/auditLog.model.js';
 import { RefreshTokenModel } from '../../models/refreshToken.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
+import { deleteAccount } from '../../services/accountDeletion.service.js';
+import { resetStudentPassword } from '../../services/students.service.js';
+import { sendResetLink } from '../auth/auth.service.js';
+import { SubjectModel } from '../../models/subject.model.js';
+import { AssignmentModel } from '../../models/assignment.model.js';
+import { CourseModel } from '../../models/course.model.js';
+import { SchoolModel, type School } from '../../models/school.model.js';
 import { adminReset } from '../auth/twoFactor.service.js';
 import {
   getSettings,
@@ -166,8 +176,8 @@ adminRouter.patch(
     const { id } = req.valid.params as { id: string };
     const { status } = req.valid.body as z.infer<typeof statusBody>;
     if (id === req.user!.id) throw new AppError('FORBIDDEN', 'You cannot change your own status');
-    const user = await UserModel.findByIdAndUpdate(
-      id,
+    const user = await UserModel.findOneAndUpdate(
+      { _id: { $eq: id }, status: { $ne: 'deleted' } },
       { $set: { status }, ...(status === 'suspended' ? { $inc: { tokenVersion: 1 } } : {}) },
       { returnDocument: 'after' },
     ).lean<User>();
@@ -207,7 +217,18 @@ adminRouter.post(
 );
 
 const auditQuery = z.object({
-  action: z.string().max(60).optional(),
+  /** An exact action, or a family such as "auth." or "teacher.". */
+  action: z
+    .string()
+    .regex(/^[a-z0-9_.]{1,60}$/)
+    .optional(),
+  actor: objectIdSchema.optional(),
+  target: z
+    .string()
+    .regex(/^[a-zA-Z0-9_-]{1,64}$/)
+    .optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -217,14 +238,296 @@ adminRouter.get(
   validate({ query: auditQuery }),
   async (req, res) => {
     const q = req.valid.query as z.infer<typeof auditQuery>;
-    const filter = q.action ? { action: q.action } : {};
+    const filter: Record<string, unknown> = {};
+    if (q.action)
+      filter.action = q.action.endsWith('.')
+        ? { $regex: `^${q.action.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}` }
+        : { $eq: q.action };
+    if (q.actor) filter.actor = { $eq: q.actor };
+    if (q.target) filter.targetId = { $eq: q.target };
+    if (q.from || q.to)
+      filter.createdAt = { ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: q.to } : {}) };
     const { skip, limit } = paginate(q.page, q.limit);
-    const items = await AuditLogModel.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
-    res.json({ items, page: q.page, limit });
+    const [items, total] = await Promise.all([
+      AuditLogModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      AuditLogModel.countDocuments(filter),
+    ]);
+    const actorIds = [
+      ...new Set(
+        items
+          .map((i) => i.actor)
+          .filter(Boolean)
+          .map(String),
+      ),
+    ];
+    const actors = await UserModel.find({ _id: { $in: actorIds } })
+      .select('firstName lastName role')
+      .lean<User[]>();
+    const who = new Map(actors.map((a) => [String(a._id), a]));
+    res.json({
+      items: items.map((i) => {
+        const a = i.actor ? who.get(String(i.actor)) : undefined;
+        return {
+          id: String(i._id),
+          action: i.action,
+          createdAt: i.createdAt,
+          actor: i.actor
+            ? {
+                id: String(i.actor),
+                name: a ? `${a.firstName} ${a.lastName}` : '',
+                role: a?.role,
+              }
+            : undefined,
+          targetType: i.targetType ?? undefined,
+          targetId: i.targetId ?? undefined,
+          meta: i.meta ?? undefined,
+          ip: i.ip ?? undefined,
+        };
+      }),
+      page: q.page,
+      limit,
+      total,
+    });
+  },
+);
+
+/* ------------------------------ People ------------------------------ */
+
+const idParam = z.object({ id: objectIdSchema });
+
+/** Corrects someone's name, e-mail, phone or language. */
+adminRouter.patch(
+  '/users/:id',
+  requirePermission('users:manage'),
+  validate({ params: idParam, body: adminUserUpdateSchema }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    const input = req.valid.body as AdminUserUpdateInput;
+    const user = await UserModel.findOne({ _id: { $eq: id }, status: { $ne: 'deleted' } });
+    if (!user) throw notFound('User');
+    if (input.email !== undefined) {
+      if (user.role === 'student')
+        throw new AppError('VALIDATION_FAILED', 'Pupils sign in with a username', [
+          { path: 'email', message: 'Not for pupils' },
+        ]);
+      if (input.email !== user.email) {
+        if (await UserModel.exists({ email: { $eq: input.email }, _id: { $ne: user._id } }))
+          throw new AppError('EMAIL_TAKEN', 'Email already in use');
+        user.email = input.email;
+        // The admin vouches for the new address; sessions tied to the old one end.
+        user.emailVerifiedAt = new Date();
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+        await RefreshTokenModel.updateMany(
+          { user: user._id, revokedAt: { $exists: false } },
+          { $set: { revokedAt: new Date() } },
+        );
+      }
+    }
+    if (input.firstName !== undefined) user.firstName = input.firstName;
+    if (input.lastName !== undefined) user.lastName = input.lastName;
+    if (input.language !== undefined) user.language = input.language;
+    if (input.phone !== undefined) user.phone = input.phone ?? undefined;
+    await user.save();
+    await audit(req, {
+      action: 'user.updated',
+      actorId: req.user!.id,
+      targetType: 'user',
+      targetId: id,
+      meta: { fields: Object.keys(input) },
+    });
+    res.json({ user: toPublicUser(user.toObject() as User) });
+  },
+);
+
+/**
+ * Helps someone who cannot sign in: adults get a reset link by e-mail
+ * (the admin never sees or chooses their password); pupils get a new
+ * password shown once to the admin. Lockouts are lifted either way.
+ */
+adminRouter.post(
+  '/users/:id/password-reset',
+  requirePermission('users:manage'),
+  validate({ params: idParam }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    const user = await UserModel.findOneAndUpdate(
+      { _id: { $eq: id }, status: { $nin: ['deleted', 'suspended'] } },
+      { $set: { failedLoginCount: 0 }, $unset: { lockedUntil: 1 } },
+      { returnDocument: 'after' },
+    ).lean<User>();
+    if (!user) throw notFound('User');
+    if (user.role === 'student') {
+      res.json({ password: await resetStudentPassword(req, id) });
+      return;
+    }
+    if (!user.email) throw new AppError('CONFLICT', 'This account has no e-mail address');
+    await sendResetLink(user);
+    await audit(req, {
+      action: 'user.password_reset_sent',
+      actorId: req.user!.id,
+      targetType: 'user',
+      targetId: id,
+    });
+    res.json({ sentTo: user.email });
+  },
+);
+
+adminRouter.delete(
+  '/users/:id',
+  requirePermission('users:manage'),
+  validate({ params: idParam }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    await deleteAccount(req, id);
+    res.status(204).end();
+  },
+);
+
+/* ------------------------------ Subjects ------------------------------ */
+
+const subjectPatch = z
+  .object({
+    name: z
+      .object({
+        ar: z.string().trim().min(2).max(60),
+        fr: z.string().trim().min(2).max(60),
+        en: z.string().trim().min(2).max(60),
+      })
+      .strict()
+      .optional(),
+    grades: z
+      .array(z.union(GRADES.map((g) => z.literal(g))))
+      .min(1)
+      .max(6)
+      .optional(),
+    active: z.boolean().optional(),
+    order: z.number().int().min(0).max(1000).optional(),
+  })
+  .strict();
+
+adminRouter.get('/subjects', requirePermission('platform:settings:manage'), async (_req, res) => {
+  const items = await SubjectModel.find().sort({ order: 1 }).lean();
+  res.json({
+    items: items.map((s) => ({
+      code: s.code,
+      name: s.name,
+      grades: s.grades,
+      active: s.active,
+      order: s.order,
+    })),
+  });
+});
+
+/**
+ * Admins correct names and grade ranges, reorder, or hide a subject. Codes
+ * are fixed: existing classes, courses and marks refer to them.
+ */
+adminRouter.patch(
+  '/subjects/:code',
+  requirePermission('platform:settings:manage'),
+  validate({
+    params: z.object({ code: z.string().regex(/^[a-z_]{2,40}$/) }),
+    body: subjectPatch,
+  }),
+  async (req, res) => {
+    const { code } = req.valid.params as { code: string };
+    const patch = req.valid.body as z.infer<typeof subjectPatch>;
+    const set: Record<string, unknown> = {};
+    if (patch.name) set.name = patch.name;
+    if (patch.grades) set.grades = [...new Set(patch.grades)].sort();
+    if (patch.active !== undefined) set.active = patch.active;
+    if (patch.order !== undefined) set.order = patch.order;
+    const s = await SubjectModel.findOneAndUpdate(
+      { code: { $eq: code } },
+      { $set: set },
+      { returnDocument: 'after' },
+    ).lean();
+    if (!s) throw notFound('Subject');
+    await audit(req, {
+      action: 'subject.updated',
+      actorId: req.user!.id,
+      targetType: 'subject',
+      targetId: code,
+      meta: { fields: Object.keys(set) },
+    });
+    res.json({
+      subject: { code: s.code, name: s.name, grades: s.grades, active: s.active, order: s.order },
+    });
+  },
+);
+
+/* ------------------------------ Content ------------------------------ */
+
+const contentQuery = z.object({
+  type: z.enum(['course', 'assignment']),
+  q: z.string().trim().max(100).optional(),
+  schoolId: objectIdSchema.optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/**
+ * Every course or assignment on the platform, to find and remove content
+ * that breaks the rules. Removal uses the normal delete routes.
+ */
+adminRouter.get(
+  '/content',
+  requirePermission('courses:manage:any'),
+  validate({ query: contentQuery }),
+  async (req, res) => {
+    const q = req.valid.query as z.infer<typeof contentQuery>;
+    const filter: Record<string, unknown> = {};
+    if (q.q) filter.title = new RegExp(q.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    if (q.schoolId) filter.school = { $eq: q.schoolId };
+    const { skip, limit } = paginate(q.page, q.limit);
+    const model = (q.type === 'course' ? CourseModel : AssignmentModel) as typeof CourseModel;
+    const [rows, total] = await Promise.all([
+      model
+        .find(filter)
+        .select('title subject grade status teacher school createdAt updatedAt')
+        .sort({ updatedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean<
+          {
+            _id: unknown;
+            title: string;
+            subject: string;
+            grade: number;
+            status: string;
+            teacher: unknown;
+            school?: unknown;
+            updatedAt: Date;
+          }[]
+        >(),
+      model.countDocuments(filter),
+    ]);
+    const [teachers, schools] = await Promise.all([
+      UserModel.find({ _id: { $in: rows.map((r) => r.teacher) } })
+        .select('firstName lastName')
+        .lean<User[]>(),
+      SchoolModel.find({ _id: { $in: rows.map((r) => r.school).filter(Boolean) } })
+        .select('name')
+        .lean<School[]>(),
+    ]);
+    const tName = new Map(teachers.map((t) => [String(t._id), `${t.firstName} ${t.lastName}`]));
+    const sName = new Map(schools.map((s) => [String(s._id), s.name]));
+    res.json({
+      items: rows.map((r) => ({
+        id: String(r._id),
+        type: q.type,
+        title: r.title,
+        subject: r.subject,
+        grade: r.grade,
+        status: r.status,
+        teacher: tName.get(String(r.teacher)) ?? '',
+        school: r.school ? (sName.get(String(r.school)) ?? '') : '',
+        updatedAt: r.updatedAt,
+      })),
+      page: q.page,
+      limit,
+      total,
+    });
   },
 );
 

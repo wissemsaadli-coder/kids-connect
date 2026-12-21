@@ -26,7 +26,13 @@
     "homes": "Espaces de classe",
     "rewards": "Badges",
     "users": "Personnes",
-    "security": "Validation en deux étapes"
+    "security": "Validation en deux étapes",
+    "school": "Mon école",
+    "directors": "Directeurs",
+    "content": "Contenus",
+    "subjects": "Matières",
+    "audit": "Journal d’audit",
+    "progress": "Ma progression"
   },
   "landing": {
     "title": "L'école, plus proche de chaque enfant",
@@ -41,7 +47,8 @@
     "f_parents_title": "Pour les parents",
     "f_parents": "Suivez les progrès et les notes de vos enfants.",
     "f_schools_title": "Pour les écoles",
-    "f_schools": "Les directeurs gèrent les enseignants de leur école."
+    "f_schools": "Les directeurs gèrent les enseignants de leur école.",
+    "cta_director": "Je suis directeur d’école"
   },
   "auth": {
     "login_title": "Bon retour !",
@@ -69,7 +76,9 @@
     "no_school": "Aucune école trouvée",
     "grades": "Niveaux enseignés",
     "subjects": "Matières enseignées",
-    "have_account": "Déjà un compte ?"
+    "have_account": "Déjà un compte ?",
+    "director_title": "Demande de compte directeur d’école",
+    "director_intro": "Après avoir confirmé votre e-mail, vous déposerez vos justificatifs (CIN, décision de nomination…). Les administrateurs de la plateforme les vérifient avant d’ouvrir votre compte."
   },
   "dash": {
     "hello": "Bonjour, {{name}} !",
@@ -100,7 +109,8 @@
     "student_courses_text": "Ouvre tes leçons et vois où tu en es.",
     "teacher_assignments_text": "Créez exercices, devoirs, quiz et examens, puis corrigez-les.",
     "student_tasks_text": "Vois ce qu’il y a à faire et tes notes.",
-    "parent_grades_text": "Voyez les notes et moyennes de vos enfants."
+    "parent_grades_text": "Voyez les notes et moyennes de vos enfants.",
+    "director_school_text": "Les chiffres de votre école : enseignants, classes, élèves, moyennes et travaux rendus."
   },
   "admin": {
     "schools_title": "Écoles",
@@ -136,7 +146,8 @@
     "search": "Rechercher",
     "s_messagingEnabled": "Activer la messagerie parents–enseignants",
     "s_rewardsEnabled": "Activer les badges et points des élèves",
-    "s_twoFactorRequired": "Les administrateurs et directeurs doivent utiliser la validation en deux étapes"
+    "s_twoFactorRequired": "Les administrateurs et directeurs doivent utiliser la validation en deux étapes",
+    "s_directorSignupOpen": "Inscription des directeurs ouverte"
   },
   "review": {
     "title": "Demandes des enseignants",
@@ -155,7 +166,17 @@
     "confirm_changes": "Envoyer à l’enseignant",
     "submitted_on": "Envoyée le {{date}}",
     "no_documents": "Aucun document.",
-    "document_purged": "Supprimé après la durée de conservation"
+    "document_purged": "Supprimé après la durée de conservation",
+    "directors_title": "Demandes de directeurs d’école",
+    "suspended": "Partis de l’école",
+    "remove": "A quitté l’école",
+    "remove_help": "Son compte est fermé et sa session terminée. Ses classes, cours et notes restent : les élèves gardent leur travail.",
+    "remove_reason": "Pourquoi ? (ex. : muté dans une autre école)",
+    "confirm_remove": "Fermer son compte",
+    "removed_reason": "Parti : {{reason}}",
+    "take_back": "Réintégrer",
+    "other_directors_one": "Cette école a déjà {{count}} directeur actif.",
+    "other_directors_other": "Cette école a déjà {{count}} directeurs actifs."
   },
   "profile": {
     "title": "Mon profil",
@@ -230,7 +251,8 @@
     "failed_title": "Ce lien ne fonctionne pas",
     "failed_text": "Un lien ne sert qu’une fois et expire après 24 heures. Connectez-vous pour en recevoir un nouveau.",
     "login_blocked": "Confirmez votre e-mail avant de vous connecter.",
-    "teacher_next": "Après confirmation, connectez-vous pour déposer vos justificatifs."
+    "teacher_next": "Après confirmation, connectez-vous pour déposer vos justificatifs.",
+    "director_next": "Connectez-vous ensuite pour déposer vos justificatifs. Les administrateurs de la plateforme les vérifieront."
   },
   "reset": {
     "forgot_link": "Mot de passe oublié ?",
@@ -271,7 +293,11 @@
     "view": "Voir",
     "replace": "Remplacer",
     "upload": "Déposer",
-    "remove": "Supprimer"
+    "remove": "Supprimer",
+    "title_director": "Ma demande de directeur d’école",
+    "intro_director": "Déposez des photos ou scans lisibles de vos documents, puis envoyez votre demande aux administrateurs de la plateforme.",
+    "submitted_text_director": "Envoyée le {{date}}. Les administrateurs vérifient vos documents. Nous vous répondrons par e-mail.",
+    "changes_title_director": "Les administrateurs demandent des corrections :"
   },
   "docs": {
     "cin_front": "Carte d’identité (recto)",
@@ -793,7 +819,9 @@
       "join_request": "Demandes pour rejoindre mes classes",
       "join_decided": "Réponses à mes demandes",
       "submission_to_grade": "Travaux à corriger",
-      "message": "Messages"
+      "message": "Messages",
+      "assignment_due_soon": "Rappels avant une date limite",
+      "assignment_missed": "Dates limites dépassées"
     },
     "t": {
       "course_published": "{{teacherName}} a publié le cours « {{title}} ».",
@@ -816,7 +844,12 @@
       "post_refused": "Ton enseignant n’a pas accepté ta publication dans « {{title}} ».",
       "home_comment": "{{senderName}} a commenté ta publication dans « {{title}} ».",
       "badge_earned": "Nouveau badge : {{badge}} ! Bravo !",
-      "badge_earned_child": "{{childName}} a gagné un nouveau badge : {{badge}}."
+      "badge_earned_child": "{{childName}} a gagné un nouveau badge : {{badge}}.",
+      "director_application": "{{teacherName}} a envoyé une demande de compte directeur.",
+      "assignment_due_soon": "Rappel : « {{title}} » est à rendre le {{date}} et n’est pas encore rendu.",
+      "assignment_due_soon_child": "Rappel : {{childName}} n’a pas encore rendu « {{title}} », à rendre le {{date}}.",
+      "assignment_missed": "La date limite de « {{title}} » est passée et il n’a pas été rendu.",
+      "assignment_missed_child": "{{childName}} n’a pas rendu « {{title}} » avant la date limite."
     }
   },
   "ann": {
@@ -835,7 +868,10 @@
     "students_only": "Élèves seulement",
     "delete_confirm": "Supprimer cette annonce pour tout le monde ?",
     "child": "Enfant",
-    "all_children": "Tous mes enfants"
+    "all_children": "Tous mes enfants",
+    "new_school": "Écrire à toute l’école",
+    "school_help": "Tous les enseignants et élèves de votre école le voient, et les parents si vous cochez la case.",
+    "whole_school": "Toute l’école"
   },
   "mail": {
     "title": "Envoi des e-mails",
@@ -1083,6 +1119,130 @@
     "two_factor_on": "Deux étapes",
     "reset_two_factor": "Réinitialiser la validation en deux étapes",
     "reset_confirm": "Oui, réinitialiser",
-    "reset_help": "À faire seulement après avoir vérifié qui le demande. Ses sessions se ferment et la personne la réactive à sa prochaine connexion."
+    "reset_help": "À faire seulement après avoir vérifié qui le demande. Ses sessions se ferment et la personne la réactive à sa prochaine connexion.",
+    "status": "Statut",
+    "all_statuses": "Tous les statuts",
+    "status_deleted": "Supprimé",
+    "edit": "Modifier",
+    "email_hint": "Le changer ferme ses sessions ; la nouvelle adresse sert désormais à se connecter.",
+    "send_reset": "Envoyer un lien de mot de passe",
+    "new_password_button": "Nouveau mot de passe",
+    "reset_sent": "Un lien pour choisir un nouveau mot de passe a été envoyé à {{email}}.",
+    "new_password": "Nouveau mot de passe : {{password}}. Donnez-le à l’élève ou à son parent ; il n’est affiché qu’une fois.",
+    "delete": "Supprimer",
+    "delete_confirm": "Effacer définitivement les données de cette personne ?"
+  },
+  "audit": {
+    "title": "Journal d’audit",
+    "intro": "Toutes les actions sensibles : connexions, validations, changements de comptes, de contenus et de réglages.",
+    "action": "Action",
+    "all": "Toutes les actions",
+    "target": "Cible",
+    "target_hint": "L’identifiant d’une personne, classe, cours…",
+    "from": "Du",
+    "to": "Au",
+    "count_one": "{{count}} entrée",
+    "count_other": "{{count}} entrées",
+    "when": "Quand",
+    "who": "Qui",
+    "details": "Détails",
+    "filter_actor": "Voir seulement les actions de cette personne",
+    "system": "Plateforme",
+    "only_actor": "Seulement les actions de {{name}}.",
+    "clear": "Voir tout le monde"
+  },
+  "content": {
+    "title": "Contenus",
+    "intro": "Retrouvez n’importe quel cours ou devoir de la plateforme et supprimez ce qui ne respecte pas les règles. La suppression est définitive et inscrite au journal d’audit.",
+    "search": "Rechercher par titre",
+    "empty": "Aucun résultat.",
+    "delete_confirm": "Supprimer définitivement, avec le travail des élèves ?",
+    "courses": "Cours",
+    "assignments": "Devoirs",
+    "s_draft": "Brouillon",
+    "s_published": "Publié"
+  },
+  "pictures": {
+    "photo": "Photo de profil",
+    "photo_of": "Photo de {{name}}",
+    "cover": "Image de couverture",
+    "cover_of": "Couverture de {{name}}",
+    "add": "Ajouter une image",
+    "change": "Changer l’image",
+    "remove": "Retirer",
+    "help": "JPEG, PNG ou WebP, 5 Mo au plus. Nous retirons les informations cachées de la photo (lieu, appareil) avant de l’enregistrer.",
+    "too_big": "Les images font 5 Mo au plus."
+  },
+  "progress": {
+    "open": "Voir la progression",
+    "title": "Progression de {{name}}",
+    "my_title": "Ma progression",
+    "average": "Moyenne",
+    "done": "Rendus",
+    "to_do": "À faire",
+    "missed": "Non rendus",
+    "by_subject": "Moyenne par matière",
+    "trend": "Moyenne par mois",
+    "month": "Mois",
+    "courses": "Cours",
+    "course": "Cours",
+    "course_progress": "Fait",
+    "no_courses": "Pas encore de cours.",
+    "no_marks": "Pas encore de notes.",
+    "recent": "Dernières notes",
+    "attendance": "Présence cette année scolaire",
+    "present": "Présent",
+    "late": "En retard",
+    "absent": "Absent",
+    "rewards": "Badges et points",
+    "badges_one": "· {{count}} badge",
+    "badges_other": "· {{count}} badges"
+  },
+  "school": {
+    "title": "Tableau de bord de l’école",
+    "pick": "Choisissez une école pour voir son tableau de bord :",
+    "teachers": "Enseignants",
+    "classes": "Classes",
+    "pupils": "Élèves",
+    "courses": "Cours",
+    "assignments": "Devoirs",
+    "average": "Moyenne",
+    "completion": "Travaux rendus",
+    "completion_help": "Part des travaux rendus, parmi ceux dont la date limite est passée.",
+    "by_grade": "Moyenne par niveau",
+    "by_subject": "Moyenne par matière",
+    "completion_by_subject": "Travaux rendus par matière",
+    "grade": "Niveau",
+    "subject": "Matière",
+    "no_marks": "Pas encore de notes publiées.",
+    "marks_count_one": "{{count}} note",
+    "marks_count_other": "{{count}} notes",
+    "teacher_table": "Enseignants",
+    "teacher": "Enseignant",
+    "manage_teachers": "Gérer les enseignants",
+    "no_teachers": "Pas encore d’enseignant.",
+    "left": "Parti"
+  },
+  "subjects": {
+    "title": "Matières",
+    "intro": "Corrigez les noms et les niveaux où chaque matière est enseignée, changez leur ordre ou masquez une matière des formulaires. Les codes ne changent pas : classes et notes existantes sont conservées.",
+    "hidden": "Masquée",
+    "hide": "Masquer",
+    "show": "Afficher à nouveau",
+    "edit": "Modifier",
+    "up": "Monter {{name}}",
+    "down": "Descendre {{name}}",
+    "grades": "Enseignée en",
+    "name_ar": "Nom en arabe",
+    "name_fr": "Nom en français",
+    "name_en": "Nom en anglais"
+  },
+  "tprofile": {
+    "see_mine": "Voir ma page enseignant",
+    "bio": "À propos de moi",
+    "bio_hint": "Quelques mots affichés sur votre page enseignant (500 caractères au plus).",
+    "about": "À propos",
+    "no_bio": "Pas encore de présentation.",
+    "since": "Sur Kids Connect depuis {{date}}"
   }
 }

@@ -12,4 +12,5 @@ export interface Settings {
   messagingEnabled: boolean;
   rewardsEnabled: boolean;
   twoFactorRequired: boolean;
+  directorSignupOpen: boolean;
 }

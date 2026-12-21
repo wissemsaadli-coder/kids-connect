@@ -11,7 +11,7 @@ import { logger } from '../lib/logger.js';
 import { publish } from '../lib/realtime.js';
 import { appLink, sendEmail } from '../mail/mailer.js';
 import { notificationText } from '../mail/notificationText.js';
-import { AssignmentModel, type Assignment } from '../models/assignment.model.js';
+import { AssignmentModel, SubmissionModel, type Assignment } from '../models/assignment.model.js';
 import { ClassMemberModel } from '../models/class.model.js';
 import { CourseModel, type Course } from '../models/course.model.js';
 import { NotificationModel, type Notification } from '../models/notification.model.js';
@@ -252,6 +252,102 @@ export async function announceLiveContent(now = new Date(), only?: Types.ObjectI
       .lean<Assignment>();
     if (!a) break;
     if (isFresh(a, now)) await assignmentLive(a);
+  }
+}
+
+/* ------------------------------- Deadlines ------------------------------- */
+
+const HOUR = 3_600_000;
+/** Remind this long before the deadline. */
+export const DUE_SOON_MS = 24 * HOUR;
+/** Deadlines older than this are marked without telling anyone. */
+const MISSED_STALE_MS = 48 * HOUR;
+
+/** The deadline as Tunisian school time, e.g. "21/12 08:00". */
+function deadlineText(d: Date) {
+  return new Intl.DateTimeFormat('fr-TN', {
+    timeZone: 'Africa/Tunis',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
+/** Targeted pupils who have not handed the work in. */
+async function notHandedIn(a: Assignment) {
+  const targets = new Set([...(await studentsOfClasses(a.classes)), ...a.students.map(String)]);
+  const done = await SubmissionModel.find({
+    assignment: a._id,
+    status: 'submitted',
+  }).distinct('student');
+  for (const s of done) targets.delete(String(s));
+  if (!targets.size) return [];
+  // Only active pupils (not suspended accounts).
+  const active = await UserModel.find({
+    _id: { $in: [...targets].map((t) => new Types.ObjectId(t)) },
+    status: 'active',
+  }).distinct('_id');
+  return active.map(String);
+}
+
+async function remind(type: 'assignment_due_soon' | 'assignment_missed', a: Assignment) {
+  const students = await notHandedIn(a);
+  if (!students.length) return;
+  const params = { title: a.title, date: a.dueAt ? deadlineText(a.dueAt) : undefined };
+  await notify(
+    type,
+    students.map((s) => ({ userId: s, params, link: `/app/assignments/${String(a._id)}` })),
+  );
+  const parents = await parentsOf(students);
+  await notify(
+    type,
+    parents.map((p) => ({
+      userId: p.parent,
+      params: { ...params, childName: p.childName },
+      link: `/app/children/${p.child}`,
+    })),
+  );
+}
+
+/**
+ * Reminds pupils (and their parents) of work not handed in: once a day
+ * before the deadline, and once when it has passed. Runs every minute; each
+ * reminder is claimed atomically, so it goes out once.
+ */
+export async function remindDeadlines(now = new Date()) {
+  const t = now.getTime();
+  for (let i = 0; i < 500; i++) {
+    const a = await AssignmentModel.findOneAndUpdate(
+      {
+        status: 'published',
+        $or: [{ publishAt: null }, { publishAt: { $lte: now } }],
+        dueAt: { $gt: now, $lte: new Date(t + DUE_SOON_MS) },
+        dueSoonNotifiedAt: { $exists: false },
+      },
+      { $set: { dueSoonNotifiedAt: now } },
+    )
+      .select('-questions')
+      .lean<Assignment>();
+    if (!a) break;
+    // Work set less than a day before its deadline needs no reminder.
+    const opened = a.publishAt ?? a.publishedAt ?? a.createdAt;
+    if (a.dueAt!.getTime() - opened.getTime() > DUE_SOON_MS) await remind('assignment_due_soon', a);
+  }
+  for (let i = 0; i < 500; i++) {
+    const a = await AssignmentModel.findOneAndUpdate(
+      {
+        status: 'published',
+        dueAt: { $lte: now },
+        missedNotifiedAt: { $exists: false },
+      },
+      { $set: { missedNotifiedAt: now } },
+    )
+      .select('-questions')
+      .lean<Assignment>();
+    if (!a) break;
+    if (t - a.dueAt!.getTime() < MISSED_STALE_MS) await remind('assignment_missed', a);
   }
 }
 

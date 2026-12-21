@@ -6,6 +6,7 @@ import {
   ANNOUNCEMENT_BODY_MAX,
   ANNOUNCEMENT_TITLE_MAX,
   announcementCreateSchema,
+  schoolAnnouncementSchema,
 } from '@kc/shared';
 import { api } from '../../api/client';
 import type { ChildSummary, ClassSummary, Page } from '../../api/types';
@@ -20,23 +21,33 @@ export interface Announcement {
   title: string;
   body: string;
   parents: boolean;
+  schoolWide?: boolean;
   createdAt: string;
   author: string;
   classes: { id: string; name: string }[];
   canDelete: boolean;
 }
 
-function Compose({ onDone }: { onDone: () => void }) {
+/** Teachers write to their classes; a director writes to the whole school. */
+function Compose({ onDone, school = false }: { onDone: () => void; school?: boolean }) {
   const { t } = useTranslation();
   const classes = useQuery({
     queryKey: ['classes', 'list', false],
     queryFn: () => api<Page<ClassSummary>>('/classes', { query: { archived: false, limit: 100 } }),
+    enabled: !school,
   });
   const [v, setV] = useState({ classes: [] as string[], title: '', body: '', parents: true });
   const [sent, setSent] = useState<number>();
-  const valid = announcementCreateSchema.safeParse(v).success;
+  const body = school ? { title: v.title, body: v.body, parents: v.parents } : v;
+  const valid = (school ? schoolAnnouncementSchema : announcementCreateSchema).safeParse(
+    body,
+  ).success;
   const create = useMutation({
-    mutationFn: () => api<{ notified: number }>('/announcements', { method: 'POST', body: v }),
+    mutationFn: () =>
+      api<{ notified: number }>(school ? '/announcements/school' : '/announcements', {
+        method: 'POST',
+        body,
+      }),
     onSuccess: (r) => {
       setSent(r.notified);
       setV((o) => ({ ...o, title: '', body: '' }));
@@ -60,33 +71,36 @@ function Compose({ onDone }: { onDone: () => void }) {
           create.mutate();
         }}
       >
-        <h2 className="text-xl font-extrabold">✏️ {t('ann.new')}</h2>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-semibold text-slate-700">{t('ann.to')}</legend>
-          {list.length === 0 && <p className="text-slate-500">{t('ann.no_classes')}</p>}
-          <div className="flex flex-wrap gap-2">
-            {list.map((c) => {
-              const on = v.classes.includes(c.id);
-              return (
-                <label
-                  key={c.id}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-4 font-semibold ring-2 transition',
-                    on ? 'bg-brand-50 text-brand-900 ring-brand-500' : 'ring-slate-200',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-brand-700"
-                    checked={on}
-                    onChange={() => toggle(c.id)}
-                  />
-                  {c.name}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        <h2 className="text-xl font-extrabold">✏️ {school ? t('ann.new_school') : t('ann.new')}</h2>
+        {school && <p className="text-slate-600">{t('ann.school_help')}</p>}
+        {!school && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 font-semibold text-slate-700">{t('ann.to')}</legend>
+            {list.length === 0 && <p className="text-slate-500">{t('ann.no_classes')}</p>}
+            <div className="flex flex-wrap gap-2">
+              {list.map((c) => {
+                const on = v.classes.includes(c.id);
+                return (
+                  <label
+                    key={c.id}
+                    className={cn(
+                      'flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl px-4 font-semibold ring-2 transition',
+                      on ? 'bg-brand-50 text-brand-900 ring-brand-500' : 'ring-slate-200',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-brand-700"
+                      checked={on}
+                      onChange={() => toggle(c.id)}
+                    />
+                    {c.name}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
         <Field label={t('ann.title_label')}>
           {(p) => (
             <Input
@@ -154,6 +168,7 @@ export function AnnouncementCard({
       )}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+        {a.schoolWide && <Badge tone="green">🏫 {t('ann.whole_school')}</Badge>}
         {a.classes.map((c) => (
           <Badge key={c.id} tone="blue">
             {c.name}
@@ -195,6 +210,7 @@ export default function Announcements() {
   const child = params.get('child') ?? '';
   const isParent = user?.role === 'parent';
   const canPost = user?.role === 'teacher' || user?.role === 'admin';
+  const isDirector = user?.role === 'director';
 
   const children = useQuery({
     queryKey: ['children'],
@@ -221,6 +237,9 @@ export default function Announcements() {
       <h1 className="text-3xl font-extrabold">📣 {t('ann.title')}</h1>
       {canPost && (
         <Compose onDone={() => void qc.invalidateQueries({ queryKey: ['announcements'] })} />
+      )}
+      {isDirector && (
+        <Compose school onDone={() => void qc.invalidateQueries({ queryKey: ['announcements'] })} />
       )}
       {isParent && (children.data?.items.length ?? 0) > 1 && (
         <div className="max-w-xs">

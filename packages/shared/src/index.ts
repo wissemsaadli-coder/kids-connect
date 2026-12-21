@@ -17,3 +17,4 @@ export * from './schemas/mail.js';
 export * from './schemas/messages.js';
 export * from './schemas/homes.js';
 export * from './schemas/rewards.js';
+export * from './schemas/school.js';

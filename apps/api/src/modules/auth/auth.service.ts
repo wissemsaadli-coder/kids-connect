@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
-import type {
-  LoginInput,
-  ParentRegisterInput,
-  TeacherRegisterInput,
-  TwoFactorLoginInput,
+import {
+  isApplicantRole,
+  type DirectorRegisterInput,
+  type LoginInput,
+  type ParentRegisterInput,
+  type TeacherRegisterInput,
+  type TwoFactorLoginInput,
 } from '@kc/shared';
 import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
@@ -74,13 +76,15 @@ function statusError(user: Pick<User, 'status' | 'role'>): AppError | undefined 
     case 'active':
       return undefined;
     case 'pending':
-      return user.role === 'teacher'
+      return isApplicantRole(user.role)
         ? undefined
         : new AppError('ACCOUNT_PENDING', 'Your account is waiting for approval');
     case 'rejected':
       return new AppError('ACCOUNT_REJECTED', 'Your account request was rejected');
     case 'suspended':
       return new AppError('ACCOUNT_SUSPENDED', 'Your account is suspended');
+    case 'deleted':
+      return new AppError('INVALID_CREDENTIALS', 'Wrong identifier or password');
   }
 }
 
@@ -375,6 +379,41 @@ export async function registerTeacher(req: Request, input: TeacherRegisterInput)
   return VERIFICATION_SENT;
 }
 
+/**
+ * A school director asks for an account the same way: confirm the e-mail,
+ * upload documents, submit. An admin decides.
+ */
+export async function registerDirector(req: Request, input: DirectorRegisterInput) {
+  const settings = await getSettings();
+  if (!settings.directorSignupOpen) throw new AppError('FORBIDDEN', 'Director sign-up is closed');
+  const school = await SchoolModel.exists({ _id: { $eq: input.schoolId }, active: true });
+  if (!school)
+    throw new AppError('VALIDATION_FAILED', 'Unknown school', [
+      { path: 'schoolId', message: 'Unknown school' },
+    ]);
+  if (await handleExistingEmail(input.email)) return VERIFICATION_SENT;
+  const user = await UserModel.create({
+    role: 'director',
+    emailVerifiedAt: null,
+    status: 'pending',
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    phone: input.phone,
+    language: input.language,
+    passwordHash: await hashPassword(input.password),
+    passwordChangedAt: new Date(),
+    directorProfile: { school: input.schoolId, applicationStatus: 'draft' },
+  });
+  await audit(req, {
+    action: 'user.registered',
+    actorId: String(user._id),
+    meta: { role: 'director' },
+  });
+  await sendVerificationEmail(user.toObject() as User);
+  return VERIFICATION_SENT;
+}
+
 export async function verifyEmail(req: Request, token: string) {
   const userId = await consumeEmailToken(token, 'verify_email');
   await UserModel.updateOne(
@@ -394,13 +433,19 @@ export async function resendVerification(email: string) {
 /** Always answers the same way, whether or not the e-mail has an account. */
 export async function forgotPassword(req: Request, email: string) {
   const user = await UserModel.findOne({ email: { $eq: email } }).lean<User>();
-  if (!user || user.status === 'suspended') return;
+  if (!user || user.status === 'suspended' || user.status === 'deleted') return;
+  await sendResetLink(user);
+  await audit(req, { action: 'auth.password_reset_requested', actorId: String(user._id) });
+}
+
+/** E-mails a single-use link to choose a new password. */
+export async function sendResetLink(user: Pick<User, '_id' | 'email' | 'firstName' | 'language'>) {
+  const email = user.email!;
   const token = await createEmailToken(String(user._id), 'reset_password');
   await sendEmail(email, 'reset_password', user.language, {
     name: user.firstName,
     link: appLink('/reset-password', token),
   });
-  await audit(req, { action: 'auth.password_reset_requested', actorId: String(user._id) });
 }
 
 /**

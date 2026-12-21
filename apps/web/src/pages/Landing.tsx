@@ -39,6 +39,14 @@ export default function Landing() {
                 {t('landing.cta_login')}
               </Link>
             </div>
+            <p className="text-slate-600">
+              <Link
+                to="/register/director"
+                className="font-bold text-brand-700 underline underline-offset-4"
+              >
+                {t('landing.cta_director')}
+              </Link>
+            </p>
           </div>
           <div
             aria-hidden="true"

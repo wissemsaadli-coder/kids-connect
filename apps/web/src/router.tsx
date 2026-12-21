@@ -17,6 +17,12 @@ const Settings = lazy(() => import('./pages/admin/Settings'));
 const Users = lazy(() => import('./pages/admin/Users'));
 const Security = lazy(() => import('./pages/Security'));
 const TeacherReview = lazy(() => import('./pages/director/TeacherReview'));
+const SchoolPage = lazy(() => import('./pages/school/SchoolOverview'));
+const Progress = lazy(() => import('./pages/progress/Progress'));
+const TeacherProfile = lazy(() => import('./pages/teacher/TeacherProfile'));
+const Audit = lazy(() => import('./pages/admin/Audit'));
+const Subjects = lazy(() => import('./pages/admin/Subjects'));
+const Content = lazy(() => import('./pages/admin/Content'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
@@ -58,6 +64,7 @@ export const routes = [
           { path: '/login', element: s(<Login />) },
           { path: '/register/parent', element: s(<RegisterParent />) },
           { path: '/register/teacher', element: s(<RegisterTeacher />) },
+          { path: '/register/director', element: s(<RegisterTeacher role="director" />) },
           { path: '/forgot-password', element: s(<ForgotPassword />) },
         ],
       },
@@ -79,7 +86,7 @@ export const routes = [
           { path: 'notifications', element: s(<Notifications />) },
           { path: 'announcements', element: s(<Announcements />) },
           {
-            element: <RequireAuth roles={['teacher']} />,
+            element: <RequireAuth roles={['teacher', 'director']} />,
             children: [{ path: 'application', element: s(<Application />) }],
           },
           {
@@ -118,6 +125,8 @@ export const routes = [
           { path: 'homes', element: s(<Homes />) },
           { path: 'homes/:id', element: s(<HomeWall />) },
           { path: 'rewards', element: s(<Rewards />) },
+          { path: 'progress/:id', element: s(<Progress />) },
+          { path: 'teacher/:id', element: s(<TeacherProfile />) },
           { path: 'assignments/:id/attempts/:sid', element: s(<Attempt />) },
           {
             element: <RequireAuth roles={['parent']} />,
@@ -136,11 +145,18 @@ export const routes = [
               { path: 'schools', element: s(<Schools />) },
               { path: 'settings', element: s(<Settings />) },
               { path: 'users', element: s(<Users />) },
+              { path: 'directors', element: s(<TeacherReview kind="directors" />) },
+              { path: 'audit', element: s(<Audit />) },
+              { path: 'subjects', element: s(<Subjects />) },
+              { path: 'content', element: s(<Content />) },
             ],
           },
           {
             element: <RequireAuth roles={['admin', 'director']} />,
-            children: [{ path: 'teachers', element: s(<TeacherReview />) }],
+            children: [
+              { path: 'teachers', element: s(<TeacherReview />) },
+              { path: 'school', element: s(<SchoolPage />) },
+            ],
           },
         ],
       },

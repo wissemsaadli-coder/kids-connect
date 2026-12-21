@@ -4,22 +4,20 @@ import {
   ACCOUNT_STATUSES,
   objectIdSchema,
   reviewTeacherSchema,
+  teacherStatusSchema,
   type ReviewTeacherInput,
+  type TeacherStatusInput,
 } from '@kc/shared';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { AppError, forbidden, notFound } from '../../lib/errors.js';
 import { paginate } from '../../lib/http.js';
-import { appLink, sendEmail } from '../../mail/mailer.js';
 import { RefreshTokenModel } from '../../models/refreshToken.model.js';
 import { toPublicDocument } from '../../models/teacherDocument.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
-import {
-  listDocuments,
-  markDecided,
-  sendDocument,
-} from '../../services/teacherDocuments.service.js';
+import { reviewApplication } from '../../services/applications.service.js';
+import { listDocuments, sendDocument } from '../../services/teacherDocuments.service.js';
 
 const listQuery = z.object({
   status: z.enum(ACCOUNT_STATUSES).optional(),
@@ -103,56 +101,48 @@ teachersRouter.post(
     const { id } = req.valid.params as { id: string };
     const input = req.valid.body as ReviewTeacherInput;
     const teacher = await findScopedTeacher(req, id);
-    const profile = teacher.teacherProfile!;
-    if (teacher.status !== 'pending' || profile.applicationStatus !== 'submitted') {
-      throw new AppError('CONFLICT', 'Only submitted applications can be reviewed');
-    }
+    res.json({ user: await reviewApplication(req, teacher, input) });
+  },
+);
 
-    if (input.decision === 'request_changes') {
-      profile.applicationStatus = 'changes_requested';
-      profile.changesReason = input.reason;
-    } else {
-      teacher.status = input.decision === 'approve' ? 'active' : 'rejected';
-      profile.applicationStatus = 'decided';
-      profile.rejectionReason = input.decision === 'reject' ? input.reason : undefined;
-    }
-    profile.reviewedBy = req.user!.id as unknown as typeof profile.reviewedBy;
-    profile.reviewedAt = new Date();
-    if (input.decision === 'reject') {
+/**
+ * Removes a teacher who left the school (or takes them back). Their account
+ * is suspended and signed out everywhere; their classes, courses and marks
+ * stay, so pupils keep their history.
+ */
+teachersRouter.post(
+  '/:id/status',
+  validate({ params: idParams, body: teacherStatusSchema }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    const input = req.valid.body as TeacherStatusInput;
+    const teacher = await findScopedTeacher(req, id);
+    const profile = teacher.teacherProfile!;
+    const from = input.status === 'suspended' ? 'active' : 'suspended';
+    if (teacher.status !== from)
+      throw new AppError('CONFLICT', `Only ${from} teachers can be changed this way`);
+    teacher.status = input.status;
+    if (input.status === 'suspended') {
+      profile.removedAt = new Date();
+      profile.removedBy = req.user!.id as unknown as typeof profile.removedBy;
+      profile.removedReason = input.reason;
       teacher.tokenVersion = (teacher.tokenVersion ?? 0) + 1;
       await RefreshTokenModel.updateMany(
         { user: teacher._id, revokedAt: { $exists: false } },
         { $set: { revokedAt: new Date() } },
       );
+    } else {
+      profile.removedAt = undefined;
+      profile.removedBy = undefined;
+      profile.removedReason = undefined;
     }
     await teacher.save();
-    if (input.decision !== 'request_changes') await markDecided(id);
-
-    const kind = {
-      approve: 'teacher_approved',
-      reject: 'teacher_rejected',
-      request_changes: 'teacher_changes_requested',
-    } as const;
-    if (teacher.email) {
-      await sendEmail(teacher.email, kind[input.decision], teacher.language, {
-        name: teacher.firstName,
-        reason: 'reason' in input ? input.reason : undefined,
-        link:
-          input.decision === 'reject'
-            ? undefined
-            : appLink(input.decision === 'approve' ? '/login' : '/app/application'),
-      });
-    }
     await audit(req, {
-      action:
-        input.decision === 'approve'
-          ? 'teacher.approved'
-          : input.decision === 'reject'
-            ? 'teacher.rejected'
-            : 'teacher.changes_requested',
+      action: input.status === 'suspended' ? 'teacher.removed' : 'teacher.reinstated',
       actorId: req.user!.id,
       targetType: 'user',
       targetId: id,
+      meta: input.status === 'suspended' ? { reason: input.reason } : undefined,
     });
     res.json({ user: toPublicUser(teacher.toObject() as User) });
   },

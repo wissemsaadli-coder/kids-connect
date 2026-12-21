@@ -17,7 +17,7 @@ import type { Settings } from './settingsType';
 export interface User {
   id: string;
   role: Role;
-  status: 'active' | 'pending' | 'rejected' | 'suspended';
+  status: 'active' | 'pending' | 'rejected' | 'suspended' | 'deleted';
   firstName: string;
   lastName: string;
   email?: string;
@@ -35,6 +35,10 @@ export interface User {
   submittedAt?: string;
   changesReason?: string;
   rejectionReason?: string;
+  removedReason?: string;
+  removedAt?: string;
+  avatarUrl?: string;
+  bio?: string;
 }
 
 export interface TeacherDocument {
@@ -95,6 +99,7 @@ export interface ClassSummary {
   teacher?: { id: string; firstName: string; lastName: string };
   school?: { id: string; name: string; nameAr?: string };
   studentCount: number;
+  coverUrl?: string;
   access: 'owner' | 'school' | 'member' | 'public';
   myRequest?: 'pending' | 'rejected';
 }
@@ -139,7 +144,7 @@ export interface ChildDetail {
     name: string;
     grade: Grade;
     subjects: string[];
-    teacher?: { firstName: string; lastName: string };
+    teacher?: { id: string; firstName: string; lastName: string };
   }[];
   attendance: { date: string; status: 'absent' | 'late'; className?: string }[];
   courses: CourseSummary[];
@@ -153,6 +158,7 @@ export interface CourseProgress {
 export interface CourseSummary {
   id: string;
   title: string;
+  coverUrl?: string;
   description?: string;
   subject: string;
   grade: Grade;
