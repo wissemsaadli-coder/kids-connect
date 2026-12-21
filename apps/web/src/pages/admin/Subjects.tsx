@@ -47,9 +47,6 @@ function SubjectRow({
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-lg font-bold">{s.name[lang]}</span>
-        <code className="text-xs text-slate-500" dir="ltr">
-          {s.code}
-        </code>
         <Badge tone={s.active ? 'green' : 'red'}>
           {s.active ? t('admin.active') : t('subjects.hidden')}
         </Badge>
@@ -63,68 +60,12 @@ function SubjectRow({
       </div>
       {save.error && <Alert>{errorMessage(t, save.error)}</Alert>}
       {edit ? (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate({ name: edit.name, grades: edit.grades });
-          }}
-        >
-          <div className="grid gap-3 sm:grid-cols-3">
-            {(['ar', 'fr', 'en'] as const).map((l) => (
-              <Field key={l} label={t(`subjects.name_${l}`)}>
-                {(p) => (
-                  <Input
-                    {...p}
-                    dir={l === 'ar' ? 'rtl' : 'ltr'}
-                    value={edit.name[l]}
-                    minLength={2}
-                    maxLength={60}
-                    required
-                    onChange={(e) =>
-                      setEdit({ ...edit, name: { ...edit.name, [l]: e.target.value } })
-                    }
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
-          <fieldset>
-            <legend className="mb-2 font-semibold text-slate-700">{t('subjects.grades')}</legend>
-            <div className="flex flex-wrap gap-2">
-              {GRADES.map((g) => {
-                const on = edit.grades.includes(g);
-                return (
-                  <button
-                    key={g}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() =>
-                      setEdit({
-                        ...edit,
-                        grades: on ? edit.grades.filter((x) => x !== g) : [...edit.grades, g],
-                      })
-                    }
-                    className={cn(
-                      'min-h-11 rounded-2xl px-4 font-bold ring-2',
-                      on ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white ring-slate-200',
-                    )}
-                  >
-                    {gradeLabel(g)}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          <div className="flex gap-2">
-            <Button type="submit" loading={save.isPending} disabled={!edit.grades.length}>
-              {t('admin.save')}
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
-              {t('admin.cancel')}
-            </Button>
-          </div>
-        </form>
+        <SubjectForm
+          initial={edit}
+          loading={save.isPending}
+          onCancel={() => setEdit(null)}
+          onSubmit={(v) => save.mutate(v)}
+        />
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => setEdit(s)}>
@@ -162,6 +103,127 @@ function SubjectRow({
   );
 }
 
+type SubjectInput = { name: LocalizedText; grades: Grade[] };
+
+/** Names in the three languages and the grades where the subject is taught. */
+function SubjectForm({
+  initial,
+  loading,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: SubjectInput;
+  loading?: boolean;
+  submitLabel?: string;
+  onSubmit: (v: SubjectInput) => void;
+  onCancel: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Language;
+  const reference = useReference();
+  const [edit, setEdit] = useState<SubjectInput>(initial);
+  const gradeLabel = (g: Grade) =>
+    reference.data?.grades.find((x) => x.value === g)?.label[lang] ?? String(g);
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit({ name: edit.name, grades: [...edit.grades].sort() });
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        {(['ar', 'fr', 'en'] as const).map((l) => (
+          <Field key={l} label={t(`subjects.name_${l}`)}>
+            {(p) => (
+              <Input
+                {...p}
+                dir={l === 'ar' ? 'rtl' : 'ltr'}
+                value={edit.name[l]}
+                minLength={2}
+                maxLength={60}
+                required
+                onChange={(e) => setEdit({ ...edit, name: { ...edit.name, [l]: e.target.value } })}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <fieldset>
+        <legend className="mb-2 font-semibold text-slate-700">{t('subjects.grades')}</legend>
+        <div className="flex flex-wrap gap-2">
+          {GRADES.map((g) => {
+            const on = edit.grades.includes(g);
+            return (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={on}
+                onClick={() =>
+                  setEdit({
+                    ...edit,
+                    grades: on ? edit.grades.filter((x) => x !== g) : [...edit.grades, g],
+                  })
+                }
+                className={cn(
+                  'min-h-11 rounded-2xl px-4 font-bold ring-2',
+                  on ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white ring-slate-200',
+                )}
+              >
+                {gradeLabel(g)}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <div className="flex gap-2">
+        <Button type="submit" loading={loading} disabled={!edit.grades.length}>
+          {submitLabel ?? t('admin.save')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {t('admin.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function AddSubject() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const add = useMutation({
+    mutationFn: (v: SubjectInput) => api('/admin/subjects', { method: 'POST', body: v }),
+    onSuccess: () => {
+      setOpen(false);
+      void qc.invalidateQueries({ queryKey: ['admin', 'subjects'] });
+      void qc.invalidateQueries({ queryKey: ['reference'] });
+    },
+  });
+  return (
+    <Card>
+      {open ? (
+        <div className="flex flex-col gap-3">
+          <h2 className="text-lg font-black">{t('subjects.add')}</h2>
+          {add.error && <Alert>{errorMessage(t, add.error)}</Alert>}
+          <SubjectForm
+            initial={{ name: { ar: '', fr: '', en: '' }, grades: [] }}
+            submitLabel={t('subjects.add')}
+            loading={add.isPending}
+            onCancel={() => setOpen(false)}
+            onSubmit={(v) => add.mutate(v)}
+          />
+        </div>
+      ) : (
+        <Button className="w-fit" onClick={() => setOpen(true)}>
+          ➕ {t('subjects.add')}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
 export default function Subjects() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -193,6 +255,7 @@ export default function Subjects() {
       <Alert tone="info">{t('subjects.intro')}</Alert>
       {q.error && <Alert>{errorMessage(t, q.error)}</Alert>}
       {reorder.error && <Alert>{errorMessage(t, reorder.error)}</Alert>}
+      <AddSubject />
       {q.isPending ? (
         <PageLoader />
       ) : (

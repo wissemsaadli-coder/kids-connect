@@ -181,8 +181,11 @@ describe('admin: subjects, audit log and content', () => {
     expect(res.body.subject).toMatchObject({ grades: [3, 4, 5, 6] });
     await api().patch('/api/v1/admin/subjects/technology').set(a.auth).send({ active: false });
     const ref = await api().get('/api/v1/reference');
-    const codes = (ref.body.subjects as { code: string }[]).map((s) => s.code);
-    expect(codes).not.toContain('technology');
+    // Still listed so old classes keep its name, but marked hidden for forms.
+    const tech = (ref.body.subjects as { code: string; active: boolean }[]).find(
+      (s) => s.code === 'technology',
+    );
+    expect(tech?.active).toBe(false);
     expect(
       (await api().patch('/api/v1/admin/subjects/nope').set(a.auth).send({ active: true })).status,
     ).toBe(404);

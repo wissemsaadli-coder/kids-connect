@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { assertUploadSize, getSettings } from '../../services/settings.service.js';
 import { Router, type Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 import multer from 'multer';
@@ -547,8 +548,7 @@ homesRouter.post(
           : undefined;
     if (!detected || !kind)
       throw new AppError('FILE_INVALID', 'Only JPEG, PNG, WebP, MP4 or WebM files are accepted');
-    if (file.buffer.length > (kind === 'image' ? IMAGE_MAX : VIDEO_MAX))
-      throw new AppError('PAYLOAD_TOO_LARGE', 'This file is too large');
+    await assertUploadSize(file.buffer.length, kind === 'image' ? IMAGE_MAX : VIDEO_MAX);
     // Files that were never attached to a post are cleaned up after a day.
     const stale = await HomeMediaModel.find({
       uploadedBy: oid(req.user!.id),
@@ -639,8 +639,10 @@ homesRouter.post(
       .select('_id')
       .lean<HomeMedia[]>();
     if (media.length !== mediaIds.length) throw new AppError('VALIDATION_FAILED', 'Unknown file');
-    // Students' posts wait for the teacher; the teacher's own posts go live at once.
-    const status = access.moderate ? 'approved' : 'pending';
+    // Students' posts wait for the teacher (unless the admin turned approval
+    // off for the whole platform); the teacher's own posts go live at once.
+    const { homePostsRequireApproval } = await getSettings();
+    const status = access.moderate || !homePostsRequireApproval ? 'approved' : 'pending';
     const post = await PostModel.create({
       home: home._id,
       author: oid(u.id),

@@ -506,7 +506,7 @@ describe('assignments API', () => {
       .send({
         answers: { q1: { type: 'single', choice: 'a' }, q2: { type: 'numeric', value: 2.5 } },
       });
-    expect(s1.body.attempt.result.score).toBe(5);
+    expect(s1.body.attempt.result.score).toBe(10); // /20, the platform's default scale
     expect(s1.body.attempt.questions[0].solution).toBeDefined();
     const a2 = await api().post(`/api/v1/assignments/${id}/attempts`).set(student.auth);
     expect(a2.status).toBe(201);
@@ -563,7 +563,7 @@ describe('assignments API', () => {
     const view = await api().get(`/api/v1/assignments/${id}/attempts/${a.id}`).set(student.auth);
     expect(view.body.attempt.status).toBe('submitted');
     expect(view.body.attempt.autoSubmitted).toBe(true);
-    expect(view.body.attempt.result.score).toBe(10); // the saved answer counted
+    expect(view.body.attempt.result.score).toBe(20); // the saved answer counted
     // Quiz answers wait for the due date; none is set, so they show.
     await api()
       .patch(`/api/v1/assignments/${id}`)

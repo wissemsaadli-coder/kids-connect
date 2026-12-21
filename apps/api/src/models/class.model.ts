@@ -1,5 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
-import { CLASS_VISIBILITIES, GRADES, JOIN_MODES, SUBJECT_CODES } from '@kc/shared';
+import { CLASS_VISIBILITIES, GRADES, JOIN_MODES } from '@kc/shared';
 
 const classSchema = new Schema(
   {
@@ -7,7 +7,8 @@ const classSchema = new Schema(
     school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 60 },
     grade: { type: Number, enum: GRADES, required: true },
-    subjects: { type: [String], enum: SUBJECT_CODES, default: [] },
+    /** Subject codes, checked against the subjects list by the routes. */
+    subjects: { type: [String], default: [] },
     schoolYear: { type: String, required: true },
     description: { type: String, maxlength: 500 },
     visibility: { type: String, enum: CLASS_VISIBILITIES, required: true },

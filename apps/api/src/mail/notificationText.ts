@@ -89,6 +89,10 @@ const ar: Record<NotificationType, Text> = {
       ? `انتهى أجل ${q(p.title)} ولم يسلّمه ${p.childName}.`
       : `انتهى أجل ${q(p.title)} ولم تسلّمه.`,
   }),
+  classes_received: (p) => ({
+    subject: 'أقسام جديدة في حسابك',
+    intro: `أُسندت إليك أقسام ${p.teacherName ?? 'زميلك'}: ${p.title ?? ''}. تجد فيها التلاميذ والدروس والتمارين.`,
+  }),
 };
 
 const fr: Record<NotificationType, Text> = {
@@ -176,6 +180,10 @@ const fr: Record<NotificationType, Text> = {
       ? `Le délai de ${q(p.title)} est passé et ${p.childName} ne l'a pas rendu.`
       : `Le délai de ${q(p.title)} est passé et tu ne l'as pas rendu.`,
   }),
+  classes_received: (p) => ({
+    subject: 'Nouvelles classes dans votre compte',
+    intro: `Les classes de ${p.teacherName ?? 'votre collègue'} vous ont été confiées : ${p.title ?? ''}. Vous y trouverez les élèves, les cours et les devoirs.`,
+  }),
 };
 
 const en: Record<NotificationType, Text> = {
@@ -260,6 +268,10 @@ const en: Record<NotificationType, Text> = {
     intro: p.childName
       ? `The deadline for ${q(p.title)} has passed and ${p.childName} did not hand it in.`
       : `The deadline for ${q(p.title)} has passed and you did not hand it in.`,
+  }),
+  classes_received: (p) => ({
+    subject: 'New classes in your account',
+    intro: `${p.teacherName ?? 'A colleague'}’s classes were handed over to you: ${p.title ?? ''}. Their pupils, courses and assignments are now yours.`,
   }),
 };
 

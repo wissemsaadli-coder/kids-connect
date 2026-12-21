@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MAX_STUDENTS_PER_CLASS, studentInputSchema } from '@kc/shared';
@@ -15,11 +15,13 @@ import type {
 import { useLabels } from '../../api/useClassNames';
 import { Alert, Badge, Button, Card, Field, Input, PageLoader, Select } from '../../components/ui';
 import { WelcomeCards } from '../../components/WelcomeCards';
+import { HandoverPicker, type Colleague } from '../../components/HandoverPicker';
 import { cn } from '../../lib/cn';
 import { parseStudentsCsv, type ParsedStudent } from '../../lib/csv';
 import { errorMessage } from '../../lib/errors';
 import { ClassForm } from './ClassForm';
 import { isolate } from '../../lib/bidi';
+import { useAuth } from '../../auth/AuthContext';
 
 type Tab = 'students' | 'requests' | 'attendance' | 'settings';
 
@@ -110,7 +112,49 @@ export default function ClassDetail() {
       {tab === 'requests' && <RequestsTab c={c} />}
       {tab === 'attendance' && <AttendanceTab c={c} />}
       {tab === 'settings' && <SettingsTab c={c} />}
+      {c.access === 'school' && <TransferCard c={c} />}
     </div>
+  );
+}
+
+/** Gives the class to a colleague of the same school (teacher, director or admin). */
+function TransferCard({ c }: { c: ClassSummary }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const colleagues = useQuery({
+    queryKey: ['classes', 'colleagues', c.id],
+    queryFn: () => api<{ teachers: Colleague[] }>(`/classes/${c.id}/colleagues`),
+  });
+  const transfer = useMutation({
+    mutationFn: (teacherId: string) =>
+      api(`/classes/${c.id}/transfer`, { method: 'POST', body: { teacherId } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['classes'] });
+      // The teacher no longer has this class; directors and admins stay on its page.
+      if (user?.role === 'teacher') navigate('/app/classes');
+      else await qc.invalidateQueries({ queryKey: ['classes', 'detail', c.id] });
+    },
+  });
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="text-lg font-black">{t('handover.class_title')}</h2>
+      <p className="text-slate-600">{t('handover.class_hint')}</p>
+      {transfer.isSuccess ? (
+        <Alert tone="success">{t('handover.done')}</Alert>
+      ) : colleagues.data ? (
+        <HandoverPicker
+          teachers={colleagues.data.teachers}
+          question={(name) => t('handover.class_confirm', { name: isolate(name), cls: c.name })}
+          loading={transfer.isPending}
+          onConfirm={(id) => transfer.mutate(id)}
+        />
+      ) : null}
+      {(transfer.error || colleagues.error) && (
+        <Alert>{errorMessage(t, transfer.error ?? colleagues.error)}</Alert>
+      )}
+    </Card>
   );
 }
 
@@ -823,6 +867,7 @@ function SettingsTab({ c }: { c: ClassSummary }) {
         </Button>
       </Card>
       {archive.error && <Alert>{errorMessage(t, archive.error)}</Alert>}
+      <TransferCard c={c} />
     </section>
   );
 }

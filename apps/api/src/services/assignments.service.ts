@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { assertUploadSize } from './settings.service.js';
 import type { Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 import { Types } from 'mongoose';
@@ -481,11 +482,7 @@ export async function storeAssignmentMedia(
     ? kinds.find((k) => ASSIGNMENT_MEDIA_MIME[k].includes(detected.mime))
     : undefined;
   if (!detected || !kind) throw new AppError('FILE_INVALID', 'This kind of file is not accepted');
-  if (file.buffer.length > ASSIGNMENT_MEDIA_MAX_BYTES[kind])
-    throw new AppError(
-      'PAYLOAD_TOO_LARGE',
-      `This kind of file can be at most ${ASSIGNMENT_MEDIA_MAX_BYTES[kind] / 1024 / 1024} MB`,
-    );
+  await assertUploadSize(file.buffer.length, ASSIGNMENT_MEDIA_MAX_BYTES[kind]);
   const countFilter = submission
     ? { submission }
     : { assignment: a._id, submission: { $exists: false } };

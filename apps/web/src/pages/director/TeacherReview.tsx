@@ -8,6 +8,7 @@ import type { Page, TeacherDocument, User } from '../../api/types';
 import { formatSize, useDocumentViewer } from '../../components/DocumentViewer';
 import { Alert, Badge, Button, Card, Field, Input, PageLoader } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { HandoverPicker } from '../../components/HandoverPicker';
 import { errorMessage } from '../../lib/errors';
 
 const STATUSES = ['pending', 'active', 'suspended', 'rejected'] as const;
@@ -26,6 +27,7 @@ export default function TeacherReview({ kind = 'teachers' }: { kind?: Kind }) {
   const qc = useQueryClient();
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('pending');
   const [removing, setRemoving] = useState<string | null>(null);
+  const [handing, setHanding] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   // Which teacher has a reason form open, and for which decision.
   const [action, setAction] = useState<{
@@ -174,6 +176,13 @@ export default function TeacherReview({ kind = 'teachers' }: { kind?: Kind }) {
                       {t('review.remove')}
                     </Button>
                   )}
+                  {kind === 'teachers' &&
+                    (status === 'active' || status === 'suspended') &&
+                    handing !== u.id && (
+                      <Button variant="ghost" onClick={() => setHanding(u.id)}>
+                        {t('handover.teacher_button')}
+                      </Button>
+                    )}
                   {kind === 'teachers' && status === 'suspended' && (
                     <Button
                       variant="secondary"
@@ -286,6 +295,7 @@ export default function TeacherReview({ kind = 'teachers' }: { kind?: Kind }) {
                   </form>
                 )}
               </div>
+              {handing === u.id && <HandoverPanel teacher={u} onClose={() => setHanding(null)} />}
               {openId === u.id && <TeacherDocuments id={u.id} kind={kind} />}
             </Card>
           </li>
@@ -361,6 +371,52 @@ function TeacherDocuments({ id, kind }: { id: string; kind: Kind }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** All of a teacher's classes, with their courses, assignments and Homes, go to a colleague. */
+function HandoverPanel({ teacher, onClose }: { teacher: Row; onClose: () => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const colleagues = useQuery({
+    queryKey: ['teachers', 'active-of', teacher.schoolId],
+    queryFn: () =>
+      api<Page<Row>>('/teachers', {
+        query: { status: 'active', schoolId: teacher.schoolId, limit: 100 },
+      }),
+  });
+  const handover = useMutation({
+    mutationFn: (teacherId: string) =>
+      api<{ moved: { classes: number; courses: number; assignments: number; homes: number } }>(
+        `/teachers/${teacher.id}/handover`,
+        { method: 'POST', body: { teacherId } },
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['classes'] }),
+  });
+  const name = `${teacher.firstName} ${teacher.lastName}`;
+  return (
+    <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-slate-50 p-4">
+      <h3 className="font-black">{t('handover.teacher_title', { name })}</h3>
+      <p className="text-slate-600">{t('handover.teacher_hint')}</p>
+      {handover.data ? (
+        <Alert tone="success">{t('handover.teacher_done', handover.data.moved)}</Alert>
+      ) : colleagues.data ? (
+        <HandoverPicker
+          teachers={colleagues.data.items
+            .filter((x) => x.id !== teacher.id)
+            .map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}` }))}
+          question={(to) => t('handover.teacher_confirm', { name, to })}
+          loading={handover.isPending}
+          onConfirm={(id) => handover.mutate(id)}
+        />
+      ) : null}
+      {(handover.error || colleagues.error) && (
+        <Alert>{errorMessage(t, handover.error ?? colleagues.error)}</Alert>
+      )}
+      <Button variant="ghost" className="w-fit" onClick={onClose}>
+        {t('common.close')}
+      </Button>
     </div>
   );
 }

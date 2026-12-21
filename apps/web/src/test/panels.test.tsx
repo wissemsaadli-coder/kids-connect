@@ -14,7 +14,9 @@ afterEach(() => {
 const reference = {
   governorates: [],
   grades: [{ value: 4, label: { ar: '4', fr: '4e', en: 'Grade 4' } }],
-  subjects: [{ code: 'mathematics', name: { ar: 'ر', fr: 'Maths', en: 'Maths' }, grades: [4] }],
+  subjects: [
+    { code: 'mathematics', name: { ar: 'ر', fr: 'Maths', en: 'Maths' }, grades: [4], active: true },
+  ],
 };
 
 function as(role: string, extra: Handler, user: Record<string, unknown> = {}) {

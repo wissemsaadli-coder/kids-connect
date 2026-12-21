@@ -51,3 +51,7 @@ export const adminUserUpdateSchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 export type AdminUserUpdateInput = z.infer<typeof adminUserUpdateSchema>;
+
+/** Hands a class, or all of a teacher's classes, to another teacher of the school. */
+export const handoverSchema = z.object({ teacherId: objectIdSchema }).strict();
+export type HandoverInput = z.infer<typeof handoverSchema>;

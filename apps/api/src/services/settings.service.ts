@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SettingModel } from '../models/setting.model.js';
+import { AppError } from '../lib/errors.js';
 
 /**
  * Platform settings live in MongoDB so admins can change them without a
@@ -77,4 +78,19 @@ export async function updateSettings(patch: Partial<Settings>, actorId: string) 
 
 export function clearSettingsCache() {
   cache = undefined;
+}
+
+/**
+ * Refuses a file over the limit for its kind or over the admin's platform-wide
+ * limit ("uploadMaxMb"), whichever is lower.
+ */
+export async function assertUploadSize(bytes: number, kindMax: number): Promise<void> {
+  const { uploadMaxMb } = await getSettings();
+  const max = Math.min(kindMax, uploadMaxMb * 1024 * 1024);
+  if (bytes > max)
+    throw new AppError(
+      'PAYLOAD_TOO_LARGE',
+      `This kind of file can be at most ${Math.floor((max / 1024 / 1024) * 10) / 10} MB`,
+      [{ path: 'file', message: `max ${max}` }],
+    );
 }

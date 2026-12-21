@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { LocalizedText } from '../i18n.js';
 import type { Grade } from './grades.js';
 
@@ -86,3 +87,10 @@ export const DEFAULT_SUBJECTS: SubjectDefinition[] = [
 ];
 
 export const SUBJECT_CODES = DEFAULT_SUBJECTS.map((s) => s.code);
+
+/**
+ * Subject codes are internal ids (never shown: people see the translated
+ * name). The defaults above are seeded; admins add more, so any well-formed
+ * code is accepted here and the API checks it against the subjects list.
+ */
+export const subjectCodeSchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, 'Unknown subject');

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { assertUploadSize } from './settings.service.js';
 import type { Request } from 'express';
 import { fileTypeFromBuffer } from 'file-type';
 import { Types } from 'mongoose';
@@ -255,11 +256,7 @@ export async function storeMedia(
   const kind = detected ? mediaKindOf(detected.mime) : undefined;
   if (!detected || !kind)
     throw new AppError('FILE_INVALID', 'Only JPEG, PNG, WebP, MP4, WebM or PDF files are accepted');
-  if (file.buffer.length > MEDIA_MAX_BYTES[kind])
-    throw new AppError(
-      'PAYLOAD_TOO_LARGE',
-      `This kind of file can be at most ${MEDIA_MAX_BYTES[kind] / 1024 / 1024} MB`,
-    );
+  await assertUploadSize(file.buffer.length, MEDIA_MAX_BYTES[kind]);
   if ((await CourseMediaModel.countDocuments({ course: course._id })) >= MAX_MEDIA_PER_COURSE)
     throw new AppError('CONFLICT', 'This course has too many files');
   const storageKey = await getStorage().put(file.buffer, detected.mime, 'course-media');

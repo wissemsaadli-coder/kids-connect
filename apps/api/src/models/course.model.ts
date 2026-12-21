@@ -1,5 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
-import { COURSE_STATUSES, GRADES, MEDIA_KINDS, SUBJECT_CODES } from '@kc/shared';
+import { COURSE_STATUSES, GRADES, MEDIA_KINDS } from '@kc/shared';
 
 /**
  * A course holds its outline (chapters and the order of their lessons).
@@ -17,7 +17,7 @@ const courseSchema = new Schema(
     school: { type: Schema.Types.ObjectId, ref: 'School', index: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     description: { type: String, maxlength: 1000 },
-    subject: { type: String, enum: SUBJECT_CODES, required: true },
+    subject: { type: String, required: true },
     grade: { type: Number, enum: GRADES, required: true },
     classes: { type: [Schema.Types.ObjectId], ref: 'Class', default: [], index: true },
     status: { type: String, enum: COURSE_STATUSES, default: 'draft' },

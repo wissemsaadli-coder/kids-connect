@@ -72,8 +72,9 @@ export function CourseForm({
   });
   const e = formState.errors;
   const grade = Number(watch('grade'));
-  const subjects = (labels.reference?.subjects ?? []).filter((s) =>
-    s.grades.includes(grade as never),
+  const subjects = (labels.reference?.subjects ?? []).filter(
+    // Hidden subjects are only kept on work that already uses them.
+    (s) => s.grades.includes(grade as never) && (s.active || watch('subject') === s.code),
   );
   const myClasses = (classes.data?.items ?? []).filter((c) => c.access === 'owner');
 

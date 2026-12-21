@@ -224,24 +224,26 @@ export default function RegisterTeacher({ role = 'teacher' }: { role?: 'teacher'
                       {t('auth.subjects')}
                     </legend>
                     <div className="flex flex-wrap gap-2">
-                      {reference.data?.subjects.map((s) => {
-                        const sel = field.value?.includes(s.code) ?? false;
-                        return (
-                          <Chip
-                            key={s.code}
-                            selected={sel}
-                            onClick={() =>
-                              field.onChange(
-                                sel
-                                  ? field.value!.filter((x) => x !== s.code)
-                                  : [...(field.value ?? []), s.code],
-                              )
-                            }
-                          >
-                            {s.name[lang]}
-                          </Chip>
-                        );
-                      })}
+                      {reference.data?.subjects
+                        .filter((s) => s.active)
+                        .map((s) => {
+                          const sel = field.value?.includes(s.code) ?? false;
+                          return (
+                            <Chip
+                              key={s.code}
+                              selected={sel}
+                              onClick={() =>
+                                field.onChange(
+                                  sel
+                                    ? field.value!.filter((x) => x !== s.code)
+                                    : [...(field.value ?? []), s.code],
+                                )
+                              }
+                            >
+                              {s.name[lang]}
+                            </Chip>
+                          );
+                        })}
                     </div>
                     {e.subjects && (
                       <p className="mt-1 text-sm font-semibold text-rose-700">

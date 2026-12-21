@@ -7,7 +7,6 @@ import {
   GRADES,
   LANGUAGES,
   ROLES,
-  SUBJECT_CODES,
 } from '@kc/shared';
 import { imageUrl } from '../services/images.service.js';
 
@@ -16,7 +15,7 @@ const teacherProfileSchema = new Schema(
     school: { type: Schema.Types.ObjectId, ref: 'School', required: true, index: true },
     grades: { type: [Number], enum: GRADES, default: [] },
     // A teacher can teach several subjects (decision Dec 2026).
-    subjects: { type: [String], enum: SUBJECT_CODES, default: [] },
+    subjects: { type: [String], default: [] },
     // draft -> submitted -> (changes_requested -> submitted)* -> decided
     applicationStatus: { type: String, enum: APPLICATION_STATUSES, default: 'draft' },
     submittedAt: Date,
@@ -30,6 +29,7 @@ const teacherProfileSchema = new Schema(
     removedReason: { type: String, maxlength: 300 },
     /** A few words shown on the teacher's profile. */
     bio: { type: String, maxlength: 500 },
+    yearsOfExperience: { type: Number, min: 0, max: 50 },
   },
   { _id: false },
 );
@@ -160,6 +160,7 @@ export function toPublicUser(
     language: u.language,
     avatarUrl: imageUrl(u.avatar) ?? u.avatarUrl ?? undefined,
     bio: u.teacherProfile?.bio ?? undefined,
+    yearsOfExperience: u.teacherProfile?.yearsOfExperience ?? undefined,
     schoolId:
       u.teacherProfile?.school?.toString() ?? u.directorProfile?.school?.toString() ?? undefined,
     grades: u.teacherProfile?.grades ?? undefined,

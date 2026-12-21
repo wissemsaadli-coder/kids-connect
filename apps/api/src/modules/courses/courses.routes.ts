@@ -37,6 +37,7 @@ import { AssignmentModel, type Assignment } from '../../models/assignment.model.
 import { ParentLinkModel } from '../../models/parentLink.model.js';
 import { assignmentSummary, assignmentsForStudent } from '../../services/assignments.service.js';
 import { announceLiveContent } from '../../services/notifications.service.js';
+import { assertSubjects } from '../../services/reference.service.js';
 import { audit } from '../../services/audit.service.js';
 import { rewardsChanged } from '../../services/rewards.service.js';
 import {
@@ -164,6 +165,7 @@ coursesRouter.post(
   validate({ body: createCourseSchema }),
   async (req, res) => {
     const input = req.valid.body as CreateCourseInput;
+    await assertSubjects([input.subject], true);
     const classes = await assertOwnClasses(req, input.classes);
     const course = await CourseModel.create({
       teacher: req.user!.id,
@@ -211,6 +213,8 @@ coursesRouter.patch(
     const { id } = req.valid.params as { id: string };
     const input = req.valid.body as UpdateCourseInput;
     const course = await owner(req, id);
+    if (input.subject && input.subject !== course.subject)
+      await assertSubjects([input.subject], true);
     const set: Record<string, unknown> = {};
     const unset: Record<string, 1> = {};
     if (input.title !== undefined) set.title = String(input.title);

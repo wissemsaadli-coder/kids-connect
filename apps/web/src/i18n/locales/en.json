@@ -185,7 +185,11 @@
     "current_password": "Current password",
     "new_password": "New password",
     "logout_all": "Sign out on all devices",
-    "logout_all_text": "Use this if you signed in on a shared or lost device."
+    "logout_all_text": "Use this if you signed in on a shared or lost device.",
+    "close_title": "Close my account",
+    "close_text": "Your name, e-mail and phone are erased and you can no longer sign in. Your children’s accounts stay with their school, and another parent can still follow them with the child’s key.",
+    "close_password": "Your password, to confirm",
+    "close_confirm": "Close my account for good"
   },
   "common": {
     "loading": "Loading…",
@@ -821,7 +825,8 @@
       "submission_to_grade": "Work waiting for my marking",
       "message": "Messages",
       "assignment_due_soon": "Reminders before a deadline",
-      "assignment_missed": "Missed deadlines"
+      "assignment_missed": "Missed deadlines",
+      "classes_received": "Classes handed over to me"
     },
     "t": {
       "course_published": "{{teacherName}} published the course “{{title}}”.",
@@ -849,7 +854,8 @@
       "assignment_due_soon": "Reminder: “{{title}}” is due {{date}} and is not handed in yet.",
       "assignment_due_soon_child": "Reminder: {{childName}} has not handed in “{{title}}”, due {{date}}.",
       "assignment_missed": "The deadline for “{{title}}” has passed and it was not handed in.",
-      "assignment_missed_child": "{{childName}} did not hand in “{{title}}” before the deadline."
+      "assignment_missed_child": "{{childName}} did not hand in “{{title}}” before the deadline.",
+      "classes_received": "The classes of {{teacherName}} are now yours: {{title}}."
     }
   },
   "ann": {
@@ -1153,14 +1159,18 @@
   },
   "content": {
     "title": "Content",
-    "intro": "Find any course or assignment on the platform and remove what breaks the rules. Removal cannot be undone and is written in the audit log.",
+    "intro": "Find any course, assignment or class on the platform and remove what breaks the rules. Classes are archived; courses and assignments are deleted for good. Every removal is written in the audit log.",
     "search": "Search by title",
     "empty": "Nothing matches.",
     "delete_confirm": "Delete it for good, with its pupils’ work?",
     "courses": "Courses",
     "assignments": "Assignments",
     "s_draft": "Draft",
-    "s_published": "Published"
+    "s_published": "Published",
+    "classes": "Classes",
+    "archive_confirm": "Archive this class? Its teacher and pupils will see it as archived.",
+    "s_active": "Active",
+    "s_archived": "Archived"
   },
   "pictures": {
     "photo": "Profile photo",
@@ -1221,11 +1231,20 @@
     "teacher": "Teacher",
     "manage_teachers": "Manage teachers",
     "no_teachers": "No teacher yet.",
-    "left": "Left"
+    "left": "Left",
+    "profile_title": "School profile",
+    "logo_of": "Logo of {{name}}",
+    "type_public": "Public school",
+    "type_private": "Private school",
+    "name_ar": "Name in Arabic",
+    "delegation": "Delegation",
+    "regional_directorate": "Regional education directorate",
+    "phone": "Phone",
+    "address": "Address"
   },
   "subjects": {
     "title": "Subjects",
-    "intro": "Correct the names and the grades where each subject is taught, change their order, or hide a subject from forms. Codes stay the same so existing classes and marks are kept.",
+    "intro": "Rename subjects in the three languages, change the grades where each is taught and their order, add a new subject, or hide one from forms. Classes and marks keep their subject when you rename or hide it.",
     "hidden": "Hidden",
     "hide": "Hide",
     "show": "Show again",
@@ -1235,7 +1254,8 @@
     "grades": "Taught in",
     "name_ar": "Name in Arabic",
     "name_fr": "Name in French",
-    "name_en": "Name in English"
+    "name_en": "Name in English",
+    "add": "Add a subject"
   },
   "tprofile": {
     "see_mine": "See my teacher page",
@@ -1243,6 +1263,26 @@
     "bio_hint": "A few words shown on your teacher page (up to 500 characters).",
     "about": "About",
     "no_bio": "No presentation yet.",
-    "since": "On Kids Connect since {{date}}"
+    "since": "On Kids Connect since {{date}}",
+    "verified": "Verified teacher",
+    "experience_one": "{{count}} year of teaching",
+    "experience_other": "{{count}} years of teaching",
+    "years": "Years of teaching",
+    "years_hint": "Optional. Leave empty to hide it."
+  },
+  "handover": {
+    "nobody": "No other teacher of this school has an active account yet.",
+    "to": "Hand over to",
+    "choose": "Choose a teacher",
+    "go": "Hand over",
+    "done": "Done. The new teacher has been told.",
+    "class_title": "Hand this class to a colleague",
+    "class_hint": "For a teacher who leaves or changes classes. Pupils, marks, attendance and messages stay. Courses, assignments and Homes used only by this class go with it.",
+    "class_confirm": "Give {{cls}} to {{name}}?",
+    "teacher_button": "Hand over classes",
+    "teacher_title": "Hand over the classes of {{name}}",
+    "teacher_hint": "All their classes go to a colleague of the school, with pupils, courses, assignments, marks and Homes. Archived classes go too, so their history stays at the school.",
+    "teacher_confirm": "Give all classes of {{name}} to {{to}}?",
+    "teacher_done": "Done: {{classes}} classes, {{courses}} courses, {{assignments}} assignments and {{homes}} Homes were handed over."
   }
 }

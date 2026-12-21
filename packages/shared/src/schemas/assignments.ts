@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SUBJECT_CODES } from '../reference/subjects.js';
+import { subjectCodeSchema } from '../reference/subjects.js';
 import { gradeSchema } from './classes.js';
 import { objectIdSchema } from './common.js';
 
@@ -56,7 +56,6 @@ export const KIND_DEFAULTS: Record<
     showAnswers: ShowAnswers;
     lateAllowed: boolean;
     autoRelease: boolean;
-    maxScore: number;
   }
 > = {
   exercise: {
@@ -64,23 +63,20 @@ export const KIND_DEFAULTS: Record<
     showAnswers: 'after_submit',
     lateAllowed: true,
     autoRelease: true,
-    maxScore: 10,
   },
   homework: {
     attempts: 1,
     showAnswers: 'after_due',
     lateAllowed: true,
     autoRelease: true,
-    maxScore: 10,
   },
   quiz: {
     attempts: 1,
     showAnswers: 'after_due',
     lateAllowed: false,
     autoRelease: true,
-    maxScore: 10,
   },
-  exam: { attempts: 1, showAnswers: 'never', lateAllowed: false, autoRelease: false, maxScore: 20 },
+  exam: { attempts: 1, showAnswers: 'never', lateAllowed: false, autoRelease: false },
 };
 
 // ---- Media --------------------------------------------------------------------------------
@@ -346,7 +342,7 @@ const assignmentFields = {
   title: z.string().trim().min(2).max(120),
   instructions: z.string().trim().max(2000).optional(),
   kind: z.enum(ASSIGNMENT_KINDS),
-  subject: z.enum(SUBJECT_CODES as [string, ...string[]]),
+  subject: subjectCodeSchema,
   grade: gradeSchema,
   /** Whole classes, and/or single students of the teacher's classes. */
   classes: z.array(objectIdSchema).max(MAX_ASSIGNMENT_CLASSES),

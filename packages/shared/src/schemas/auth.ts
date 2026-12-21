@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES } from '../i18n.js';
 import { GRADES } from '../reference/grades.js';
-import { SUBJECT_CODES } from '../reference/subjects.js';
+import { subjectCodeSchema } from '../reference/subjects.js';
 import { objectIdSchema } from './common.js';
 
 /** Adult password policy (NIST SP 800-63B style: length over complexity). */
@@ -103,10 +103,7 @@ export const teacherRegisterSchema = z.object({
     .array(z.union(GRADES.map((g) => z.literal(g))))
     .min(1)
     .max(6),
-  subjects: z
-    .array(z.string().refine((s) => SUBJECT_CODES.includes(s), 'Unknown subject'))
-    .min(1)
-    .max(SUBJECT_CODES.length),
+  subjects: z.array(subjectCodeSchema).min(1).max(30),
   acceptTerms: z.literal(true),
 });
 export type TeacherRegisterInput = z.infer<typeof teacherRegisterSchema>;
@@ -125,6 +122,15 @@ export const updateProfileSchema = z.object({
   phone: phoneSchema.optional(),
   /** Teachers only: a few words shown on their profile. Empty removes it. */
   bio: z.string().trim().max(TEACHER_BIO_MAX).optional(),
+  /** Teachers only: what they teach, shown on their profile. */
+  subjects: z.array(subjectCodeSchema).min(1).max(30).optional(),
+  grades: z
+    .array(z.union(GRADES.map((g) => z.literal(g))))
+    .min(1)
+    .max(6)
+    .optional(),
+  /** Teachers only; null removes it. */
+  yearsOfExperience: z.number().int().min(0).max(50).nullable().optional(),
 });
 
 /** Single-use tokens sent by e-mail (verification, password reset). */

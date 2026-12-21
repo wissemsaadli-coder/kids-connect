@@ -16,10 +16,28 @@ export const createSchoolSchema = z.object({
     .trim()
     .regex(/^[A-Za-z0-9-]{2,20}$/)
     .optional(),
+  regionalDirectorate: z.string().trim().min(2).max(120).optional(),
 });
 export type CreateSchoolInput = z.infer<typeof createSchoolSchema>;
 
 export const updateSchoolSchema = createSchoolSchema.partial();
+
+/**
+ * What a director may change in their school's profile. The name, type,
+ * governorate and ministry code identify the school and stay with the admin.
+ */
+export const directorSchoolSchema = z
+  .object({
+    nameAr: z.string().trim().min(3).max(150),
+    delegation: z.string().trim().min(2).max(80),
+    regionalDirectorate: z.string().trim().min(2).max(120),
+    phone: phoneSchema.nullable(),
+    address: z.string().trim().min(3).max(200).nullable(),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
+export type DirectorSchoolInput = z.infer<typeof directorSchoolSchema>;
 
 export const schoolListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),

@@ -5,6 +5,8 @@ import {
   objectIdSchema,
   reviewTeacherSchema,
   teacherStatusSchema,
+  handoverSchema,
+  type HandoverInput,
   type ReviewTeacherInput,
   type TeacherStatusInput,
 } from '@kc/shared';
@@ -17,6 +19,12 @@ import { toPublicDocument } from '../../models/teacherDocument.model.js';
 import { UserModel, toPublicUser, type User } from '../../models/user.model.js';
 import { audit } from '../../services/audit.service.js';
 import { reviewApplication } from '../../services/applications.service.js';
+import {
+  announceHandover,
+  findReceivingTeacher,
+  handOverClasses,
+} from '../../services/handover.service.js';
+import { ClassModel } from '../../models/class.model.js';
 import { listDocuments, sendDocument } from '../../services/teacherDocuments.service.js';
 
 const listQuery = z.object({
@@ -145,5 +153,41 @@ teachersRouter.post(
       meta: input.status === 'suspended' ? { reason: input.reason } : undefined,
     });
     res.json({ user: toPublicUser(teacher.toObject() as User) });
+  },
+);
+
+/**
+ * A teacher leaves (or changes school): their classes, with the pupils,
+ * courses, assignments, marks and Homes, go to a colleague of the same school.
+ * Archived classes go too, so their history stays with someone at the school.
+ */
+teachersRouter.post(
+  '/:id/handover',
+  validate({ params: idParams, body: handoverSchema }),
+  async (req, res) => {
+    const { id } = req.valid.params as { id: string };
+    const { teacherId } = req.valid.body as HandoverInput;
+    const from = await findScopedTeacher(req, id);
+    const schoolId = String(from.teacherProfile?.school ?? '');
+    if (!schoolId) throw new AppError('CONFLICT', 'This teacher has no school');
+    const to = await findReceivingTeacher(teacherId, schoolId);
+    const classIds = (await ClassModel.find({ teacher: from._id }).select('_id').lean()).map((c) =>
+      String(c._id),
+    );
+    const moved = await handOverClasses({
+      fromId: id,
+      toId: String(to._id),
+      classIds,
+      everything: true,
+    });
+    await audit(req, {
+      action: 'teacher.handed_over',
+      actorId: req.user!.id,
+      targetType: 'user',
+      targetId: id,
+      meta: { to: String(to._id), ...moved },
+    });
+    await announceHandover(String(to._id), `${from.firstName} ${from.lastName}`, classIds);
+    res.json({ moved });
   },
 );

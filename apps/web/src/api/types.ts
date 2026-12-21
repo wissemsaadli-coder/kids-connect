@@ -39,6 +39,7 @@ export interface User {
   removedAt?: string;
   avatarUrl?: string;
   bio?: string;
+  yearsOfExperience?: number;
 }
 
 export interface TeacherDocument {
@@ -67,6 +68,10 @@ export interface School {
   governorate: string;
   delegation: string;
   code?: string;
+  regionalDirectorate?: string;
+  phone?: string;
+  address?: string;
+  logoUrl?: string;
   active: boolean;
 }
 
@@ -80,7 +85,7 @@ export interface Page<T> {
 export interface ReferenceData {
   governorates: { code: string; name: LocalizedText }[];
   grades: { value: Grade; label: LocalizedText }[];
-  subjects: { code: string; name: LocalizedText; grades: Grade[] }[];
+  subjects: { code: string; name: LocalizedText; grades: Grade[]; active: boolean }[];
 }
 
 export type { Settings };

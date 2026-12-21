@@ -74,8 +74,10 @@ export function ClassForm({
   const e = formState.errors;
   const grade = Number(watch('grade'));
   const visibility = watch('visibility');
-  const subjects = (labels.reference?.subjects ?? []).filter((s) =>
-    s.grades.includes(grade as never),
+  const subjects = (labels.reference?.subjects ?? []).filter(
+    // Hidden subjects are only kept on work that already uses them.
+    (s) =>
+      s.grades.includes(grade as never) && (s.active || (watch('subjects') ?? []).includes(s.code)),
   );
 
   const onSubmit = handleSubmit(async (values) => {

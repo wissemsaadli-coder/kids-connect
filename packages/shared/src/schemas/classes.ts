@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GRADES, type Grade } from '../reference/grades.js';
-import { SUBJECT_CODES } from '../reference/subjects.js';
+import { subjectCodeSchema } from '../reference/subjects.js';
 import { nameSchema } from './auth.js';
 import { objectIdSchema, paginationQuerySchema } from './common.js';
 
@@ -39,10 +39,7 @@ export function currentSchoolYear(now = new Date()): string {
 const classFields = {
   name: z.string().trim().min(2).max(60),
   grade: gradeSchema,
-  subjects: z
-    .array(z.enum(SUBJECT_CODES as [string, ...string[]]))
-    .min(1)
-    .max(12),
+  subjects: z.array(subjectCodeSchema).min(1).max(12),
   schoolYear: schoolYearSchema,
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(CLASS_VISIBILITIES),
@@ -61,7 +58,7 @@ export const listClassesQuerySchema = paginationQuerySchema.extend({
 
 export const discoverQuerySchema = paginationQuerySchema.extend({
   grade: gradeSchema.optional(),
-  subject: z.enum(SUBJECT_CODES as [string, ...string[]]).optional(),
+  subject: subjectCodeSchema.optional(),
   q: z.string().trim().max(60).optional(),
 });
 
