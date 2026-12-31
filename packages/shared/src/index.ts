@@ -2,6 +2,7 @@ export * from './roles.js';
 export * from './permissions.js';
 export * from './errors.js';
 export * from './i18n.js';
+export * from './demo.js';
 export * from './reference/governorates.js';
 export * from './reference/grades.js';
 export * from './reference/subjects.js';

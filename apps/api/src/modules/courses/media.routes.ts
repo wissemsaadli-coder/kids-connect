@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../../config/env.js';
 import { verifyUrlToken } from '../../lib/crypto.js';
 import { notFound } from '../../lib/errors.js';
 import { getStorage } from '../../lib/storage.js';
@@ -59,6 +60,7 @@ mediaRouter.get('/:token', validate({ params: tokenParams }), async (req, res) =
         ? `attachment; filename="document.pdf"; filename*=UTF-8''${encodeURIComponent(media.originalName ?? 'document.pdf')}`
         : 'inline',
   });
+  if (env.CROSS_SITE_MEDIA) res.set('Cross-Origin-Resource-Policy', 'cross-origin');
   // Byte ranges let videos start playing and seek without downloading everything.
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
   if (range && (range[1] || range[2])) {

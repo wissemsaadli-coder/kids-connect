@@ -101,6 +101,8 @@ async function recordFailure(
   user: User & { failedLoginCount?: number },
   reason?: string,
 ) {
+  // Demo accounts are shared: one visitor's typing mistakes must not lock out the others.
+  if (env.DEMO_MODE) return;
   const settings = await getSettings();
   const failed = (user.failedLoginCount ?? 0) + 1;
   const lock = failed >= settings.loginMaxAttempts;

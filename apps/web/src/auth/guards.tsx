@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import type { Role } from '@kc/shared';
 import { PageLoader } from '../components/ui';
 import type { User } from '../api/types';
+import { DEMO } from '../lib/demo';
 import { useAuth } from './AuthContext';
 import { TWO_FACTOR_PATH, useTwoFactorGate } from './twoFactor';
 
@@ -36,7 +37,8 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
 
 export function GuestOnly() {
   const { user, ready } = useAuth();
-  if (!ready) return <PageLoader />;
+  // The demo shows its sign-in page at once, even while its server wakes up.
+  if (!ready && !DEMO) return <PageLoader />;
   if (user) return <Navigate to="/app" replace />;
   return <Outlet />;
 }

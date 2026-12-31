@@ -1,6 +1,38 @@
 import type { ApiErrorBody, ErrorCode } from '@kc/shared';
 
-const BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
+/**
+ * Where the API runs when it is on another site (Render, with this app on
+ * Netlify); empty when both share one address.
+ */
+const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '');
+const API_PATH = '/api/v1';
+const BASE = `${API_ORIGIN}${API_PATH}`;
+
+/**
+ * Sign-in requests always use this site's own address, which forwards them to
+ * the API: browsers block or drop cookies set by another site. Everything
+ * else goes straight to the API, without the host's proxy time limit.
+ */
+function apiUrl(path: string) {
+  return new URL(`${path.startsWith('/auth/') ? API_PATH : BASE}${path}`, window.location.origin);
+}
+
+/** Resolves once the API answers. A free server that went to sleep needs about a minute. */
+export async function waitForApi(): Promise<void> {
+  for (;;) {
+    try {
+      const res = await fetch(new URL(`${API_ORIGIN}/health/live`, window.location.origin), {
+        cache: 'no-store',
+      });
+      // While it wakes up, the host may answer with a web page of its own.
+      const body = (await res.json()) as { status?: string };
+      if (res.ok && body.status === 'ok') return;
+    } catch {
+      // Not awake yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+  }
+}
 
 export class ApiError extends Error {
   constructor(
@@ -49,7 +81,7 @@ async function parse<T>(res: Response): Promise<T> {
 
 /** Single-flight refresh: parallel 401s share one refresh call. */
 export function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
+  refreshing ??= fetch(apiUrl('/auth/refresh'), { method: 'POST', credentials: 'include' })
     .then(async (res) => {
       if (!res.ok) return false;
       const data = (await res.json()) as { accessToken: string };
@@ -71,7 +103,7 @@ export interface RequestOptions {
 }
 
 export async function api<T>(path: string, opts: RequestOptions = {}, retried = false): Promise<T> {
-  const url = new URL(`${BASE}${path}`, window.location.origin);
+  const url = apiUrl(path);
   for (const [k, v] of Object.entries(opts.query ?? {})) {
     if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   }
@@ -106,7 +138,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
  * directly, so they cannot be opened without a valid session.
  */
 export async function apiBlob(path: string, retried = false): Promise<Blob> {
-  const res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
+  const res = await fetch(apiUrl(path), {
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
     credentials: 'include',
   });
@@ -119,7 +151,7 @@ export async function apiBlob(path: string, retried = false): Promise<Blob> {
 
 /** File URLs from the API start with /api/v1; point them at the configured API address. */
 export function mediaSrc(url: string): string {
-  return url.startsWith('/api/v1/') ? `${BASE}${url.slice('/api/v1'.length)}` : url;
+  return url.startsWith(`${API_PATH}/`) ? `${API_ORIGIN}${url}` : url;
 }
 
 /**
@@ -133,7 +165,7 @@ export async function readEventStream(
   signal: AbortSignal,
   retried = false,
 ): Promise<void> {
-  const res = await fetch(new URL(`${BASE}${path}`, window.location.origin), {
+  const res = await fetch(apiUrl(path), {
     headers: {
       Accept: 'text/event-stream',
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),

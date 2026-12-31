@@ -4,12 +4,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import i18n from '../i18n';
-import { api, refreshSession, tokenStore } from '../api/client';
+import { api, refreshSession, tokenStore, waitForApi } from '../api/client';
+import { DEMO } from '../lib/demo';
 import type { User } from '../api/types';
 
 interface Session {
@@ -20,6 +22,8 @@ interface Session {
 interface AuthState {
   user: User | null;
   ready: boolean;
+  /** False while a sleeping demo server starts. */
+  awake: boolean;
   /** The user, or a ticket when a code from the authenticator app is still needed. */
   login: (identifier: string, password: string) => Promise<User | { ticket: string }>;
   loginTwoFactor: (ticket: string, code: string) => Promise<User>;
@@ -34,11 +38,14 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [awake, setAwake] = useState(!DEMO);
+  const restored = useRef<Promise<void>>(undefined);
   const queryClient = useQueryClient();
 
   const setUser = useCallback((u: User) => {
     setUserState(u);
-    if (u.language && u.language !== i18n.language) void i18n.changeLanguage(u.language);
+    // Demo accounts are shared, so the visitor's own choice of language wins.
+    if (!DEMO && u.language && u.language !== i18n.language) void i18n.changeLanguage(u.language);
   }, []);
 
   const setSession = useCallback(
@@ -59,7 +66,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     tokenStore.onSessionLost(clear);
     let cancelled = false;
-    (async () => {
+    restored.current = (async () => {
+      if (DEMO) {
+        await waitForApi();
+        if (cancelled) return;
+        setAwake(true);
+      }
       if (await refreshSession()) {
         try {
           const { user: me } = await api<{ user: User }>('/auth/me');
@@ -79,9 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       ready,
+      awake,
       setSession,
       setUser,
       async login(identifier, password) {
+        // The first check of the cookie clears it when there is no session: let it finish first.
+        await restored.current;
         const r = await api<Session | { twoFactorRequired: true; ticket: string }>('/auth/login', {
           method: 'POST',
           body: { identifier, password },
@@ -107,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clear();
       },
     }),
-    [user, ready, setSession, setUser, clear],
+    [user, ready, awake, setSession, setUser, clear],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

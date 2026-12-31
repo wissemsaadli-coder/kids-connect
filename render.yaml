@@ -1,0 +1,46 @@
+# Free demo: the API on Render, the web app on Netlify (netlify.toml). See docs/DEMO.md.
+# This is NOT the production setup (docs/DEPLOY.md): DEMO_MODE wipes its database at every start.
+services:
+  - type: web
+    name: kids-connect-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Render sets NODE_ENV=production, so build tools must be asked for.
+    buildCommand: npm ci --include=dev --workspace @kc/api --workspace @kc/shared && npm run build --workspace @kc/api
+    startCommand: node --enable-source-maps apps/api/dist/server.js
+    healthCheckPath: /health/ready
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package-lock.json
+        - render.yaml
+    envVars:
+      # Asked for when the Blueprint is created.
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DEMO_MODE
+        value: 'true'
+      - key: CROSS_SITE_MEDIA
+        value: 'true'
+      # The free server has no room for ClamAV. Uploads vanish at every start.
+      - key: CLAMAV_DISABLED
+        value: 'true'
+      - key: STORAGE_DRIVER
+        value: local
+      - key: LOCAL_STORAGE_DIR
+        value: /tmp/kids-connect
+      - key: TRUST_PROXY
+        value: '1'

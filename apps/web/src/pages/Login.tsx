@@ -8,6 +8,8 @@ import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { CheckEmail } from '../components/CheckEmail';
 import { Alert, Button, Card, Field, Input, PasswordInput } from '../components/ui';
+import { DemoAccounts } from '../components/DemoAccounts';
+import { DEMO } from '../lib/demo';
 import { errorMessage } from '../lib/errors';
 
 export default function Login() {
@@ -62,7 +64,14 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-10 sm:py-16">
+    <div
+      className={
+        DEMO
+          ? 'mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 lg:grid-cols-[3fr_2fr]'
+          : 'mx-auto max-w-md px-4 py-10 sm:py-16'
+      }
+    >
+      {DEMO && <DemoAccounts onSignedIn={goOn} />}
       <Card>
         <h1 className="mb-6 text-3xl font-black text-brand-900">{t('auth.login_title')} 👋</h1>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -99,36 +108,40 @@ export default function Login() {
           <Button type="submit" size="lg" loading={formState.isSubmitting}>
             {t('auth.submit_login')}
           </Button>
-          <Link
-            to="/forgot-password"
-            className="self-center font-bold text-brand-700 underline-offset-4 hover:underline"
-          >
-            {t('reset.forgot_link')}
-          </Link>
+          {!DEMO && (
+            <Link
+              to="/forgot-password"
+              className="self-center font-bold text-brand-700 underline-offset-4 hover:underline"
+            >
+              {t('reset.forgot_link')}
+            </Link>
+          )}
         </form>
-        <p className="mt-6 text-center text-slate-600">
-          {t('auth.no_account')}{' '}
-          <Link
-            to="/register/parent"
-            className="font-bold text-brand-700 underline-offset-4 hover:underline"
-          >
-            {t('landing.cta_parent')}
-          </Link>{' '}
-          ·{' '}
-          <Link
-            to="/register/teacher"
-            className="font-bold text-brand-700 underline-offset-4 hover:underline"
-          >
-            {t('landing.cta_teacher')}
-          </Link>{' '}
-          ·{' '}
-          <Link
-            to="/register/director"
-            className="font-bold text-brand-700 underline-offset-4 hover:underline"
-          >
-            {t('landing.cta_director')}
-          </Link>
-        </p>
+        {!DEMO && (
+          <p className="mt-6 text-center text-slate-600">
+            {t('auth.no_account')}{' '}
+            <Link
+              to="/register/parent"
+              className="font-bold text-brand-700 underline-offset-4 hover:underline"
+            >
+              {t('landing.cta_parent')}
+            </Link>{' '}
+            ·{' '}
+            <Link
+              to="/register/teacher"
+              className="font-bold text-brand-700 underline-offset-4 hover:underline"
+            >
+              {t('landing.cta_teacher')}
+            </Link>{' '}
+            ·{' '}
+            <Link
+              to="/register/director"
+              className="font-bold text-brand-700 underline-offset-4 hover:underline"
+            >
+              {t('landing.cta_director')}
+            </Link>
+          </p>
+        )}
       </Card>
     </div>
   );

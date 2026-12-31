@@ -241,7 +241,8 @@
     "TWO_FACTOR_REQUIRED": "Turn on two-step sign-in first.",
     "TWO_FACTOR_INVALID": "Wrong code. Check the app and try again.",
     "FILE_INFECTED": "This file contains a virus and was refused.",
-    "SCAN_UNAVAILABLE": "Files cannot be checked for viruses right now. Try again in a few minutes."
+    "SCAN_UNAVAILABLE": "Files cannot be checked for viruses right now. Try again in a few minutes.",
+    "DEMO_LOCKED": "This is switched off in the demo, because the accounts are shared."
   },
   "verify": {
     "check_title": "Check your email",
@@ -1286,5 +1287,27 @@
     "teacher_hint": "All their classes go to a colleague of the school, with pupils, courses, assignments, marks and Homes. Archived classes go too, so their history stays at the school.",
     "teacher_confirm": "Give all classes of {{name}} to {{to}}?",
     "teacher_done": "Done: {{classes}} classes, {{courses}} courses, {{assignments}} assignments and {{homes}} Homes were handed over."
+  },
+  "demo": {
+    "title": "Try the demo",
+    "intro": "Pick an account to look around. Everything here is fictional.",
+    "waking": "The demo server is waking up. This can take about a minute. You can already pick an account.",
+    "password": "Password for every account:",
+    "reset": "Please do not enter real personal data. The demo starts fresh regularly, so changes are not kept.",
+    "cta": "Try the demo",
+    "student": "Pupil",
+    "student_text": "3rd grade: lessons, homework, badges",
+    "teacher": "Teacher",
+    "teacher_text": "Arabic and maths: classes, marking, messages",
+    "teacher_french": "French teacher",
+    "teacher_french_text": "Teaches 3rd and 5th grade",
+    "parent": "Parent",
+    "parent_text": "Follows two children",
+    "director": "School director",
+    "director_text": "School figures and teacher requests",
+    "pending_teacher": "New teacher",
+    "pending_teacher_text": "Waiting for the director's approval",
+    "admin": "Administrator",
+    "admin_text": "Schools, people, content and settings"
   }
 }
