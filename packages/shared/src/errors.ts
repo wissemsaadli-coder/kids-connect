@@ -32,6 +32,7 @@ export const ERROR_CODES = [
   'FILE_INFECTED',
   'SCAN_UNAVAILABLE',
   'PAYLOAD_TOO_LARGE',
+  'DEMO_LOCKED',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

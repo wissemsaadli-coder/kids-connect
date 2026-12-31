@@ -241,7 +241,8 @@
     "TWO_FACTOR_REQUIRED": "Activez d'abord la validation en deux étapes.",
     "TWO_FACTOR_INVALID": "Code incorrect. Vérifiez l'application et réessayez.",
     "FILE_INFECTED": "Ce fichier contient un virus et a été refusé.",
-    "SCAN_UNAVAILABLE": "Les fichiers ne peuvent pas être vérifiés pour le moment. Réessayez dans quelques minutes."
+    "SCAN_UNAVAILABLE": "Les fichiers ne peuvent pas être vérifiés pour le moment. Réessayez dans quelques minutes.",
+    "DEMO_LOCKED": "Cette action est désactivée dans la démo, car les comptes sont partagés."
   },
   "verify": {
     "check_title": "Vérifiez votre boîte e-mail",
@@ -1286,5 +1287,27 @@
     "teacher_hint": "Toutes ses classes passent à un collègue de l’école, avec les élèves, les cours, les devoirs, les notes et les espaces de classe. Les classes archivées aussi, pour que leur historique reste à l’école.",
     "teacher_confirm": "Confier toutes les classes de {{name}} à {{to}} ?",
     "teacher_done": "C’est fait : {{classes}} classes, {{courses}} cours, {{assignments}} devoirs et {{homes}} espaces de classe ont été confiés."
+  },
+  "demo": {
+    "title": "Essayer la démo",
+    "intro": "Choisissez un compte pour découvrir la plateforme. Toutes les données sont fictives.",
+    "waking": "Le serveur de démonstration se réveille. Cela peut prendre environ une minute. Vous pouvez déjà choisir un compte.",
+    "password": "Mot de passe de tous les comptes :",
+    "reset": "Ne saisissez pas de vraies données personnelles. La démo repart régulièrement à zéro : vos changements ne sont pas conservés.",
+    "cta": "Essayer la démo",
+    "student": "Élève",
+    "student_text": "3e année : leçons, devoirs, badges",
+    "teacher": "Enseignante",
+    "teacher_text": "Arabe et maths : classes, corrections, messages",
+    "teacher_french": "Enseignant de français",
+    "teacher_french_text": "Enseigne en 3e et 5e année",
+    "parent": "Parent",
+    "parent_text": "Suit ses deux enfants",
+    "director": "Directrice d’école",
+    "director_text": "Chiffres de l’école et demandes d’enseignants",
+    "pending_teacher": "Nouvelle enseignante",
+    "pending_teacher_text": "Attend l’accord de la directrice",
+    "admin": "Administrateur",
+    "admin_text": "Écoles, personnes, contenus et réglages"
   }
 }

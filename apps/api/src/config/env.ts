@@ -77,6 +77,19 @@ export const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
+    /**
+     * Public demo (see docs/DEMO.md): fictional data and shared accounts, wiped and
+     * filled again at every start. Never turn it on for a real platform.
+     */
+    DEMO_MODE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    /** Lets a web app on another site (Netlify + Render) show signed pictures and videos. */
+    CROSS_SITE_MEDIA: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),

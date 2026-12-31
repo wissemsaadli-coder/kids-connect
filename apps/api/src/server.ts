@@ -5,6 +5,7 @@ import { logger } from './lib/logger.js';
 import { trackJob } from './lib/metrics.js';
 import { closeRealtime, endAllStreams } from './lib/realtime.js';
 import { closeRedis } from './lib/redis.js';
+import { addDemoPictures, resetDemo } from './services/demo.service.js';
 import { runMigrations } from './services/migrations.js';
 import { ensureReferenceData } from './services/reference.service.js';
 import { announceLiveContent, remindDeadlines } from './services/notifications.service.js';
@@ -12,10 +13,12 @@ import { purgeExpiredDocuments } from './services/teacherDocuments.service.js';
 
 async function main() {
   await connectDb();
+  if (env.DEMO_MODE) await resetDemo();
   await ensureReferenceData();
   await runMigrations();
   const app = createApp();
   const server = app.listen(env.PORT, () => logger.info({ port: env.PORT }, 'API listening'));
+  if (env.DEMO_MODE) void addDemoPictures();
   server.keepAliveTimeout = 65_000; // Longer than typical load balancer idle timeouts.
   server.headersTimeout = 66_000;
 

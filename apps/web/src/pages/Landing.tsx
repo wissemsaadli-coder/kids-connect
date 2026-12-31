@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { DEMO } from '../lib/demo';
 
 const FEATURES = [
   { key: 'students', icon: '🎒', color: 'bg-sun-300' },
@@ -19,34 +20,45 @@ export default function Landing() {
               {t('landing.title')}
             </h1>
             <p className="text-lg text-slate-600 sm:text-xl">{t('landing.subtitle')}</p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link
-                to="/register/parent"
-                className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-brand-700 px-6 text-lg font-bold text-white shadow-sm hover:bg-brand-900"
-              >
-                {t('landing.cta_parent')}
-              </Link>
-              <Link
-                to="/register/teacher"
-                className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-sun-400 px-6 text-lg font-bold text-slate-900 shadow-sm hover:bg-sun-300"
-              >
-                {t('landing.cta_teacher')}
-              </Link>
+            {DEMO ? (
               <Link
                 to="/login"
-                className="inline-flex min-h-14 items-center justify-center rounded-2xl px-6 text-lg font-bold text-brand-700 ring-2 ring-brand-100 hover:ring-brand-500"
+                className="inline-flex min-h-14 items-center justify-center self-start rounded-2xl bg-brand-700 px-6 text-lg font-bold text-white shadow-sm hover:bg-brand-900"
               >
-                {t('landing.cta_login')}
+                {t('demo.cta')}
               </Link>
-            </div>
-            <p className="text-slate-600">
-              <Link
-                to="/register/director"
-                className="font-bold text-brand-700 underline underline-offset-4"
-              >
-                {t('landing.cta_director')}
-              </Link>
-            </p>
+            ) : (
+              <>
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <Link
+                    to="/register/parent"
+                    className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-brand-700 px-6 text-lg font-bold text-white shadow-sm hover:bg-brand-900"
+                  >
+                    {t('landing.cta_parent')}
+                  </Link>
+                  <Link
+                    to="/register/teacher"
+                    className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-sun-400 px-6 text-lg font-bold text-slate-900 shadow-sm hover:bg-sun-300"
+                  >
+                    {t('landing.cta_teacher')}
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="inline-flex min-h-14 items-center justify-center rounded-2xl px-6 text-lg font-bold text-brand-700 ring-2 ring-brand-100 hover:ring-brand-500"
+                  >
+                    {t('landing.cta_login')}
+                  </Link>
+                </div>
+                <p className="text-slate-600">
+                  <Link
+                    to="/register/director"
+                    className="font-bold text-brand-700 underline underline-offset-4"
+                  >
+                    {t('landing.cta_director')}
+                  </Link>
+                </p>
+              </>
+            )}
           </div>
           <div
             aria-hidden="true"

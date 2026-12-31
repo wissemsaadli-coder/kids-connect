@@ -49,13 +49,19 @@ export const globalLimiter = limiter('global', 60_000, env.RATE_LIMIT_API_PER_MI
 /** Sign-in and sign-up, per IP: high enough for a whole school signing in behind one IP. */
 export const authLimiter = limiter('auth', 15 * 60_000, env.RATE_LIMIT_SIGNIN_PER_15_MIN);
 /** Sign-in, per IP and identifier: stops password guessing on one account. */
-export const loginIdentifierLimiter = limiter('login-id', 15 * 60_000, 10, (req) => {
-  const identifier =
-    typeof req.body?.identifier === 'string'
-      ? req.body.identifier.trim().toLowerCase().slice(0, 254)
-      : '';
-  return `${ipKeyGenerator(req.ip ?? 'unknown')}:${identifier}`;
-});
+const LOGINS_PER_ACCOUNT = env.DEMO_MODE ? 500 : 10; // Demo accounts are shared by a whole room.
+export const loginIdentifierLimiter = limiter(
+  'login-id',
+  15 * 60_000,
+  LOGINS_PER_ACCOUNT,
+  (req) => {
+    const identifier =
+      typeof req.body?.identifier === 'string'
+        ? req.body.identifier.trim().toLowerCase().slice(0, 254)
+        : '';
+    return `${ipKeyGenerator(req.ip ?? 'unknown')}:${identifier}`;
+  },
+);
 /** Session refresh, per IP: every page load refreshes, so this is loose. */
 export const refreshLimiter = limiter('refresh', 60_000, 600);
 

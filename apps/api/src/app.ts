@@ -7,6 +7,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { AppError } from './lib/errors.js';
 import { logger } from './lib/logger.js';
+import { demoGuard } from './middleware/demo.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { globalLimiter } from './middleware/rateLimit.js';
 import { maintenanceGate, rejectOperators } from './middleware/security.js';
@@ -119,6 +120,7 @@ export function createApp() {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
+  if (env.DEMO_MODE) api.use(demoGuard);
   api.use('/auth', authRouter);
   api.use(maintenanceGate);
   api.use('/reference', referenceRouter);

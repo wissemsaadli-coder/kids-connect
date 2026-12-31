@@ -10,8 +10,6 @@ RUN npm ci --workspace @kc/web --include-workspace-root=false --ignore-scripts
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/web apps/web
-ARG VITE_API_URL=/api/v1
-ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build --workspace @kc/web
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime

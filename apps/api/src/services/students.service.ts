@@ -70,7 +70,7 @@ export async function generateUsername(firstName: string, lastName: string): Pro
   return `eleve${randomString('0123456789', 8)}`;
 }
 
-function newParentKey() {
+export function newParentKey() {
   const raw = randomString(CODE_ALPHABET, PARENT_KEY_LENGTH);
   return { raw, enc: encrypt(raw), hash: lookupHash(raw) };
 }

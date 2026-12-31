@@ -1,0 +1,10 @@
+# Free demo: the web app on Netlify, the API on Render (render.yaml). See docs/DEMO.md.
+[build]
+  command = "node apps/web/scripts/netlify.mjs"
+  publish = "apps/web/dist"
+  # Each deploy uses free credits: build only for the live site, and only when the web app changed.
+  ignore = "test \"$CONTEXT\" != production || { test \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- apps/web packages/shared package-lock.json netlify.toml; }"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_DEMO_MODE = "true"

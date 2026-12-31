@@ -117,6 +117,7 @@ Load tests are described in [load/README.md](load/README.md).
 - [Security model](docs/SECURITY.md)
 - [Roadmap and phases](docs/ROADMAP.md)
 - [Load tests and results](load/README.md)
+- [Free online demo](docs/DEMO.md): Netlify and Render, with one-click demo accounts
 
 ## Going live
 
